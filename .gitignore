@@ -1,0 +1,14 @@
+.local/
+.agent-local/
+.receiver-local/
+.env
+.env.*
+!.env.example
+.dev.vars*
+*.log
+*.sqlite*
+*.db
+secrets.xml
+node_modules/
+outputs/
+.test-work/

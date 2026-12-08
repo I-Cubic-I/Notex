@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "e11e3dbdd65707ab6e46969cac3239101cf69fc911786f2e9ba4469e1258b2ae"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "01f6c573832c165d2013d12279d7d561b98d4c88853c72604436ac560f0ca52b"
+    },
+    {
+      "path": "README.md",
+      "sha256": "df78d62c7fc20faf8925c6be69d17bb17b7a8593916588dac51ab73ac24f769f"
+    },
+    {
+      "path": "skills/notex-relay/SKILL.md",
+      "sha256": "d2481a825b9b420fa7902b13decdb371a2e145c071e8b8f9a44d3c02cce689a0"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/cli.mjs",
+      "sha256": "b496f983c4885faf9c208570cf8077a6407c7c136cbeb203d12c4ba11896e071"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/config.example.json",
+      "sha256": "7c34ae874750de5b679f7a0e6a43b4615f70cf5f303fee4736dcee6f40bcd0ea"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/engine.mjs",
+      "sha256": "b4545bfef5df6a671f719a43a72efbfbc224c229ec3fa210c0b7155b7c034c9f"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/local.mjs",
+      "sha256": "4cf62902d30bddca324daf38ee2e5af3e447a227ce8e3991aba07f75a39b8408"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/main.mjs",
+      "sha256": "22d0b8385e12d2857da372eef49c871928bbe108fc48d3d91328e16767a61499"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/polling.mjs",
+      "sha256": "28889b54437e94361dd430085af67ef72661db7e95743cfc21de67ee4655adab"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/scripts/Pair.ps1",
+      "sha256": "36ede24a86b2695eaf0ffce3ce708b3c3a9357b9afe4ee12456cc33ee44ad9f7"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/scripts/Start.ps1",
+      "sha256": "6358758562b44a41f12f99a5d2226c98d76393405f1294e19cc058a1e67f8b06"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/README.md",
+      "sha256": "9ad0a063da2da414cb73ce714fc06209781e7774d54c7bac87fd011419b4c25d"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/activity-monitor.mjs",
+      "sha256": "ee596919bb29f5bb984d68a75dd2ffd9ec824cde01151dbc23ebc715b067538d"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/activity-state.mjs",
+      "sha256": "30d62ba8159590d7f37dcb0a7051ba8fde0bdc27b1fcbe7e27bc69a420ca8a0b"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/codex-ipc.mjs",
+      "sha256": "0ce7134b70fe25a28b71b4a96a026c3e7702cf90b0751b684d862898870dd6f1"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/completion-reader.mjs",
+      "sha256": "7bc8e711c39d61056cd8111f7a61a01930fc981971e8e22fe68f2f39a0062a75"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/conversation-status.mjs",
+      "sha256": "2ad0e12be2275fa3e229451b3045ee12c7483d7b974c14e4ec59e8992fe1ec05"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/requests.mjs",
+      "sha256": "10ccc61c5094e4b418d769daa9b8531ba280436316d1b5e501783246c4dc7b5c"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/storage.mjs",
+      "sha256": "ea0d72056c359b634379be3830afa40596ed9796d84bb89a9833552cbbba40ce"
+    },
+    {
+      "path": "skills/notex-relay/assets/agent/vendor/user-input.mjs",
+      "sha256": "1b597a0eecabe5485cbb78ee1d042dfd3a883d053170b8895766dc561d7336d8"
+    },
+    {
+      "path": "skills/notex-relay/runtime-files.json",
+      "sha256": "0eefcb2a0310e40ffd64bd4565830deee339e3edf9325ecaf872d269479e9c84"
+    },
+    {
+      "path": "skills/notex-relay/scripts/Connect.ps1",
+      "sha256": "be5825fc420296f20c9a704ebc8ede47a69cce55dfc22b545206228689490dba"
+    },
+    {
+      "path": "skills/notex-relay/scripts/Install.ps1",
+      "sha256": "5cd8c33981c576d8bc5b1d4fe34975a9b8949b690b4a98bc87f802ae2e0687ab"
+    },
+    {
+      "path": "skills/notex-relay/scripts/Manage.ps1",
+      "sha256": "d51f699fe128f3cac9cb6405d41abc78bcae6e351274dba53f7e93bc40a9942c"
+    },
+    {
+      "path": "tools/audit.mjs",
+      "sha256": "534efdea124d9526e0aac4997bd7736690fadf76466c0f5269b2f2cea8eaeec1"
+    }
+  ]
+}

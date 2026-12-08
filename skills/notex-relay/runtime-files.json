@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "cli.mjs",
+      "sha256": "b496f983c4885faf9c208570cf8077a6407c7c136cbeb203d12c4ba11896e071"
+    },
+    {
+      "path": "config.example.json",
+      "sha256": "7c34ae874750de5b679f7a0e6a43b4615f70cf5f303fee4736dcee6f40bcd0ea"
+    },
+    {
+      "path": "engine.mjs",
+      "sha256": "b4545bfef5df6a671f719a43a72efbfbc224c229ec3fa210c0b7155b7c034c9f"
+    },
+    {
+      "path": "local.mjs",
+      "sha256": "4cf62902d30bddca324daf38ee2e5af3e447a227ce8e3991aba07f75a39b8408"
+    },
+    {
+      "path": "main.mjs",
+      "sha256": "22d0b8385e12d2857da372eef49c871928bbe108fc48d3d91328e16767a61499"
+    },
+    {
+      "path": "polling.mjs",
+      "sha256": "28889b54437e94361dd430085af67ef72661db7e95743cfc21de67ee4655adab"
+    },
+    {
+      "path": "scripts/Pair.ps1",
+      "sha256": "36ede24a86b2695eaf0ffce3ce708b3c3a9357b9afe4ee12456cc33ee44ad9f7"
+    },
+    {
+      "path": "scripts/Start.ps1",
+      "sha256": "6358758562b44a41f12f99a5d2226c98d76393405f1294e19cc058a1e67f8b06"
+    },
+    {
+      "path": "vendor/README.md",
+      "sha256": "9ad0a063da2da414cb73ce714fc06209781e7774d54c7bac87fd011419b4c25d"
+    },
+    {
+      "path": "vendor/activity-monitor.mjs",
+      "sha256": "ee596919bb29f5bb984d68a75dd2ffd9ec824cde01151dbc23ebc715b067538d"
+    },
+    {
+      "path": "vendor/activity-state.mjs",
+      "sha256": "30d62ba8159590d7f37dcb0a7051ba8fde0bdc27b1fcbe7e27bc69a420ca8a0b"
+    },
+    {
+      "path": "vendor/codex-ipc.mjs",
+      "sha256": "0ce7134b70fe25a28b71b4a96a026c3e7702cf90b0751b684d862898870dd6f1"
+    },
+    {
+      "path": "vendor/completion-reader.mjs",
+      "sha256": "7bc8e711c39d61056cd8111f7a61a01930fc981971e8e22fe68f2f39a0062a75"
+    },
+    {
+      "path": "vendor/conversation-status.mjs",
+      "sha256": "2ad0e12be2275fa3e229451b3045ee12c7483d7b974c14e4ec59e8992fe1ec05"
+    },
+    {
+      "path": "vendor/requests.mjs",
+      "sha256": "10ccc61c5094e4b418d769daa9b8531ba280436316d1b5e501783246c4dc7b5c"
+    },
+    {
+      "path": "vendor/storage.mjs",
+      "sha256": "ea0d72056c359b634379be3830afa40596ed9796d84bb89a9833552cbbba40ce"
+    },
+    {
+      "path": "vendor/user-input.mjs",
+      "sha256": "1b597a0eecabe5485cbb78ee1d042dfd3a883d053170b8895766dc561d7336d8"
+    }
+  ]
+}
