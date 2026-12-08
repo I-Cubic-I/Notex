@@ -95,7 +95,7 @@
     },
     {
       "path": "skills/notex-relay/scripts/Install.ps1",
-      "sha256": "5cd8c33981c576d8bc5b1d4fe34975a9b8949b690b4a98bc87f802ae2e0687ab"
+      "sha256": "c928724c171a880473597fdf5c3d0025b199ddbeb98e688cbcec6d3d8a533841"
     },
     {
       "path": "skills/notex-relay/scripts/Manage.ps1",
