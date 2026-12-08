@@ -48,7 +48,7 @@ export function audit(base=root) {
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Public directory differs from the approved file list');
   inspect([...expected,'release-files.json'],base);
   for(const file of manifest.files)if(hash(readFileSync(join(base,file.path)))!==file.sha256)throw new Error('Public checksum mismatch: '+file.path);
-  const skill=join(base,'skills/notex-relay');
+  const skill=join(base,'skills/notex-install');
   const runtime=JSON.parse(readFileSync(join(skill,'runtime-files.json'),'utf8'));
   const runtimeFiles=walk(join(skill,'assets/agent'));
   if(JSON.stringify(runtimeFiles)!==JSON.stringify(runtime.files.map(f=>f.path).sort()))throw new Error('Runtime manifest differs from bundled files');

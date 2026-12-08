@@ -6,6 +6,6 @@ try {
     if (-not (Test-Path -LiteralPath $pair)) { throw 'Install the agent first.' }
     & $pair -SiteUrl $SiteUrl
     & (Join-Path $PSScriptRoot 'Manage.ps1') -Action Start -InstallRoot $InstallRoot
-    Write-Host 'PC paired. Ask Codex to connect the intended conversation with $notex-relay.'
+    Write-Host 'PC paired. Use $notex for one completion or $notex-connect for ongoing conversation notifications.'
 } catch { Write-Host ('Connection did not finish: '+$_.Exception.Message) -ForegroundColor Yellow }
 finally { [void](Read-Host 'Press Enter to close this setup window') }
