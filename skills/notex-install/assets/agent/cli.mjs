@@ -1,11 +1,11 @@
 import { join } from 'node:path';
 import { dataDir, readJson, atomicJson, loadRuntime } from './local.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';
-import { CodexIpcClient } from './vendor/codex-ipc.mjs';
+import { CodexClient as CodexIpcClient } from './vendor/codex-client.mjs';
 
 async function main() {
   const [command,idArg,...rest]=process.argv.slice(2);
-  if(command==='doctor') {const ipc=new CodexIpcClient();try{const result=await ipc.connect();console.log(`Codex IPC available: ${result.version}. No prompts sent.`);}finally{ipc.close();}return;}
+  if(command==='doctor') {const ipc=new CodexIpcClient();try{const result=await ipc.connect();console.log(`Codex connection available: ${result.version} (${result.transport??'legacy-ipc'}). No prompts sent.`);}finally{ipc.close();}return;}
   if(command==='list') {
     const sessions=await readJson(join(dataDir,'sessions.json'),[]);
     if(!idArg) {console.log(`Registered conversations: ${sessions.length}. Supply a conversation ID to inspect its registration.`);return;}
@@ -30,4 +30,4 @@ async function main() {
   await atomicJson(path,[...sessions.filter(s=>s.conversationId!==conversationId),value]);
   console.log(`Registered ${command}: ${conversationId}. The existing Notex subscription is unchanged.`);
 }
-main().catch(error=>{console.error(error.message);process.exitCode=1;});
+main().catch(error=>{console.error(`${error.code ? `[${error.code}] ` : ''}${error.message}`);process.exitCode=1;});

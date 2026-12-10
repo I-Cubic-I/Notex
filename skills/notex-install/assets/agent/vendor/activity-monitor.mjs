@@ -1,4 +1,4 @@
-import { CodexIpcClient } from './codex-ipc.mjs';
+import { CodexClient as CodexIpcClient } from './codex-client.mjs';
 import { ActivityState } from './activity-state.mjs';
 import { UserInputState } from './user-input.mjs';
 

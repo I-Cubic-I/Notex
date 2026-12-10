@@ -33,7 +33,7 @@ export function inspect(files,base=root) {
   for(const file of files) {
     if(!validPath(file))throw new Error('Invalid public path');
     const environmentExample=file==='templates/sites-relay/.env.example';
-    if((!environmentExample&&file.split('/').some(p=>/^\.(?:local|agent-local|receiver-local|env|dev\.vars)(?:\.|$)/.test(p)))||/\.(?:sqlite.*|db|log|xml|pem)$/.test(file))throw new Error('Runtime/private file is not publishable: '+file);
+    if((!environmentExample&&file.split('/').some(p=>/^\.(?:local|agent-local|receiver-local|bridge-local|env|dev\.vars)(?:\.|$)/.test(p)))||/\.(?:sqlite.*|db|log|xml|pem)$/.test(file))throw new Error('Runtime/private file is not publishable: '+file);
     const path=join(base,file),bytes=readFileSync(path);
     if(bytes.includes(0))throw new Error('Unexpected binary file: '+file);
     const text=bytes.toString('utf8');

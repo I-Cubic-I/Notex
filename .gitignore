@@ -1,6 +1,7 @@
 .local/
 .agent-local/
 .receiver-local/
+.bridge-local/
 .env
 .env.*
 !.env.example

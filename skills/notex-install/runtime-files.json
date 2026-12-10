@@ -2,8 +2,40 @@
   "version": 1,
   "files": [
     {
+      "path": "bridge/client.mjs",
+      "sha256": "ecd970606f1aaef385bc4c22b045554e3c47f84b89db52eab4ec11c5c8beeea7"
+    },
+    {
+      "path": "bridge/entry.mjs",
+      "sha256": "ff2da710b6d67af0d026f199a2437bed9385d789e391a726b00cbb95ee722117"
+    },
+    {
+      "path": "bridge/environment.mjs",
+      "sha256": "d8eaca94f0ab380ad0c22e90de1ac8f7488be4b87e2269050dc9ee3db2fdf133"
+    },
+    {
+      "path": "bridge/launcher.cs",
+      "sha256": "bf6153b735a2e6508a6a1ee31d30e302e7b16ad205666ec456cd6405886f68aa"
+    },
+    {
+      "path": "bridge/read-token.ps1",
+      "sha256": "b30ca81b59be3281c6ab16ad4d9c25f14bcd8c40f529699c13e7aacc0c6f4bab"
+    },
+    {
+      "path": "bridge/router.mjs",
+      "sha256": "12e32f994e37ba7508a9182f3978ef76fad470d70d9dacef0e04c8f9ce1251de"
+    },
+    {
+      "path": "bridge/settings.mjs",
+      "sha256": "285fb71cc7f39f638348baf2e37c93024081b1e0b15ab85c40bdd23ecf0ad359"
+    },
+    {
+      "path": "bridge/setup.ps1",
+      "sha256": "3a98b863cf668ce5c008472d7f9ba676f868d11f3507a526d37c207f38cd42de"
+    },
+    {
       "path": "cli.mjs",
-      "sha256": "b496f983c4885faf9c208570cf8077a6407c7c136cbeb203d12c4ba11896e071"
+      "sha256": "ecd910b79e78ca717b988eb723849f2581522cdd12da8cf8b151d7a050cbbc26"
     },
     {
       "path": "config.example.json",
@@ -11,7 +43,7 @@
     },
     {
       "path": "engine.mjs",
-      "sha256": "b4545bfef5df6a671f719a43a72efbfbc224c229ec3fa210c0b7155b7c034c9f"
+      "sha256": "a970342859dc3cdfa470b11cdfa24f6e7b6d147603d84f771f565d5e92769ab6"
     },
     {
       "path": "local.mjs",
@@ -19,7 +51,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "22d0b8385e12d2857da372eef49c871928bbe108fc48d3d91328e16767a61499"
+      "sha256": "9938ddcf7d7c05d7621cf00114b3509035c3bc9a4aa89732c8fe64ad06444988"
     },
     {
       "path": "polling.mjs",
@@ -35,19 +67,23 @@
     },
     {
       "path": "vendor/README.md",
-      "sha256": "9ad0a063da2da414cb73ce714fc06209781e7774d54c7bac87fd011419b4c25d"
+      "sha256": "2b02ae7b779366ff4a4042a58bf34486f03ef1b59e4328d6e83e0c2d69fa6205"
     },
     {
       "path": "vendor/activity-monitor.mjs",
-      "sha256": "ee596919bb29f5bb984d68a75dd2ffd9ec824cde01151dbc23ebc715b067538d"
+      "sha256": "68b66716d2ec73524aa326d812452c2f111b328975e0039f5a55affd96c90916"
     },
     {
       "path": "vendor/activity-state.mjs",
       "sha256": "30d62ba8159590d7f37dcb0a7051ba8fde0bdc27b1fcbe7e27bc69a420ca8a0b"
     },
     {
+      "path": "vendor/codex-client.mjs",
+      "sha256": "b57da3a24daf3f3e995b35b53f216ff41f36db2db11197c0834803dc4ef150f8"
+    },
+    {
       "path": "vendor/codex-ipc.mjs",
-      "sha256": "0ce7134b70fe25a28b71b4a96a026c3e7702cf90b0751b684d862898870dd6f1"
+      "sha256": "692c5ededd979eedd77326946b1532fa4f8b756015cf764c911dc4af3b65d5f6"
     },
     {
       "path": "vendor/completion-reader.mjs",
@@ -55,7 +91,7 @@
     },
     {
       "path": "vendor/conversation-status.mjs",
-      "sha256": "2ad0e12be2275fa3e229451b3045ee12c7483d7b974c14e4ec59e8992fe1ec05"
+      "sha256": "b53f84b80598cb699be536da885941c4d30ecbd5959899bf1fc87811fbf0a1e4"
     },
     {
       "path": "vendor/requests.mjs",

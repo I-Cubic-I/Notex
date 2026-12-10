@@ -7,7 +7,7 @@ This resource is used by the sibling `notex` and `notex-connect` skills. Resolve
 - Require a local Windows VS Code Codex conversation. WSL, SSH and cloud execution are unsupported.
 - Use the parent tool environment's `CODEX_THREAD_ID`, or the exact ID supplied by the user. Do not discover a target by scanning recent conversations or register a delegated agent's thread.
 - Run `Manage.ps1 -Action Status`. Reuse a configured PC. If setup is missing, read [the install skill](../SKILL.md) and perform only the setup authorized by the request. Credentials belong in its secure setup window, never in chat or command arguments.
-- For `Once` or `Watch`, run `Manage.ps1 -Action Doctor` before the first registration in this invocation. This read-only check sends no prompt. An unsupported extension blocks dispatch; report it without editing the version allowlist. `Mute`, `Off` and registration inspection do not need a working IPC connection.
+- For `Once` or `Watch`, run `Manage.ps1 -Action Doctor` before the first registration in this invocation. This read-only check sends no prompt. For a removed transport or inactive bridge, follow the install skill's [bridge procedure](vscode-bridge.md) within the authorized setup scope. Do not edit the legacy version allowlist or repeatedly ask for pairing credentials. `Mute`, `Off` and registration inspection do not need a working local connection.
 - Use the existing installation root, including the user's custom `-InstallRoot` when applicable. Do not modify global Codex hooks or revive a retired bridge.
 
 ## Run the chosen action

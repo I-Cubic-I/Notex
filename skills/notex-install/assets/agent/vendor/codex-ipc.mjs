@@ -117,7 +117,21 @@ export async function inspectInstalledCodex({ extensionPath, extensionsDir = pat
   const manifest = JSON.parse(await readFile(path.join(extensionPath, 'package.json'), 'utf8'));
   if (manifest.name !== 'chatgpt' || manifest.publisher !== 'openai') throw fault('IPC_EXTENSION_MISMATCH', 'The selected directory is not the OpenAI Codex extension.');
   if (registeredVersion !== undefined && registeredVersion !== manifest.version) throw fault('IPC_EXTENSION_MISMATCH', 'The Codex manifest version does not match the VS Code extension registry.');
-  if (!SUPPORTED_EXTENSION_VERSIONS.includes(manifest.version)) throw fault('IPC_VERSION_MISMATCH', `Unsupported Codex extension ${manifest.version}; audited builds: ${SUPPORTED_EXTENSION_VERSIONS.join(', ')}.`);
+  if (!SUPPORTED_EXTENSION_VERSIONS.includes(manifest.version)) {
+    let source;
+    try { source = await readFile(path.join(extensionPath, 'out', 'extension.js'), 'utf8'); }
+    catch (cause) {
+      if (cause.code !== 'ENOENT') throw fault('IPC_EXTENSION_MISMATCH', 'Cannot inspect the installed Codex transport.', { cause });
+    }
+    // Recent extensions coordinate their views inside the extension host and no
+    // longer expose the named-pipe router. An allowlist update cannot restore it.
+    const legacyMethods = ['codex-ipc', 'thread-owner-discovery', 'thread-follower-start-turn'];
+    if (source && source.includes('registerAppHostSessionForWebview') && source.includes('startCodexProcess') &&
+        legacyMethods.every(method => !source.includes(method))) {
+      throw fault('IPC_TRANSPORT_UNAVAILABLE', `Codex extension ${manifest.version} no longer exposes the named-pipe transport used by this Notex adapter. Updating the version allowlist will not restore it; a replacement local bridge is required. No prompt was sent.`);
+    }
+    throw fault('IPC_VERSION_MISMATCH', `Codex extension ${manifest.version} has not been verified for this transport; audited builds: ${SUPPORTED_EXTENSION_VERSIONS.join(', ')}. Run a protocol compatibility review before changing the allowlist.`);
+  }
   return { extensionPath, version: manifest.version, endpoint: DEFAULT_IPC_ENDPOINT };
 }
 

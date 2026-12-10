@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','List','Watch','Once','Mute','Off')][string]$Action,
+    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','Bridge','BridgeDisable','List','Watch','Once','Mute','Off')][string]$Action,
     [string]$InstallRoot=(Join-Path $env:LOCALAPPDATA 'NotexRelay'),
     [string]$ConversationId=$env:CODEX_THREAD_ID,
     [string]$Title
@@ -33,6 +33,12 @@ if ($Action -eq 'Status') {
     return
 }
 if (-not $installed) { throw 'Install the Notex Relay agent first.' }
+if ($Action -in @('Bridge','BridgeDisable')) {
+    $options=@{}
+    if ($Action -eq 'BridgeDisable') {$options.Disable=$true}
+    & (Join-Path $agentRoot 'bridge\setup.ps1') @options
+    return
+}
 if ($Action -eq 'Doctor') { & node.exe (Join-Path $agentRoot 'cli.mjs') doctor; if ($LASTEXITCODE -ne 0) { throw 'Codex IPC diagnosis failed. Check compatibility and the open local conversation.' }; return }
 if (-not $paired) { throw 'Pair this PC using the secure Connect.ps1 window first.' }
 function Start-NotexAgent {

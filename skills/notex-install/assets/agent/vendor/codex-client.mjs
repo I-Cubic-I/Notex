@@ -1,0 +1,25 @@
+import {EventEmitter} from 'node:events';
+import {CodexIpcClient} from './codex-ipc.mjs';
+import {BridgeClient} from '../bridge/client.mjs';
+import {configured} from '../bridge/environment.mjs';
+
+export class CodexClient extends EventEmitter {
+  constructor(options={}){super();this.options=options;this.closed=false;}
+  async getClient(){
+    if(this.closed)throw Object.assign(new Error('Codex client is closed.'),{code:'IPC_CLOSED'});
+    if(!this.pending)this.pending=(async()=>{
+      const client=await configured()?new BridgeClient():new CodexIpcClient(this.options);
+      this.client=client;
+      for(const name of ['threadState','streamReset','disconnected'])client.on(name,value=>this.emit(name,value));
+      if(this.closed){client.close();throw Object.assign(new Error('Codex client is closed.'),{code:'IPC_CLOSED'});}
+      return client;
+    })();
+    return this.pending;
+  }
+  async connect(){return (await this.getClient()).connect();}
+  async discoverOwner(args){return (await this.getClient()).discoverOwner(args);}
+  async followConversation(args){return (await this.getClient()).followConversation(args);}
+  async unfollowConversation(args){return this.client?.unfollowConversation(args);}
+  async startTurn(args){return (await this.getClient()).startTurn(args);}
+  close(){this.closed=true;this.client?.close();}
+}

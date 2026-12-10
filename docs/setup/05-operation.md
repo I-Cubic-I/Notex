@@ -46,6 +46,9 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 | 채널은 생겼지만 대화가 없음 | PC 등록 이후 해당 대화에서 `$notex` 또는 `$notex-connect`를 호출했는지 확인 |
 | 스레드 멘션에 반응하지 않음 | 허용된 Slack 사용자, 등록된 정확한 스레드, 봇 멘션, 수신기 상태, PC 조회, `Doctor` 순으로 확인 |
 | `IPC_VERSION_MISMATCH` 등 | 지원하지 않는 확장 버전 또는 열린 로컬 대화 상태 확인. 검사를 제거하지 않음 |
+| `IPC_TRANSPORT_UNAVAILABLE` | [PC 설치 단계](04-work-pc.md)의 로컬 브리지 설정. PC를 다시 등록하거나 Site 토큰을 다시 발급하지 않음 |
+| `IPC_BRIDGE_NOT_RUNNING` | 브리지 설정 후 현재 작업을 마치고 VS Code 창 다시 로드 → `Doctor` 재확인 |
+| `IPC_EXTENSION_AMBIGUOUS` | 같은 대화를 여러 VS Code 프로세스에서 열었는지 확인하고 중복 창 정리 |
 | 작업·전송이 `uncertain` | 이미 실행·전송되었을 가능성 확인. 자동 재실행이나 저널 삭제 금지 |
 | `paired: true`인데 연결이 끊김 | 로컬 파일 존재와 서버 권한은 별개. Site의 해제 여부와 에이전트 상태 확인 |
 

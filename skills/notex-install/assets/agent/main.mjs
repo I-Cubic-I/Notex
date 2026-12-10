@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { dataDir, readJson, atomicJson, loadRuntime } from './local.mjs';
 import { AgentEngine } from './engine.mjs';
 import { AdaptivePolling, localActivity, waitForNextPoll } from './polling.mjs';
-import { CodexIpcClient } from './vendor/codex-ipc.mjs';
+import { CodexClient as CodexIpcClient } from './vendor/codex-client.mjs';
 import { CompletionReader } from './vendor/completion-reader.mjs';
 import { ActivityMonitor } from './vendor/activity-monitor.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';

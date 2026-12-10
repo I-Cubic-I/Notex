@@ -13,7 +13,7 @@ $manifest=Get-Content -LiteralPath (Join-Path $skillRoot 'runtime-files.json') -
 if ($manifest.version -ne 1 -or @($manifest.files).Count -lt 10) { throw 'Invalid runtime manifest.' }
 $seen=@{}
 foreach ($entry in $manifest.files) {
-    if ($entry.path -notmatch '^[a-z0-9][a-z0-9.-]*(?:/[a-z0-9][a-z0-9.-]*)*\.(mjs|ps1|json|md)$' -or $seen.ContainsKey($entry.path) -or $entry.sha256 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid runtime file entry.' }
+    if ($entry.path -notmatch '^[a-z0-9][a-z0-9.-]*(?:/[a-z0-9][a-z0-9.-]*)*\.(mjs|ps1|json|md|cs)$' -or $seen.ContainsKey($entry.path) -or $entry.sha256 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid runtime file entry.' }
     $seen[$entry.path]=$true
     $source=Join-Path $sourceRoot $entry.path
     $item=Get-Item -LiteralPath $source -Force

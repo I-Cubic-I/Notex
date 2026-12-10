@@ -24,7 +24,15 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-install\scripts\Manage.ps1 -Action Doctor
 ```
 
-기본 설치 위치는 `%LOCALAPPDATA%\NotexRelay`입니다. `Doctor`는 IPC 호환성과 연결 상태를 확인하며 작업 프롬프트를 보내지 않습니다. 검증한 확장 버전은 `26.908.40401`, `26.917.62051`, `26.1007.21434`입니다. 다른 버전이 차단되면 어댑터 호환성을 확인하기 전까지 Slack에서 Codex를 실행할 수 없습니다. 버전 허용 목록만 수정해서 통과시키지 마세요.
+기본 설치 위치는 `%LOCALAPPDATA%\NotexRelay`입니다. `Doctor`는 로컬 연결을 확인하며 작업 프롬프트를 보내지 않습니다. 구형 확장 `26.908.40401`, `26.917.62051`, `26.1007.21434`는 기존 IPC 어댑터를 사용합니다. 버전 허용 목록만 수정해서 통과시키지 마세요.
+
+확장 `26.1201.41126`처럼 기존 통신 경로가 제거되어 `IPC_TRANSPORT_UNAVAILABLE`이 나오면 로컬 브리지를 설정합니다. 이 기능은 **개발용 `chatgpt.cliExecutable` 설정**으로 VS Code가 실행하는 Codex를 연결하므로 향후 확장 변경 시 재검증이 필요합니다. 기본 Windows VS Code 설치와 기본 사용자 설정을 대상으로 하며, 별도 프로필·Insiders·portable 설치는 자동 구성 대상이 아닙니다.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-install\scripts\Manage.ps1 -Action Bridge
+```
+
+현재 작업을 마친 후 VS Code 명령 팔레트에서 **Developer: Reload Window**를 실행하고 `Doctor`를 다시 실행합니다. 기존 PC 등록과 Site 토큰은 그대로 사용합니다. 다른 사용자 지정 Codex 실행 파일이 이미 설정되어 있으면 자동으로 덮어쓰지 않습니다. [검증 범위와 원복 방법](../reference/codex-compatibility.md)을 확인하세요.
 
 `Install.ps1 -InstallRoot <원하는 경로>`로 설치했다면 이후 `Connect.ps1`, `Manage.ps1`에도 같은 `-InstallRoot`를 전달합니다. 기존 파일이 다른 버전이면 설치 스크립트가 멈춥니다. 인증 정보·실행 기록을 보존한 상태에서 업그레이드를 검토하세요.
 
@@ -70,6 +78,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 ```
 
 해당 PC의 Slack 채널에 대화 제목으로 루트 메시지가 생기면 그 **스레드 안에서 봇을 멘션**합니다. 예: `@Notex Relay 현재 프로젝트를 한 문장으로 설명해줘. 파일은 수정하지 마.` 첫 검증은 실제 작업을 허용해도 되는 대화에서 사용자가 직접 진행하세요.
+
+스레드의 후속 요청은 연결된 **동일한 VS Code 대화**에서 실행됩니다. PC 채널에 일반 메시지를 쓰는 것만으로 새 Codex 대화를 만드는 기능은 제공하지 않습니다. 실행 승인은 VS Code에서 처리하며, 적용된 대화 설정을 따릅니다.
 
 `Mute`는 자동 완료 알림을 끄되 Slack의 명시적 후속 요청은 유지합니다. `Off`는 해당 대화의 새 Slack 요청도 막습니다. 이미 실행 중인 Codex 작업을 취소하는 명령은 아닙니다. 다른 대화와 공용 에이전트는 계속 유지됩니다.
 
