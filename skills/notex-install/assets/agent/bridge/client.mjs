@@ -29,6 +29,7 @@ class Peer extends EventEmitter {
     });
     const hello=await this.request('hello',{token});
     if(hello?.protocol!==1||hello.id!==this.instance.id||hello.ready!==true) {this.close();throw fault('IPC_BRIDGE_NOT_RUNNING','Reload the VS Code window to activate the Notex bridge.');}
+    this.capabilities=Array.isArray(hello.capabilities)?hello.capabilities:[];
     return this;
   }
   request(method,params,mutation=false) {
@@ -106,10 +107,16 @@ export class BridgeClient extends EventEmitter {
     return {clientId:peer.instance.id,hostId:'local',conversationId:args.conversationId};
   }
   async unfollowConversation({conversationId}) {this.followAttempts.delete(conversationId);const peer=this.followed.get(conversationId);this.followed.delete(conversationId);if(peer)await peer.request('unfollow',{conversationId});return Boolean(peer);}
-  async startTurn({conversationId,hostId='local',text,expectedTurnId}) {
+  async inspectConversation({conversationId,kind}) {
+    const peer=await this.owner({conversationId});if(!peer)throw fault('IPC_NO_OWNER','Open the original conversation in VS Code.');
+    if(!peer.capabilities.includes('controls-v1'))throw fault('IPC_COMMANDS_UNAVAILABLE','Reload VS Code to activate management commands.');
+    return peer.request('inspect',{conversationId,kind});
+  }
+  async startTurn({conversationId,hostId='local',text,expectedTurnId,settings}) {
     if(expectedTurnId!=null)throw fault('IPC_UNSUPPORTED_PRECONDITION','Atomic expected-turn conditions are unavailable.');
     const peer=await this.owner({conversationId,hostId});if(!peer)throw fault('IPC_NO_OWNER','Open the original conversation in VS Code.');
-    const result=await peer.request('start',{conversationId,text},true);
+    if(settings&&!peer.capabilities.includes('controls-v1'))throw fault('IPC_COMMANDS_UNAVAILABLE','Reload VS Code to activate model selection.');
+    const result=await peer.request('start',{conversationId,text,...(settings?{settings}:{})},true);
     return {ownerClientId:peer.instance.id,result};
   }
   close() {if(this.closed)return;this.closed=true;this.followAttempts.clear();this.followed.clear();for(const peer of this.peers.values())peer.close();this.peers.clear();}

@@ -3,11 +3,11 @@
   "files": [
     {
       "path": "bridge/client.mjs",
-      "sha256": "ecd970606f1aaef385bc4c22b045554e3c47f84b89db52eab4ec11c5c8beeea7"
+      "sha256": "61463f656cef02577ec13f894af6e5dce3d87ff60e7725529fd345a6aac5040a"
     },
     {
       "path": "bridge/entry.mjs",
-      "sha256": "ff2da710b6d67af0d026f199a2437bed9385d789e391a726b00cbb95ee722117"
+      "sha256": "9c3a06aece21a9f74d55755b44952f4bc3d96ba4e5688ae4f6f7ff80f94331ba"
     },
     {
       "path": "bridge/environment.mjs",
@@ -18,12 +18,16 @@
       "sha256": "bf6153b735a2e6508a6a1ee31d30e302e7b16ad205666ec456cd6405886f68aa"
     },
     {
+      "path": "bridge/metadata.mjs",
+      "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
+    },
+    {
       "path": "bridge/read-token.ps1",
       "sha256": "b30ca81b59be3281c6ab16ad4d9c25f14bcd8c40f529699c13e7aacc0c6f4bab"
     },
     {
       "path": "bridge/router.mjs",
-      "sha256": "12e32f994e37ba7508a9182f3978ef76fad470d70d9dacef0e04c8f9ce1251de"
+      "sha256": "85a21cc8bee2be24442764914f3d24b330509437472cc539e026ef0a75114904"
     },
     {
       "path": "bridge/settings.mjs",
@@ -42,8 +46,12 @@
       "sha256": "7c34ae874750de5b679f7a0e6a43b4615f70cf5f303fee4736dcee6f40bcd0ea"
     },
     {
+      "path": "controls.mjs",
+      "sha256": "c0a083ca6bafa76d52aacf05fe8d576b11f440d92b248e799223b4dd0d8c3961"
+    },
+    {
       "path": "engine.mjs",
-      "sha256": "a970342859dc3cdfa470b11cdfa24f6e7b6d147603d84f771f565d5e92769ab6"
+      "sha256": "cfa8c93016514400b8555ea3356293e75647afb6785f9fbb896395baabbbc1ee"
     },
     {
       "path": "local.mjs",
@@ -51,7 +59,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "9938ddcf7d7c05d7621cf00114b3509035c3bc9a4aa89732c8fe64ad06444988"
+      "sha256": "3fd143cc97499324a46bcac574f565e6a9cc4d0017984473e9acab352e9394fc"
     },
     {
       "path": "polling.mjs",
@@ -79,7 +87,7 @@
     },
     {
       "path": "vendor/codex-client.mjs",
-      "sha256": "b57da3a24daf3f3e995b35b53f216ff41f36db2db11197c0834803dc4ef150f8"
+      "sha256": "0b57478db5748de5df3c0a016d091394ded4f0d9c33a189183fe2361360ff812"
     },
     {
       "path": "vendor/codex-ipc.mjs",

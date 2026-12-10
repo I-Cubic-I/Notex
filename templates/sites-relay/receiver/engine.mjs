@@ -1,4 +1,4 @@
-import { normalizeMention,validPolicy,allowedChannel } from '../relay/ingress.mjs';
+import { normalizeMention,normalizeCommand,validPolicy,allowedChannel } from '../relay/ingress.mjs';
 
 export class ReceiverEngine {
   constructor({client,inbox,now=Date.now,onQueued=()=>{}}) {Object.assign(this,{client,inbox,now,onQueued});this.snapshot=null;this.snapshotAt=0;this.retryAt=0;this.failures=0;}
@@ -20,8 +20,15 @@ export class ReceiverEngine {
       const p=envelope.payload,allowed=this.snapshot.policy;
       let text='이 계정 또는 채널에는 접근 권한이 없습니다.';
       if(p?.team_id===allowed.teamId && p.user_id===allowed.ownerUserId && allowedChannel(allowed,p.channel_id)) {
-        if(p.command!==allowed.command || !['','status'].includes(String(p.text||'').trim())) text=`${allowed.command} status로 PC 상태를 확인하세요. 작업 요청은 연결된 스레드에서 봇을 멘션하세요.`;
-        else text=this.now()-this.snapshotAt>90_000?'Sites 연결이 지연되어 최신 PC 상태를 확인할 수 없습니다.':this.snapshot.statusText;
+        const input=String(p.text||'').trim();
+        if(p.command!==allowed.command)text='등록된 Notex 명령을 사용해 주세요.';
+        else if(['','status','pcs'].includes(input))text=this.now()-this.snapshotAt>90_000?'Sites 연결이 지연되어 최신 PC 상태를 확인할 수 없습니다.':this.snapshot.statusText;
+        else if(!/^(status|model|models)(\s|$)/.test(input))text=`${allowed.command} status로 PC 상태를 확인하세요. 대화 조회: ${allowed.command} status <대화 ID>, 모델 설정: ${allowed.command} model <대화 ID> [모델] [추론 강도]`;
+        else {
+          const command=typeof envelope.envelope_id==='string'?normalizeCommand({...p,type:'notex_command',event_id:'command-'+envelope.envelope_id,text:input},allowed):null;
+          if(!command)text='명령 형식을 확인해 주세요.';
+          else {if(this.inbox.enqueue(command))this.onQueued();text='관리 명령을 접수했습니다. 연결된 PC가 처리한 뒤 이 채널에 본인만 볼 수 있는 결과를 보냅니다.';}
+        }
       }
       return {response_type:'ephemeral',text};
     }

@@ -2,6 +2,8 @@ import { boundedText, isAdmin, sameOrigin, sha256, randomToken, verifySlack, equ
 import { hasRecentHeartbeat } from './presence.mjs';
 import { slackTransport, slackReady as ready, slackPolicy, normalizeMention, allowedChannel } from './ingress.mjs';
 import { DeviceChannels, perPcChannels } from './channels.mjs';
+import {ControlQueue,parseCommand} from './commands.mjs';
+import {normalizeCommand} from './ingress.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -15,6 +17,7 @@ export class Relay {
   constructor(env, { now = Date.now, fetch = (...args) => globalThis.fetch(...args) } = {}) {
     this.env = env; this.db = env.DB; this.now = now; this.fetch = fetch;
     this.channels = new DeviceChannels({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
@@ -61,7 +64,8 @@ export class Relay {
         return await this.channels.resolve(device.id, data.channelId)
           ? response({ ok: true }) : failure('channel_not_verified', 409);
       }
-      if (path === '/api/relay/device/poll') return await this.poll(device);
+      if (path === '/api/relay/device/poll') return await this.poll(device,data);
+      if (path === '/api/relay/device/control') return await this.controls.complete(device,data)?response({ok:true}):failure('invalid_control_result',403);
       if (path === '/api/relay/device/sessions') return await this.registerSession(device, data);
       if (path === '/api/relay/device/job') return await this.jobUpdate(device, data);
       if (path === '/api/relay/device/completions') return await this.complete(device, data);
@@ -145,7 +149,7 @@ export class Relay {
     ]);
     return response({ id, conversationId: data.conversationId, mode: data.mode, rootTs: existing?.root_ts ?? null });
   }
-  async poll(device) {
+  async poll(device,data={}) {
     await sql(this.db, 'UPDATE devices SET last_seen = ? WHERE id = ? AND revoked = 0', this.now(), device.id).run();
     const jobs = await all(sql(this.db, "SELECT * FROM jobs WHERE device_id = ? AND state IN ('claimed','running','uncertain') ORDER BY created_at LIMIT 50", device.id));
     const next = await sql(this.db, `UPDATE jobs SET state = 'claimed', claim_token = ?, updated_at = ?
@@ -155,7 +159,8 @@ export class Relay {
     const sessions = await all(sql(this.db, 'SELECT id, conversation_id, title, mode, root_ts FROM sessions WHERE device_id = ?', device.id));
     const pending=await sql(this.db, `SELECT 1 AS found FROM deliveries d JOIN sessions s ON s.id=d.session_id
       WHERE s.device_id=? AND d.state IN ('pending','sending') LIMIT 1`,device.id).first();
-    return response({ jobs, sessions, pollAfterMs: 10_000, hasPendingDeliveries: Boolean(pending) });
+    const controls=data.controlsVersion===1?await this.controls.poll(device):[];
+    return response({ jobs, sessions, controls, pollAfterMs: 10_000, hasPendingDeliveries: Boolean(pending)||controls.length>0 });
   }
   async jobUpdate(device, data) {
     if (!ID.test(data.id || '') || !/^[a-f0-9]{64}$/.test(data.claimToken || '')) return failure('invalid_job');
@@ -212,6 +217,11 @@ export class Relay {
       const policy=await this.policy();
       if (p.get('team_id')!==policy.teamId || p.get('user_id')!==policy.ownerUserId || !allowedChannel(policy,p.get('channel_id'))) return response({ response_type:'ephemeral',text:'이 계정 또는 채널에는 접근 권한이 없습니다.' });
       if(p.get('command')!==policy.command) return failure('unknown_command');
+      if(!['','status','pcs'].includes(String(p.get('text')||'').trim())) {
+        const accepted=await this.acceptCommand({type:'notex_command',event_id:'command-'+await sha256(body),team_id:p.get('team_id'),user_id:p.get('user_id'),channel_id:p.get('channel_id'),command:p.get('command'),text:p.get('text')||''});
+        if(!accepted.ok)return response({response_type:'ephemeral',text:'명령 형식을 확인해 주세요.'});
+        return response({response_type:'ephemeral',text:'관리 명령을 접수했습니다. 연결된 PC에서 처리한 뒤 결과를 보냅니다.'});
+      }
       const devices=await all(sql(this.db,'SELECT name,last_seen FROM devices WHERE revoked=0 AND token_hash IS NOT NULL'));
       return response({response_type:'ephemeral', text: devices.length ? devices.map(d=>`${d.name}: ${hasRecentHeartbeat(d.last_seen,this.now())?'연결됨':'오프라인'}`).join('\n') : '등록된 PC가 없습니다. Notex Relay 관리 화면에서 PC를 등록해 주세요.'});
     }
@@ -242,8 +252,14 @@ export class Relay {
       const devices=await all(sql(this.db,'SELECT name,last_seen FROM devices WHERE revoked=0 AND token_hash IS NOT NULL'));
       return response({ok:true,policy:await this.policy(),statusText:devices.length?devices.map(d=>`${d.name}: ${hasRecentHeartbeat(d.last_seen,this.now())?'연결됨':'오프라인'}`).join('\n').slice(0,2500):'등록된 PC가 없습니다.'});
     }
-    if(action==='event') return await this.acceptSlackEvent(data);
+    if(action==='event') return data.type==='notex_command'?await this.acceptCommand(data):await this.acceptSlackEvent(data);
     return failure('not_found',404);
+  }
+  async acceptCommand(payload) {
+    const command=normalizeCommand(payload,await this.policy());
+    if(!command)return failure('invalid_command',403);
+    await this.controls.enqueue({eventId:command.event_id,channel:command.channel_id,user:command.user_id,command:parseCommand(command.text,{slash:true})});
+    return response({ok:true});
   }
   async acceptSlackEvent(payload) {
     if(!ready(this.env) || !normalizeMention(payload,slackPolicy(this.env),{checkChannel:false})) return response({ok:true,ignored:true});
@@ -252,6 +268,8 @@ export class Relay {
     if(!session) return response({ok:true,ignored:true});
     const prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
     if(!prompt) return response({ok:true});
+    const command=parseCommand(prompt);
+    if(command){await this.controls.enqueue({eventId:payload.event_id,channel:e.channel,user:e.user,thread:e.thread_ts,command,session});return response({ok:true});}
     const now=this.now();
     const inserted=await sql(this.db, `INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,prompt,created_at,updated_at) VALUES(?,?,?,?,?,?,?) RETURNING id`,
       crypto.randomUUID(),payload.event_id,session.id,session.device_id,prompt,now,now).first();
@@ -267,6 +285,7 @@ export class Relay {
   }
   async flush(limit=4) {
     if(!this.db || !ready(this.env)) return;
+    await this.controls.flush(limit);
     if(perPcChannels(this.env)) {
       // Enrollment must return its one-time token even if channel setup fails.
       const devices=await all(sql(this.db,`SELECT d.id,d.name FROM devices d LEFT JOIN device_channels c ON c.device_id=d.id

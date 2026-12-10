@@ -1,6 +1,7 @@
 import {EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {CodexIpcError} from '../vendor/codex-ipc.mjs';
+import {sanitizeModels,sanitizeAccountLimits} from './metadata.mjs';
 
 const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/.test(value);
 const fault=(code,message,unknown=false)=>new CodexIpcError(code,message,{outcomeUnknown:unknown});
@@ -30,6 +31,7 @@ export class AppServerRouter extends EventEmitter {
     this.prefix='notex:'+randomUUID()+':';this.sequence=0;this.pending=new Map();
     this.initializers=new Set();this.initialized=false;this.closed=false;
     this.frontendTurns=new Map();this.starting=new Set();
+    this.tokenUsage=new Map();
   }
   fromFrontend(line) {
     const message=JSON.parse(line);
@@ -41,6 +43,11 @@ export class AppServerRouter extends EventEmitter {
   }
   fromBackend(line) {
     const message=JSON.parse(line);
+    if(message.method==='thread/tokenUsage/updated') {
+      const {threadId,tokenUsage}=message.params??{},used=tokenUsage?.last?.totalTokens,window=tokenUsage?.modelContextWindow;
+      if(validId(threadId)&&Number.isFinite(used)&&used>=0&&Number.isFinite(window)&&window>0){this.tokenUsage.set(threadId,{usedTokens:Math.min(used,window),windowTokens:window});if(this.tokenUsage.size>1000)this.tokenUsage.delete(this.tokenUsage.keys().next().value);}
+    }
+    if(message.method==='thread/closed')this.tokenUsage.delete(message.params?.threadId);
     if(!message.method&&message.id!==undefined) {
       if(this.initializers.delete(message.id))this.initialized=message.result!=null&&!message.error;
       this.frontendTurns.delete(message.id);
@@ -96,9 +103,26 @@ export class AppServerRouter extends EventEmitter {
     return {id,turns:latest?[{turnId:latest.id,status:latest.status}]:[],
       threadRuntimeStatus:{type:thread.status.type,...(thread.status.type==='active'?{activeFlags:(thread.status.activeFlags??[]).filter(x=>['waitingOnApproval','waitingOnUserInput'].includes(x))}:{})},
       ...(typeof thread.model==='string'?{latestModel:thread.model}:{}),
+      ...(typeof thread.modelProvider==='string'?{latestModelProvider:thread.modelProvider}:{}),
       ...(typeof thread.reasoningEffort==='string'?{latestReasoningEffort:thread.reasoningEffort}:{})};
   }
-  async start(id,text) {
+  async inspect(id,kind) {
+    if(!['status','model','models'].includes(kind)||!await this.isRegistered(id))throw fault('IPC_SESSION_NOT_REGISTERED','The conversation is not registered locally.');
+    const state=await this.status(id);
+    if(kind==='status') {
+      let limits=[];try{limits=sanitizeAccountLimits(await this.request('account/rateLimits/read',{excludeResetCreditDetails:true}));}catch{/* Status remains useful when account limits are unavailable. */}
+      return {state,context:this.tokenUsage.get(id)??null,limits};
+    }
+    const models=[];let cursor;const seen=new Set();
+    for(let n=0;n<10;n++) {
+      const page=await this.request('model/list',{limit:100,includeHidden:false,...(state.latestModelProvider?{modelProvider:state.latestModelProvider}:{}),...(cursor?{cursor}:{})});
+      models.push(...sanitizeModels({...page,nextCursor:null}));
+      if(!page.nextCursor)return {state,models};
+      if(typeof page.nextCursor!=='string'||seen.has(page.nextCursor))break;cursor=page.nextCursor;seen.add(cursor);
+    }
+    throw fault('IPC_INVALID_FRAME','Model listing was incomplete.');
+  }
+  async start(id,text,settings) {
     if(!validId(id)||typeof text!=='string'||!text.trim()||text.length>20000)throw fault('IPC_INVALID_ARGUMENT','Invalid follow-up request.');
     if(this.starting.has(id))throw fault('IPC_BUSY','A turn request is already pending.');
     this.starting.add(id);
@@ -107,9 +131,18 @@ export class AppServerRouter extends EventEmitter {
       const status=await this.status(id);
       if(status.threadRuntimeStatus.type!=='idle'||status.turns.some(t=>t.status==='inProgress')||[...this.frontendTurns.values()].includes(id))throw fault('IPC_BUSY','The original Codex conversation is busy.');
       if(!await this.isRegistered(id))throw fault('IPC_SESSION_NOT_REGISTERED','The conversation was disconnected.');
-      // No thread/start, resume or fork. Inherit the existing server-side model,
-      // cwd, sandbox, approvals, tools and plugins; the editor handles approvals.
-      const result=await this.request('turn/start',{threadId:id,input:[{type:'text',text,text_elements:[]}],clientUserMessageId:randomUUID()},true);
+      let selected={};
+      if(settings){
+        const {models}=await this.inspect(id,'models'),model=models.find(m=>m.model===settings.model);
+        if(!model||!model.efforts.includes(settings.effort))throw fault('IPC_INVALID_ARGUMENT','The selected model or effort is unavailable.');
+        selected={model:model.model,effort:settings.effort};
+        const fresh=await this.status(id);
+        if(fresh.threadRuntimeStatus.type!=='idle'||[...this.frontendTurns.values()].includes(id))throw fault('IPC_BUSY','The original conversation is busy.');
+        if(!await this.isRegistered(id))throw fault('IPC_SESSION_NOT_REGISTERED','The conversation was disconnected.');
+      }
+      // No thread/start, resume or fork. Only an explicit Slack preference changes
+      // model/effort; cwd, sandbox, approvals, tools and plugins are inherited.
+      const result=await this.request('turn/start',{threadId:id,input:[{type:'text',text,text_elements:[]}],clientUserMessageId:randomUUID(),...selected},true);
       if(!validId(result?.turn?.id))throw fault('IPC_OUTCOME_UNKNOWN','App Server did not return a turn ID.',true);
       return {turn:{id:result.turn.id}};
     } finally {this.starting.delete(id);}

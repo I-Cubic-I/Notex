@@ -1,7 +1,7 @@
 // Server prompts are data, never shell commands. Only locally registered Codex
 // conversation IDs can be targeted. A durable journal precedes every IPC write.
 const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
-const definitelyNotSent=new Set(['IPC_NO_OWNER','IPC_VERSION_MISMATCH','IPC_TRANSPORT_UNAVAILABLE','IPC_BRIDGE_NOT_RUNNING','IPC_SESSION_NOT_REGISTERED','IPC_BUSY','IPC_EXTENSION_MISMATCH','IPC_EXTENSION_AMBIGUOUS','IPC_INVALID_ARGUMENT','IPC_CONNECT_TIMEOUT','IPC_CLOSED']);
+const definitelyNotSent=new Set(['IPC_NO_OWNER','IPC_VERSION_MISMATCH','IPC_TRANSPORT_UNAVAILABLE','IPC_BRIDGE_NOT_RUNNING','IPC_COMMANDS_UNAVAILABLE','IPC_SESSION_NOT_REGISTERED','IPC_BUSY','IPC_EXTENSION_MISMATCH','IPC_EXTENSION_AMBIGUOUS','IPC_INVALID_ARGUMENT','IPC_CONNECT_TIMEOUT','IPC_CLOSED']);
 export class AgentEngine {
   constructor({client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus=readStatus,isStopped=()=>false}) {
     Object.assign(this,{client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus,isStopped});

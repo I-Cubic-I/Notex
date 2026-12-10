@@ -14,6 +14,8 @@ function harness(t,{registered=true,active=false,reply=true,timeoutMs=100}={}) {
       if(request.method==='thread/read')result={thread:{id:'conversation-001',status:{type:active?'active':'idle',activeFlags:[]},model:'test-model',preview:'private preview',instructions:'private instructions',turns:[{items:['private analysis']}]}};
       if(request.method==='thread/turns/list')result={data:[{id:'turn-previous-001',status:active?'inProgress':'completed',items:['private content']}]};
       if(request.method==='turn/start')result={turn:{id:'turn-started-001',items:['private content']}};
+      if(request.method==='model/list')result={data:[{model:'test-sol',hidden:false,defaultReasoningEffort:'medium',supportedReasoningEfforts:[{reasoningEffort:'medium'},{reasoningEffort:'high'}]}],nextCursor:null};
+      if(request.method==='account/rateLimits/read')result={accountId:'private-account',credits:{secret:'private-credit'},rateLimits:{limitId:'codex',primary:{usedPercent:25,windowDurationMins:300,resetsAt:1800000000}}};
       if(result)queueMicrotask(()=>router.fromBackend(JSON.stringify({id:request.id,result})));
     }});
   router.fromFrontend(JSON.stringify({id:'editor-init',method:'initialize',params:{clientInfo:{name:'vscode'}}}));
@@ -47,6 +49,25 @@ test('unregistered and busy conversations never dispatch a turn',async t=>{
     const h=harness(t,options);await assert.rejects(h.router.start('conversation-001','test'),{code:options.active?'IPC_BUSY':'IPC_SESSION_NOT_REGISTERED'});
     assert.equal(h.requests.some(r=>r.method==='turn/start'),false);
   }
+});
+test('management inspection projects model and usage metadata without executing a turn',async t=>{
+  const h=harness(t);
+  const usage={method:'thread/tokenUsage/updated',params:{threadId:'conversation-001',tokenUsage:{last:{totalTokens:10000},modelContextWindow:200000,private:'private history'}}};
+  h.router.fromBackend(JSON.stringify(usage));
+  const before=h.frontend.length,status=await h.router.inspect('conversation-001','status');
+  assert.deepEqual(status.context,{usedTokens:10000,windowTokens:200000});assert.equal(status.limits[0].primary.usedPercent,25);
+  assert.equal(JSON.stringify(status).includes('private'),false);assert.equal(h.frontend.length,before);
+  const models=await h.router.inspect('conversation-001','models');assert.deepEqual(models.models[0].efforts,['medium','high']);
+  assert.equal(h.requests.some(r=>['turn/start','thread/resume','thread/start'].includes(r.method)),false);
+  await assert.rejects(harness(t,{registered:false}).router.inspect('conversation-001','models'),{code:'IPC_SESSION_NOT_REGISTERED'});
+});
+test('a model choice applies only to a real follow-up and never changes execution permissions',async t=>{
+  const h=harness(t);
+  await h.router.start('conversation-001','requested work',{model:'test-sol',effort:'high'});
+  const turn=h.requests.find(r=>r.method==='turn/start');assert.equal(turn.params.model,'test-sol');assert.equal(turn.params.effort,'high');
+  assert.deepEqual(Object.keys(turn.params).sort(),['clientUserMessageId','effort','input','model','threadId']);
+  const invalid=harness(t);await assert.rejects(invalid.router.start('conversation-001','work',{model:'invalid',effort:'high'}),{code:'IPC_INVALID_ARGUMENT'});
+  assert.equal(invalid.requests.some(r=>r.method==='turn/start'),false);
 });
 test('concurrent requests cannot dispatch two turns and a pending editor turn blocks dispatch',async t=>{
   const h=harness(t);const first=h.router.start('conversation-001','first');

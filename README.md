@@ -68,6 +68,8 @@ flowchart LR
 
 설치만으로 특정 대화가 연결되지는 않습니다. 세 스킬은 같은 에이전트를 사용합니다. 이전 로컬 서버용 동명 스킬이 있다면 내용을 확인하고 백업한 뒤 교체하세요. 이전 `notex-relay` 스킬의 설치 역할은 `notex-install`로 옮겼습니다.
 
+연결된 스레드에서 `@Notex /status`, `@Notex /model`, `@Notex /models`로 관리 정보를 조회할 수 있습니다. `@Notex /model <모델 ID> [추론 강도]`는 해당 대화의 다음 Slack 작업부터 적용하며 VS Code 모델 선택 메뉴를 변경하지 않습니다. 자세한 [명령 안내](docs/reference/slack-commands.md)를 확인하세요.
+
 ## 공개 파일과 개인 정보
 
 공개 파일 목록과 SHA-256은 [release-files.json](release-files.json)에 있습니다. 저장소 루트에서 `node tools/audit.mjs`를 실행하면 허용 목록, 체크섬, 알려진 토큰 형식과 개인 경로를 검사합니다. 체크섬은 손상·혼입 검사이며 배포자 서명을 대신하지 않습니다.

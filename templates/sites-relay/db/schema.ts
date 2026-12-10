@@ -34,3 +34,9 @@ export const deliveries = sqliteTable("deliveries", {
   state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
   availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
 }, t => [index("delivery_queue").on(t.state, t.availableAt)]);
+export const controls = sqliteTable("controls", {
+  id:text("id").primaryKey(),eventId:text("event_id").notNull(),sessionId:text("session_id").references(()=>sessions.id),deviceId:text("device_id").references(()=>devices.id),
+  channelId:text("channel_id").notNull(),userId:text("user_id").notNull(),threadTs:text("thread_ts"),kind:text("kind").notNull(),args:text("args").notNull(),
+  state:text("state").notNull().default("queued"),claimToken:text("claim_token"),resultText:text("result_text"),deliveryState:text("delivery_state").notNull().default("pending"),
+  availableAt:integer("available_at").notNull().default(0),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),expiresAt:integer("expires_at").notNull(),
+},t=>[uniqueIndex("control_event").on(t.eventId),index("control_device").on(t.deviceId,t.state),index("control_delivery").on(t.deliveryState,t.availableAt)]);

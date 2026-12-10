@@ -7,6 +7,7 @@ import { CodexClient as CodexIpcClient } from './vendor/codex-client.mjs';
 import { CompletionReader } from './vendor/completion-reader.mjs';
 import { ActivityMonitor } from './vendor/activity-monitor.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';
+import {ControlEngine} from './controls.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -21,10 +22,12 @@ async function main() {
   const sessionsRoot=process.env.CODEX_HOME?join(process.env.CODEX_HOME,'sessions'):undefined;
   const reader=new CompletionReader(sessionsRoot?{sessionsRoot}:{});
   const registrations=()=>readJson(join(dataDir,'sessions.json'),[]);
+  const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
+    inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
   const observeLocal=async()=>localActivity(await registrations(),id=>monitor.current(id));
   const engine=new AgentEngine({client,registrations,isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
-    startTurn:async request=>{const ipc=new CodexIpcClient();try{return await ipc.startTurn(request);}finally{ipc.close();}},
+    startTurn:async request=>{const settings=(await readJson(statePath)).modelOverrides?.[request.conversationId];const ipc=new CodexIpcClient();try{return await ipc.startTurn({...request,...(settings?{settings}:{})});}finally{ipc.close();}},
     readCompletion:request=>reader.read(request),readStatus:id=>readConversationStatus({id}),
     observeStatus:async id=>{const activity=monitor.current(id);return {available:activity.known,activity};}});
   const stop=()=>{stopped=true;abort.abort();monitor.stop();};
@@ -37,7 +40,8 @@ async function main() {
       try {
         const local=await registrations();
         await monitor.sync(local.filter(s=>s.mode!=='off').map(s=>({id:s.conversationId,hostId:'local'})));
-        const snapshot=await client.post('/api/relay/device/poll',{});
+        const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:1});
+        await controls.tick(snapshot.controls);
         const result=await engine.tick(snapshot);
         const observed=await observeLocal();
         wait=polling.interval({active:result?.active || snapshot.hasPendingDeliveries || observed.working,serverMinimumMs:snapshot.pollAfterMs});

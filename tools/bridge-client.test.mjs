@@ -8,7 +8,7 @@ import {readConversationStatus} from '../skills/notex-install/assets/agent/vendo
 
 const windows={skip:process.platform!=='win32'};
 const state={id:'conversation-001',turns:[{turnId:'turn-current-001',status:'inProgress'}],threadRuntimeStatus:{type:'active'},latestModel:'test-model'};
-async function endpoint(t,{owned=true,intercept}={}) {
+async function endpoint(t,{owned=true,intercept,capabilities=[]}={}) {
   const id=randomUUID(),token=randomBytes(32).toString('hex'),pipe='\\\\.\\pipe\\notex-codex-'+id;
   const calls=[],sockets=new Set();
   const server=createServer(socket=>{
@@ -19,9 +19,10 @@ async function endpoint(t,{owned=true,intercept}={}) {
       if(!authorized){if(message.method!=='hello'||message.params?.token!==token){socket.destroy();return;}authorized=true;}
       if(await intercept?.(message,socket))return;
       let result;
-      if(message.method==='hello')result={protocol:1,id,ready:true,version:'test'};
+      if(message.method==='hello')result={protocol:1,id,ready:true,version:'test',capabilities};
       else if(message.method==='owner')result={owned};
       else if(message.method==='follow')result=state;
+      else if(message.method==='inspect')result={state,models:[]};
       else if(message.method==='unfollow')result={ok:true};
       else if(message.method==='start')result={turn:{id:'turn-started-001'}};
       socket.write(encodeFrame({type:'response',id:message.id,result}));
@@ -70,4 +71,21 @@ test('disconnect after a turn write is uncertain and never retried',windows,asyn
   const client=clientFor(t,[e]);
   await assert.rejects(client.startTurn({conversationId:'conversation-001',text:'test'}),{code:'IPC_OUTCOME_UNKNOWN',outcomeUnknown:true});
   assert.equal(e.calls.filter(method=>method==='start').length,1);
+});
+
+test('an older bridge rejects management and model overrides before a turn write',windows,async t=>{
+  const e=await endpoint(t),client=clientFor(t,[e]);
+  await assert.rejects(client.inspectConversation({conversationId:'conversation-001',kind:'status'}),{code:'IPC_COMMANDS_UNAVAILABLE'});
+  await assert.rejects(client.startTurn({conversationId:'conversation-001',text:'test',settings:{model:'test-model',effort:'high'}}),{code:'IPC_COMMANDS_UNAVAILABLE'});
+  assert.equal(e.calls.includes('inspect'),false);assert.equal(e.calls.includes('start'),false);
+});
+
+test('a capable bridge inspects without a turn and preserves explicit model settings',windows,async t=>{
+  const requests=[];
+  const e=await endpoint(t,{capabilities:['controls-v1'],intercept:message=>{requests.push(message);return false;}}),client=clientFor(t,[e]);
+  assert.deepEqual(await client.inspectConversation({conversationId:'conversation-001',kind:'models'}),{state,models:[]});
+  assert.equal(e.calls.includes('start'),false);
+  const settings={model:'test-model',effort:'high'};
+  await client.startTurn({conversationId:'conversation-001',text:'test',settings});
+  assert.deepEqual(requests.find(m=>m.method==='start').params.settings,settings);
 });
