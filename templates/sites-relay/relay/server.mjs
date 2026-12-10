@@ -8,6 +8,7 @@ import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
 import {QuestionQueue} from './questions.mjs';
+import {ThreadNavigation} from './thread-navigation.mjs';
 import {parseConfirmation} from './confirmation.mjs';
 import {MessageReferences,referencedRequest,MAX_PROMPT} from './message-references.mjs';
 
@@ -28,6 +29,7 @@ export class Relay {
     this.questions = new QuestionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls,questions:this.questions});
     this.references = new MessageReferences({env,fetch:(...args)=>this.fetch(...args)});
+    this.navigation = new ThreadNavigation({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
@@ -292,6 +294,7 @@ export class Relay {
     const e=payload.event;
     const session=await sql(this.db, 'SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND s.root_ts=? AND d.revoked=0',e.channel,e.thread_ts).first();
     if(!session) return response({ok:true,ignored:true});
+    if(session.mode!=='off')await this.navigation.mention(session,e.ts);
     let prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
     if(!prompt) return response({ok:true});
     const command=parseCommand(prompt);
@@ -395,5 +398,6 @@ export class Relay {
     await this.questions.prepare().catch(()=>{});
     await this.questions.updateCards(limit).catch(()=>{});
     await this.reactions.shortcuts(limit).catch(()=>{});
+    await this.navigation.flush(limit).catch(()=>{});
   }
 }

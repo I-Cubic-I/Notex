@@ -17,6 +17,8 @@ Slack에서 자신의 Windows PC에 열린 VS Code Codex 대화에 후속 작업
 
 ## 동작 구조
 
+스레드 첫 메시지의 **맨 아래로** 참조로 최신 보고서·질문·본인 멘션을 찾을 수 있습니다. 이동 대상 갱신과 삭제 처리는 [스레드 탐색 안내](docs/reference/thread-navigation.md)를 확인하세요.
+
 Codex의 선택지·입력 질문에도 Slack에서 답할 수 있습니다. 번호 이모지 또는 `@Notex` 멘션으로 답하면 원래 대화의 질문에 연결합니다. [질문 응답 연결 안내](docs/reference/question-replies.md)를 참고하세요.
 
 ```mermaid

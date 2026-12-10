@@ -71,6 +71,12 @@ export const questionFrames=sqliteTable("question_frames",{
   sessionId:text("session_id").primaryKey().references(()=>sessions.id),registrationKey:text("registration_key").notNull(),
   sequence:integer("sequence").notNull(),updatedAt:integer("updated_at").notNull(),
 });
+export const threadNavigation=sqliteTable("thread_navigation",{
+  sessionId:text("session_id").primaryKey().references(()=>sessions.id),latestMentionTs:text("latest_mention_ts"),latestMentionKey:text("latest_mention_key"),
+  appliedKey:text("applied_key"),targetTs:text("target_ts"),verifiedAt:integer("verified_at").notNull().default(0),
+  availableAt:integer("available_at").notNull().default(0),updatedAt:integer("updated_at").notNull().default(0),
+  leaseToken:text("lease_token"),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
+});
 export const questions=sqliteTable("questions",{
   id:text("id").primaryKey(),sessionId:text("session_id").notNull().references(()=>sessions.id),deviceId:text("device_id").notNull().references(()=>devices.id),
   registrationKey:text("registration_key").notNull(),requestJson:text("request_json").notNull(),state:text("state").notNull().default("pending"),

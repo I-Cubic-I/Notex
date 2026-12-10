@@ -17,7 +17,13 @@ export function fixture() {
   const env={DB:db,NOTEX_ADMIN_USER_ID:'owner-site-id',SLACK_TRANSPORT:'http',SLACK_CHANNEL_MODE:'shared',SLACK_SIGNING_SECRET:'test-signing-secret',SLACK_BOT_TOKEN:'xoxb-test',SLACK_TEAM_ID:'TTEST',SLACK_OWNER_USER_ID:'UTEST',SLACK_CHANNEL_ID:'CTEST',SLACK_BOT_USER_ID:'UBOT'};
   const messages=[];
   const apiCalls=[];
-  const relay=new Relay(env,{now:()=>now,fetch:async(url,options)=>{const body=JSON.parse(options.body);apiCalls.push({method:url.split('/').at(-1),body});if(!url.includes('/reactions.')&&!url.endsWith('/chat.delete'))messages.push(body);return Response.json({ok:true,channel:'CTEST',ts:`1800000000.${String(messages.length).padStart(6,'0')}`});}});
+  const relay=new Relay(env,{now:()=>now,fetch:async(url,options)=>{
+    const u=new URL(url),method=u.pathname.split('/').at(-1),body=options.body?JSON.parse(options.body):Object.fromEntries(u.searchParams);apiCalls.push({method,body});
+    if(method==='auth.test')return Response.json({ok:true,team_id:'TTEST',user_id:'UBOT',url:'https://test-workspace.slack.com/'});
+    if(method==='chat.getPermalink')return Response.json({ok:true,channel:body.channel,permalink:`https://test-workspace.slack.com/archives/${body.channel}/p${body.message_ts.replace('.','')}`});
+    if(!method.startsWith('reactions.')&&!['chat.delete','chat.update'].includes(method))messages.push(body);
+    return Response.json({ok:true,channel:'CTEST',ts:`1800000000.${String(messages.length).padStart(6,'0')}`});
+  }});
   async function request(path,body,headers={}) {
     const r=await relay.handle(new Request('https://relay.test'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})}));
     return {status:r.status,data:await r.json()};
