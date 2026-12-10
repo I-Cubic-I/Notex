@@ -61,6 +61,6 @@ Worker의 `fetch` 바인딩을 보존하고 Slack 요청은 리다이렉트를 �
 
 ## 이모지 액션과 진행 기록
 
-`reactions`는 Slack 이벤트를 중복 제거하고, `shortcuts`는 봇 자신의 반응 추가·제거를 재개합니다. `deliveries.completion_id`가 보고서와 정확한 완료를 연결하며 `completions.reply_event_id`는 최신 답변당 한 번의 ⭕/❌ 후속 요청을 보장합니다. 기존 보고서는 마이그레이션에서 연결 정보를 복원합니다.
+`reactions`는 Slack 이벤트를 중복 제거하고, `shortcuts`는 봇 자신의 반응 추가·제거를 재개합니다. `deliveries.completion_id`가 보고서와 정확한 완료를 연결하며 `completions.reply_event_id`는 최신 확인 질문당 한 번의 🆗 후속 요청을 보장합니다. `confirmation_requested`는 원래 최종 답변의 끝부분을 검사해 완료와 같은 트랜잭션으로 저장합니다. 질문이 있는 마지막 보고서 조각만 표시·실행 대상이며, 이전 완료는 기본값 0으로 두어 새 동의를 추정하지 않습니다. 예전 ⭕/❌ 이벤트는 무시하고 봇 자신의 반응만 제거합니다.
 
 `poll`의 `controlsVersion: 2`는 `progress` 조회도 지원합니다. 관리 명령에는 `turn_id`, `registration_key`가 포함되고 `control` 결과는 `{id,claimToken,progress}`를 받습니다. PC는 공개 진행 기록의 허용 필드만 읽어 최대 약 20,000 JSON 문자로 줄이며, 생략 시 `truncated`를 표시합니다. Site는 대상 PC·세션·등록·작업·원본 메시지를 확인해 각 조각을 원자적으로 저장합니다. 연결 해제·원본 삭제·재등록 뒤의 미전송 진행 기록은 게시하지 않습니다. 이전 `controlsVersion: 1` PC는 이 조회를 가져가지 않습니다.

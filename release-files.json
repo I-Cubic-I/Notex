@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "b02b48003a3c84cf635e949e3799cb8d617be58ac0749d3e6d9364f656483408"
+      "sha256": "8910c23d40149a2fe23af3a5efaaff9343a0787526c7e9e0e3bffb00ec55fdc9"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -27,11 +27,11 @@
     },
     {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "74c99dc950cbfe024773e5fcfc66d60884644406e1e57d9163a930d750036754"
+      "sha256": "68cd071aacc86caba7b1c8ff8bd90af65f5277d116a12642457091011ebb3113"
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "d1358f6371e5781b8c1b2c05859805a8062b25e81bb05878d3eaed3b55f6fa37"
+      "sha256": "8087f402b83435deb8c6fd57063741daa3cb964c8f2d3cbd4d79c738a71ff577"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -523,7 +523,7 @@
     },
     {
       "path": "templates/sites-relay/db/schema.ts",
-      "sha256": "6b61411e250afd03858fe612ffcb1bdeaf5f22377f00416afb3903b36026e3eb"
+      "sha256": "2c5607072686531300e3fbc29984b956c5f11fc684676bd66616073d137ed9ec"
     },
     {
       "path": "templates/sites-relay/drizzle.config.ts",
@@ -558,6 +558,10 @@
       "sha256": "80ffbf036e1393e37e3cc42f3c672fe679d6796ccbb7319770381b1ca990788a"
     },
     {
+      "path": "templates/sites-relay/drizzle/0007_confirmation_shortcut.sql",
+      "sha256": "e0a74b1121a137f2b52c3d2acd54336d6a65f2e8bf74613876be2ca646f40419"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/0000_snapshot.json",
       "sha256": "1ef43e8fbb2155e41d063c43bc8e7a06528fbef6963664d722cb0c9d001fcd9d"
     },
@@ -586,8 +590,12 @@
       "sha256": "0a463c6042de595056d14f6b7785389ca1f98f4f63d0932fc08669583227cc92"
     },
     {
+      "path": "templates/sites-relay/drizzle/meta/0007_snapshot.json",
+      "sha256": "1f6e70bd4259750d3d6c6d332b3b75e4201853630ec1d017a120cd95cec682a4"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/_journal.json",
-      "sha256": "d131e7dbc4404f543e7d9e17bf5efa99deff75919bea3ca1cf888f6692dce273"
+      "sha256": "1f1b0b0812cf51c96ed2d081925da56fd5c6508133f96f348048c9ccd7633921"
     },
     {
       "path": "templates/sites-relay/eslint.config.mjs",
@@ -690,8 +698,12 @@
       "sha256": "d196b97c9e59a035c0662798cec79f81abf06efa857653b2729710d109566a24"
     },
     {
+      "path": "templates/sites-relay/relay/confirmation.mjs",
+      "sha256": "4a6d85cfe950bf71479efff71ab8525e0d3bb1ab167da98ba7a8baa8897f66ee"
+    },
+    {
       "path": "templates/sites-relay/relay/ingress.mjs",
-      "sha256": "19521bee0177dc84c28133417b8afacd26f7b8ea9b96dd9d0a2d5fa6962a047d"
+      "sha256": "6a16340ef57afb8b9664eb8103832ba619490e0c936f21b254eac96c80599e80"
     },
     {
       "path": "templates/sites-relay/relay/presence.mjs",
@@ -703,7 +715,7 @@
     },
     {
       "path": "templates/sites-relay/relay/reactions.mjs",
-      "sha256": "bb7ae93bd103355ac8f634d4a7ddf13c676d9ab514d03b7c1e8c5c61b4700252"
+      "sha256": "c9381bafa63c5b446ef58aa1583c2d66b4f465958bca68431261e7282b34eb50"
     },
     {
       "path": "templates/sites-relay/relay/report.mjs",
@@ -719,7 +731,7 @@
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "a26de8b58b526e4c9cab523471d8b09bded57d05e144b869771080eb8c14c794"
+      "sha256": "788e5ea52dcf4dfac9bc14795f5a2d2c6c7d65a4ee816921b0d4dc678e0b7e76"
     },
     {
       "path": "templates/sites-relay/scripts/build-verified.sh",
@@ -818,6 +830,10 @@
       "sha256": "ecdbfbf5d8e7514a1dc2d4f0fedd32be3c06bc8184fe69d8b7c4283e5bf5a136"
     },
     {
+      "path": "templates/sites-relay/tests/confirmation.test.mjs",
+      "sha256": "7c3157ab42611965128e9cffa7e4d1843960fe4fed8a5a49935f6a3e67ee181d"
+    },
+    {
       "path": "templates/sites-relay/tests/formatting.test.mjs",
       "sha256": "187a44724a2b9a3917365844caf1df79a3cd02f839b7950488e560ebcdc82926"
     },
@@ -827,7 +843,7 @@
     },
     {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
-      "sha256": "94ae7a5ec42e69770d4e68fe21439bd6001aae346eccef552fcc94c4d0ebf1f1"
+      "sha256": "364ba88b21ab71f881017446e93091020d03d21739c99a5f30c0a0bb7fa241d1"
     },
     {
       "path": "templates/sites-relay/tests/receiver-pairing.test.ps1",

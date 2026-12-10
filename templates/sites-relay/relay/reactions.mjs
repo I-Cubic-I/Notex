@@ -54,24 +54,24 @@ export class ReactionQueue {
         else if(['root','report'].includes(m.kind))await this.feedback(a,s,'이 메시지에서 펼칠 진행 기록을 찾지 못했습니다. 완료 보고서의 🔎를 사용해 주세요.');
         await this.finish(a);continue;
       }
-      if(['o','x'].includes(a.kind)&&m.kind==='report'&&m.completion_id){
+      if(a.kind==='ok'&&m.kind==='report'&&m.completion_id){
         const c=await sql(this.db,'SELECT * FROM completions WHERE id=?',m.completion_id).first();
-        const prompt=`Slack 응답(turn ${c.turn_id})에 대한 답변: ${a.kind==='o'?'Yes':'No'}`;
+        const prompt=`Slack 응답(turn ${c.turn_id})의 마지막 확인 질문에 대한 답변: 네, 제안한 작업을 진행해 주세요.`;
         const jobId=crypto.randomUUID();
         // Completion claim and job creation share a transaction. Unique active
         // job and event indexes also cover concurrent workers and re-deliveries.
         await this.db.batch([
           sql(this.db,`INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,prompt,created_at,updated_at)
             SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions c JOIN sessions s ON s.id=c.session_id JOIN devices d ON d.id=s.device_id
-              WHERE c.id=? AND c.reply_event_id IS NULL AND s.mode!='off' AND s.registration_key=? AND d.revoked=0
+              WHERE c.id=? AND c.confirmation_requested=1 AND c.reply_event_id IS NULL AND s.mode!='off' AND s.registration_key=? AND d.revoked=0
               AND c.id=(SELECT id FROM completions WHERE session_id=s.id ORDER BY created_at DESC,rowid DESC LIMIT 1)
               AND NOT EXISTS(SELECT 1 FROM deliveries p WHERE p.completion_id=c.id AND p.state!='sent')
-              AND EXISTS(SELECT 1 FROM deliveries p WHERE p.id=? AND p.deleted_at IS NULL)
+              AND EXISTS(SELECT 1 FROM deliveries p WHERE p.id=? AND p.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM deliveries later WHERE later.completion_id=c.id AND later.id>p.id))
               AND NOT EXISTS(SELECT 1 FROM jobs j WHERE j.session_id=s.id AND j.state IN ${activeJobs}))`,jobId,'reaction-'+a.event_id,s.id,s.device_id,prompt,now,now,c.id,s.registration_key,m.id),
           sql(this.db,`UPDATE completions SET reply_event_id=? WHERE id=? AND reply_event_id IS NULL AND EXISTS(SELECT 1 FROM jobs WHERE id=?)`,a.event_id,c.id,jobId),
           sql(this.db,"UPDATE reactions SET state='done' WHERE event_id=?",a.event_id),
         ]);
-        if(!await sql(this.db,'SELECT id FROM jobs WHERE event_id=?','reaction-'+a.event_id).first())await this.feedback(a,s,'최신 완료 응답에 한 번만 답할 수 있습니다. 처리 중인 요청을 확인하거나 스레드에서 @Notex로 새 지시를 보내 주세요.');
+        if(!await sql(this.db,'SELECT id FROM jobs WHERE event_id=?','reaction-'+a.event_id).first())await this.feedback(a,s,'최신 답변의 마지막 확인 질문에 한 번만 응답할 수 있습니다. 처리 중인 요청을 확인하거나 스레드에서 @Notex로 새 지시를 보내 주세요.');
       }else await this.finish(a);
     }
   }
@@ -89,11 +89,12 @@ export class ReactionQueue {
       WHERE m.state='sent' AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0 AND NOT EXISTS(SELECT 1 FROM shortcuts k WHERE k.delivery_id=m.id)
       ORDER BY CASE m.kind WHEN 'root' THEN 0 ELSE 1 END,m.created_at DESC LIMIT 10`));
     for(const m of rows){
-      const names=m.kind==='root'?['no_bell','mag_right']:m.kind==='report'&&m.completion_id?['o','x','mag_right','wastebasket']:['wastebasket'];
+      const names=m.kind==='root'?['no_bell','mag_right']:m.kind==='report'&&m.completion_id?['ok','mag_right','wastebasket']:['wastebasket'];
       await this.db.batch(names.map(name=>sql(this.db,'INSERT OR IGNORE INTO shortcuts(id,delivery_id,name) VALUES(?,?,?)',m.id+':'+name,m.id,name)));
     }
-    await sql(this.db,`UPDATE shortcuts SET desired=CASE WHEN EXISTS(SELECT 1 FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id WHERE m.id=shortcuts.delivery_id AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0
-      AND (shortcuts.name!='no_bell' OR s.mode IN ('watch','once')) AND (shortcuts.name NOT IN ('o','x') OR EXISTS(SELECT 1 FROM completions c WHERE c.id=m.completion_id AND c.reply_event_id IS NULL
+    await sql(this.db,`UPDATE shortcuts SET desired=CASE WHEN shortcuts.name IN ('ok','mag_right','wastebasket','no_bell') AND EXISTS(SELECT 1 FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id WHERE m.id=shortcuts.delivery_id AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0
+      AND (shortcuts.name!='no_bell' OR s.mode IN ('watch','once')) AND (shortcuts.name!='ok' OR EXISTS(SELECT 1 FROM completions c WHERE c.id=m.completion_id AND c.confirmation_requested=1 AND c.reply_event_id IS NULL
+        AND NOT EXISTS(SELECT 1 FROM deliveries later WHERE later.completion_id=c.id AND later.id>m.id)
         AND c.id=(SELECT id FROM completions WHERE session_id=s.id ORDER BY created_at DESC,rowid DESC LIMIT 1) AND NOT EXISTS(SELECT 1 FROM deliveries p WHERE p.completion_id=c.id AND p.state!='sent')))) THEN 1 ELSE 0 END`).run();
     for(let n=0;n<limit;n++){
       const k=await sql(this.db,`UPDATE shortcuts SET lease_until=? WHERE id=(SELECT k.id FROM shortcuts k JOIN deliveries m ON m.id=k.delivery_id WHERE k.desired!=k.applied AND k.available_at<=? AND k.lease_until<=? AND m.deleted_at IS NULL ORDER BY CASE m.kind WHEN 'root' THEN 0 ELSE 1 END,m.created_at DESC,k.rowid LIMIT 1) AND lease_until<=? RETURNING *`,now+30000,now,now,now).first();if(!k)break;

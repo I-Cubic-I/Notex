@@ -22,7 +22,7 @@ export function normalizeMention(payload,p,{checkChannel=true}={}) {
 export function normalizeReaction(payload,p,{checkChannel=true}={}) {
   const e=payload?.event,item=e?.item;
   if(!validPolicy(p)||payload?.type!=='event_callback'||payload.team_id!==p.teamId||e?.type!=='reaction_added'||e.user!==p.ownerUserId||
-    (e.item_user&&e.item_user!==p.botUserId)||!['o','x','mag_right','wastebasket','no_bell'].includes(e.reaction)||item?.type!=='message'||
+    (e.item_user&&e.item_user!==p.botUserId)||!['ok','mag_right','wastebasket','no_bell'].includes(e.reaction)||item?.type!=='message'||
     !/^[CG][A-Z0-9]+$/.test(item.channel||'')||(checkChannel&&!allowedChannel(p,item.channel))||!/^\d+\.\d+$/.test(item.ts||'')||
     !/^[a-zA-Z0-9_-]{1,160}$/.test(payload.event_id||''))return null;
   return {type:'event_callback',team_id:p.teamId,event_id:payload.event_id,event:{type:'reaction_added',user:e.user,reaction:e.reaction,

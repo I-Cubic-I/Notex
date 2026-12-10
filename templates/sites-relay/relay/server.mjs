@@ -7,6 +7,7 @@ import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
+import {requestsConfirmation} from './confirmation.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -205,10 +206,10 @@ export class Relay {
     // completion dedupe. Concurrent retries may not append different chunks.
     const now=this.now(),deliveryBatch=crypto.randomUUID();
     await this.db.batch([
-      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch) SELECT ?,?,?,?,? WHERE ${job
+      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch,confirmation_requested) SELECT ?,?,?,?,?,? WHERE ${job
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
         : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once') AND (mode!='once' OR once_turn_id IS NULL OR once_turn_id=?))"}`,
-        completionId, session.id, data.turnId, now,deliveryBatch, ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
+        completionId, session.id, data.turnId, now,deliveryBatch,Number(requestsConfirmation(data.text)), ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
       ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at,completion_id)
         SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
         `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,completionId,deliveryBatch)),

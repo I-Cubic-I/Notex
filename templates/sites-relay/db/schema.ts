@@ -32,6 +32,7 @@ export const completions = sqliteTable("completions", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), turnId: text("turn_id").notNull(), createdAt: integer("created_at").notNull(),
   deliveryBatch: text("delivery_batch"),
   replyEventId:text("reply_event_id"),
+  confirmationRequested:integer("confirmation_requested").notNull().default(0),
 }, t => [uniqueIndex("completion_dedupe").on(t.sessionId, t.turnId)]);
 export const deliveries = sqliteTable("deliveries", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), kind: text("kind").notNull(), text: text("text").notNull(),

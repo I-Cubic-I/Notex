@@ -11,17 +11,17 @@ async function setup(t){
  const f=fixture();t.after(f.close);const pc=await f.pair(),session=await f.session(pc);await f.relay.flush();
  const row=()=>f.database.prepare('SELECT * FROM sessions WHERE id=?').get(session.id);
  const root=()=>f.database.prepare("SELECT * FROM deliveries WHERE session_id=? AND kind='root'").get(session.id);
- const report=async(turn='turn-complete-01',text='done')=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
+ const report=async(turn='turn-complete-01',text='진행할까요?')=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
  const payload=(message,kind,eventId='Ev-reaction-1')=>({type:'event_callback',team_id:'TTEST',event_id:eventId,event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:kind,item:{type:'message',channel:'CTEST',ts:message.slack_ts}}});
  const react=(m,k,eventId)=>f.relay.acceptSlackEvent(payload(m,k,eventId));
  const command=(text,eventId='command-'+crypto.randomUUID())=>f.relay.acceptCommand({type:'notex_command',event_id:eventId,team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text});
  return {...f,registerSession:f.session,pc,session,row,root,report,payload,react,command};
 }
 test('reaction ingress rejects wrong owner, workspace, message author, channel, unknown timestamps, and bot self-reactions',async t=>{
- const f=await setup(t),[m]=await f.report(),base=f.payload(m,'o');
+ const f=await setup(t),[m]=await f.report(),base=f.payload(m,'ok');
  for(const p of [{...base,team_id:'TOTHER'},{...base,event:{...base.event,user:'UOTHER'}},{...base,event:{...base.event,user:'UBOT'}},{...base,event:{...base.event,item_user:'UOTHER'}},{...base,event:{...base.event,item:{...base.event.item,channel:'COTHER'}}},{...base,event:{...base.event,item:{...base.event.item,ts:'1800000000.999999'}}},{...base,event:{...base.event,reaction:'thumbsup'}}])assert.equal((await (await f.relay.acceptSlackEvent(p)).json()).ignored,true);
  assert.equal(f.database.prepare('SELECT count(*) n FROM reactions').get().n,0);
- await f.admin('revoke',{id:f.pc.id});await f.react(m,'o');assert.equal(f.database.prepare('SELECT count(*) n FROM reactions').get().n,0);
+ await f.admin('revoke',{id:f.pc.id});await f.react(m,'ok');assert.equal(f.database.prepare('SELECT count(*) n FROM reactions').get().n,0);
 });
 test('Socket receiver persists sanitized reaction events before ACK, including a new PC channel before heartbeat',()=>{
  const inbox=new Inbox(':memory:');try{
@@ -30,19 +30,20 @@ test('Socket receiver persists sanitized reaction events before ACK, including a
   assert.equal(engine.receive(envelope),undefined);engine.receive(envelope);assert.equal(inbox.stats().pending,1);assert.doesNotMatch(JSON.stringify(inbox.next()),/never retain/);
  }finally{inbox.close();}
 });
-test('Yes/No is sent once per latest complete answer across split pieces, concurrent events and restart',async t=>{
- const f=await setup(t),parts=await f.report('turn-answer-001','long answer '.repeat(700));assert.ok(parts.length>1);
- await Promise.all([f.react(parts[0],'o','Ev-yes'),f.react(parts[1],'x','Ev-no'),f.react(parts[0],'o','Ev-yes')]);
+test('OK is sent once for the last question chunk across concurrent events and restart',async t=>{
+ const f=await setup(t),parts=await f.report('turn-answer-001','long answer '.repeat(700)+'\n\n적용할까요?');assert.ok(parts.length>1);
+ await f.react(parts[0],'ok','Ev-wrong-chunk');await f.relay.reactions.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ await Promise.all([f.react(parts.at(-1),'ok','Ev-yes'),f.react(parts.at(-1),'ok','Ev-again'),f.react(parts.at(-1),'ok','Ev-yes')]);
  await Promise.all([f.relay.reactions.flush(),f.relay.reactions.flush()]);
- const jobs=f.database.prepare('SELECT * FROM jobs').all();assert.equal(jobs.length,1);assert.equal(jobs[0].session_id,f.session.id);assert.match(jobs[0].prompt,/turn-answer-001.*Yes/);
- await new Relay(f.env,{fetch:f.relay.fetch,now:()=>1800000001000}).flush();await f.react(parts[0],'x','Ev-another');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);
+ const jobs=f.database.prepare('SELECT * FROM jobs').all();assert.equal(jobs.length,1);assert.equal(jobs[0].session_id,f.session.id);assert.match(jobs[0].prompt,/turn-answer-001.*네, 제안한 작업을 진행해 주세요/);
+ await new Relay(f.env,{fetch:f.relay.fetch,now:()=>1800000001000}).flush();await f.react(parts.at(-1),'ok','Ev-another');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);
 });
 test('older, partially delivered, deleted, disconnected and busy reports do not create a follow-up',async t=>{
  const f=await setup(t),[old]=await f.report('turn-old-0001'),[fresh]=await f.report('turn-new-0002');
- await f.react(old,'o','Ev-old');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
- f.database.prepare("UPDATE deliveries SET state='pending',available_at=? WHERE id=?").run(9999999999999,fresh.id);await f.react(fresh,'o','Ev-pending');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
- f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'x','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
- await f.command('off conversation-0001');await f.react(fresh,'o','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
+ await f.react(old,'ok','Ev-old');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ f.database.prepare("UPDATE deliveries SET state='pending',available_at=? WHERE id=?").run(9999999999999,fresh.id);await f.react(fresh,'ok','Ev-pending');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'ok','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
+ await f.command('off conversation-0001');await f.react(fresh,'ok','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
 });
 test('trash only deletes the requested confirmed Notex child message, once, and protects the root',async t=>{
  const f=await setup(t),parts=await f.report('turn-trash-01','many pieces '.repeat(600));
@@ -50,7 +51,7 @@ test('trash only deletes the requested confirmed Notex child message, once, and 
  await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();
  const calls=f.apiCalls.filter(c=>c.method==='chat.delete');assert.equal(calls.length,1);assert.equal(calls[0].body.ts,parts[1].slack_ts);
  assert.ok(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[1].id).deleted_at);assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[0].id).deleted_at,null);
- await f.react(parts[1],'o','Ev-deleted-yes');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-deleted-yes'").get().n,0);
+ await f.react(parts[1],'ok','Ev-deleted-yes');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-deleted-yes'").get().n,0);
 });
 test('trash retries explicit rate limits but keeps an unknown delete result uncertain across restart',async t=>{
  const f=await setup(t),[m]=await f.report(),original=f.relay.fetch;let calls=0;
@@ -81,7 +82,7 @@ test('unlock requires literal confirm and only releases jobs in the selected con
  await f.command('unlock conversation-0001 confirm');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'cancelled');assert.equal(f.row().mode,'watch');
 });
 test('a queued reaction cannot act under a different registration grant after disconnect/reconnect',async t=>{
- const f=await setup(t),[m]=await f.report();await f.react(m,'o');await f.command('off conversation-0001');await f.command('watch conversation-0001');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ const f=await setup(t),[m]=await f.report();await f.react(m,'ok');await f.command('off conversation-0001');await f.command('watch conversation-0001');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
 });
 test('progress is scoped to the report turn and requesting PC, cached once, chunked with no owner ping or private fields',async t=>{
  const f=await setup(t),[m]=await f.report('turn-progress-01');await f.react(m,'mag_right');await f.relay.reactions.flush();
@@ -103,9 +104,9 @@ test('progress reads root active turn first, otherwise last delivered turn, and 
  assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off conversation-0001');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
  await f.command('watch conversation-0001');await f.react(f.root(),'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
 });
-test('shortcuts are idempotent, keep user reactions untouched, retire stale Yes/No, and tolerate missing scope',async t=>{
+test('shortcuts are idempotent, keep user reactions untouched, retire stale OK, and tolerate missing scope',async t=>{
  const f=await setup(t),[old]=await f.report('turn-shortcut-01');const first=f.apiCalls.filter(c=>c.method==='reactions.add').length;await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add').length,first);
- await f.report('turn-shortcut-02');assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.timestamp===old.slack_ts&&c.body.name==='o'));assert.ok(f.apiCalls.every(c=>!c.body.user||c.body.user==='UTEST'));
+ await f.report('turn-shortcut-02');assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.timestamp===old.slack_ts&&c.body.name==='ok'));assert.ok(f.apiCalls.every(c=>!c.body.user||c.body.user==='UTEST'));
  const original=f.relay.fetch;f.relay.fetch=async(url,options)=>url.includes('/reactions.')?Response.json({ok:false,error:'missing_scope'}):original(url,options);await f.report('turn-shortcut-03');assert.ok(f.database.prepare("SELECT id FROM shortcuts WHERE error='missing_scope'").get());assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE state!='sent'").get().n,0);
 });
 test('remote mode synchronization never enrolls an unknown conversation or overwrites a newer local CLI edit',async()=>{
@@ -136,4 +137,28 @@ test('progress transport bounds a huge commentary entry, marks omission and retr
  const engine=new ControlEngine({now:()=>1,client:{post:async(p,b)=>result=b},readState:async()=>structuredClone(journal),saveState:async s=>journal=structuredClone(s),registrations:async()=>[{id:'session-001',conversationId:'conversation-001',mode:'watch',registrationKey:'grant'}],readProgress:async()=>({id:'conversation-001',turnId:'turn-progress-01',entries:[{text:'😀'.repeat(30000),tool:'DO NOT SERIALIZE'}],reasoning:'DO NOT SERIALIZE'})});
  await engine.tick([{id:'control-001',conversation_id:'conversation-001',session_id:'session-001',kind:'progress',turn_id:'turn-progress-01',registration_key:'grant',expires_at:100,args:'[]'}]);
  assert.ok(result.progress.truncated);assert.ok(result.progress.entries[0].text.length>0);assert.ok(JSON.stringify(result.progress).length<=20000);assert.doesNotMatch(JSON.stringify(result),/DO NOT SERIALIZE/);assert.ok(!result.progress.entries[0].text.isWellFormed||result.progress.entries[0].text.isWellFormed());
+});
+test('OK appears only on the final question message and cannot run on ordinary reports even when manually added',async t=>{
+ const f=await setup(t);const [ordinary]=await f.report('turn-no-question','작업을 완료했습니다.');
+ assert.ok(!f.apiCalls.some(c=>c.method==='reactions.add'&&c.body.name==='ok'&&c.body.timestamp===ordinary.slack_ts));
+ await f.react(ordinary,'ok');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ const parts=await f.report('turn-question-long','보고서 본문 '.repeat(1000)+'\n\n계속 진행할까요?');
+ const okCalls=f.apiCalls.filter(c=>c.method==='reactions.add'&&c.body.name==='ok');assert.equal(okCalls.length,1);assert.equal(okCalls[0].body.timestamp,parts.at(-1).slack_ts);
+});
+test('the original final answer decides eligibility, excluding a quoted request and immutable duplicate completions',async t=>{
+ const f=await setup(t),body={sessionId:f.session.id,turnId:'turn-request-test',text:'작업을 완료했습니다.',request:'진행할까요?'};
+ await f.device(f.pc,'completions',body);await f.device(f.pc,'completions',{...body,text:'진행할까요?'});await f.relay.flush();
+ assert.equal(f.database.prepare('SELECT confirmation_requested FROM completions WHERE id=?').get(f.session.id+':'+body.turnId).confirmation_requested,0);
+ assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add'&&c.body.name==='ok').length,0);
+});
+test('upgrade removes only bot-owned legacy O/X and never executes old reaction events',async t=>{
+ const f=await setup(t),[m]=await f.report('turn-old-format','완료했습니다.');
+ for(const name of ['o','x']){
+   f.database.prepare('INSERT INTO shortcuts(id,delivery_id,name,desired,applied) VALUES(?,?,?,1,1)').run(m.id+':'+name,m.id,name);
+   await f.react(m,name,'Ev-legacy-'+name);
+   f.database.prepare("INSERT INTO reactions(event_id,delivery_id,kind,registration_key,created_at) VALUES(?,?,?,?,?)").run('Ev-queued-'+name,m.id,name,f.session.registrationKey,1800000000000);
+ }
+ await f.relay.flush(100);assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ for(const name of ['o','x'])assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.name===name&&c.body.timestamp===m.slack_ts));
+ assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id LIKE 'Ev-legacy-%'").get().n,0);
 });

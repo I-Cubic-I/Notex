@@ -50,6 +50,13 @@
       "when": 1796905555458,
       "tag": "0006_slack_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796907650444,
+      "tag": "0007_confirmation_shortcut",
+      "breakpoints": true
     }
   ]
 }

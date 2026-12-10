@@ -1,0 +1,1 @@
+ALTER TABLE `completions` ADD `confirmation_requested` integer DEFAULT 0 NOT NULL;
