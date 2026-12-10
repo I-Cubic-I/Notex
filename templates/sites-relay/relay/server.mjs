@@ -7,6 +7,7 @@ import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
+import {QuestionQueue} from './questions.mjs';
 import {parseConfirmation} from './confirmation.mjs';
 import {MessageReferences,referencedRequest,MAX_PROMPT} from './message-references.mjs';
 
@@ -24,7 +25,8 @@ export class Relay {
     this.channels = new DeviceChannels({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.activities = new ActivityQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
-    this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls});
+    this.questions = new QuestionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls,questions:this.questions});
     this.references = new MessageReferences({env,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
@@ -73,6 +75,8 @@ export class Relay {
           ? response({ ok: true }) : failure('channel_not_verified', 409);
       }
       if (path === '/api/relay/device/poll') return await this.poll(device,data);
+      if (path === '/api/relay/device/questions') return await this.questions.sync(device,data)?response({ok:true}):failure('invalid_questions');
+      if (path === '/api/relay/device/answer') return await this.questions.result(device,data)?response({ok:true}):failure('invalid_answer',403);
       if (path === '/api/relay/device/control') return await this.controls.complete(device,data)?response({ok:true}):failure('invalid_control_result',403);
       if (path === '/api/relay/device/activity') return await this.activities.accept(device,data)?response({ok:true}):failure('invalid_activity',403);
       if (path === '/api/relay/device/sessions') return await this.registerSession(device, data);
@@ -172,7 +176,8 @@ export class Relay {
     const pending=await sql(this.db, `SELECT 1 AS found FROM deliveries d JOIN sessions s ON s.id=d.session_id
       WHERE s.device_id=? AND d.state IN ('pending','sending') LIMIT 1`,device.id).first();
     const controls=[1,2].includes(data.controlsVersion)?await this.controls.poll(device,data.controlsVersion):[];
-    return response({ jobs, sessions, controls, pollAfterMs: 10_000, hasPendingDeliveries: Boolean(pending)||controls.length>0 });
+    const questionReplies=await this.questions.poll(device,data.questionsVersion);
+    return response({ jobs, sessions, controls, questionReplies, pollAfterMs: 10_000, hasPendingDeliveries: Boolean(pending)||controls.length>0||questionReplies.length>0 });
   }
   async jobUpdate(device, data) {
     if (!ID.test(data.id || '') || !/^[a-f0-9]{64}$/.test(data.claimToken || '')) return failure('invalid_job');
@@ -292,6 +297,7 @@ export class Relay {
     const command=parseCommand(prompt);
     if(session.mode==='off'&&!['list','watch','once','mute','off','unlock','help'].includes(command?.kind))return response({ok:true,ignored:true});
     if(command){await this.controls.enqueue({eventId:payload.event_id,channel:e.channel,user:e.user,thread:e.thread_ts,command,session});return response({ok:true});}
+    if(await this.questions.mention(session,payload,prompt))return response({ok:true});
     if(await sql(this.db,'SELECT id FROM jobs WHERE event_id=?',payload.event_id).first())return response({ok:true});
     if(await sql(this.db,"SELECT id FROM jobs WHERE session_id=? AND state IN ('queued','claimed','running','uncertain')",session.id).first())return this.rejectMention(payload,session,prompt,'session_busy');
     try{
@@ -333,6 +339,7 @@ export class Relay {
     if(!this.db || !ready(this.env)) return;
     await this.reactions.flush(limit);
     await this.controls.flush(limit);
+    await this.questions.prepare();
     if(perPcChannels(this.env)) {
       // Enrollment must return its one-time token even if channel setup fails.
       const devices=await all(sql(this.db,`SELECT d.id,d.name FROM devices d LEFT JOIN device_channels c ON c.device_id=d.id
@@ -352,7 +359,7 @@ export class Relay {
         SELECT d.id FROM deliveries d JOIN sessions s ON s.id=d.session_id
         WHERE d.state='pending' AND d.available_at<=? AND s.channel_id!='' AND (d.kind='root' OR s.root_ts IS NOT NULL)
         AND EXISTS(SELECT 1 FROM devices pc WHERE pc.id=s.device_id AND pc.revoked=0)
-        AND (d.kind='root' OR NOT EXISTS(SELECT 1 FROM deliveries earlier WHERE earlier.session_id=d.session_id AND earlier.state!='sent'
+        AND (d.kind='root' OR NOT EXISTS(SELECT 1 FROM deliveries earlier WHERE earlier.session_id=d.session_id AND earlier.state!='sent' AND NOT (earlier.kind='question' AND earlier.state IN ('failed','uncertain'))
           AND (earlier.kind='root' OR earlier.created_at<d.created_at OR (earlier.created_at=d.created_at AND earlier.id<d.id))))
         ORDER BY d.created_at,d.id LIMIT 1) AND state='pending' RETURNING *`,this.now(),this.now()).first();
       if(!delivery) break;
@@ -385,6 +392,8 @@ export class Relay {
     }
     // Optional transient display failures must never block durable reports.
     await this.activities.flush(limit).catch(()=>{});
+    await this.questions.prepare().catch(()=>{});
+    await this.questions.updateCards(limit).catch(()=>{});
     await this.reactions.shortcuts(limit).catch(()=>{});
   }
 }

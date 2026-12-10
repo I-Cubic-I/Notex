@@ -22,5 +22,7 @@ export class CodexClient extends EventEmitter {
   async unfollowConversation(args){return this.client?.unfollowConversation(args);}
   async startTurn(args){return (await this.getClient()).startTurn(args);}
   async inspectConversation(args){const client=await this.getClient();if(!client.inspectConversation)throw Object.assign(new Error('Management commands require the local VS Code bridge.'),{code:'IPC_COMMANDS_UNAVAILABLE'});return client.inspectConversation(args);}
+  async readUserInputs(args){return (await this.getClient()).readUserInputs(args);}
+  async submitUserInput(args){return (await this.getClient()).submitUserInput(args);}
   close(){this.closed=true;this.client?.close();}
 }

@@ -1,5 +1,6 @@
 import {normalizeReaction,slackPolicy} from './ingress.mjs';
 import {proposalRequest} from './message-references.mjs';
+import {NUMBER_REACTIONS} from './question-protocol.mjs';
 const sql=(db,q,...p)=>db.prepare(q).bind(...p);
 const all=async q=>(await q.all()).results;
 const activeJobs="('queued','claimed','running','uncertain')";
@@ -7,7 +8,7 @@ const activeJobs="('queued','claimed','running','uncertain')";
 // All actions refer to delivery records written after a confirmed bot post.
 // Slack events alone can never authorize an arbitrary message or conversation.
 export class ReactionQueue {
-  constructor({db,env,now,fetch,controls}){Object.assign(this,{db,env,now,fetch,controls});}
+  constructor({db,env,now,fetch,controls,questions}){Object.assign(this,{db,env,now,fetch,controls,questions});}
   async accept(payload){
     const normalized=normalizeReaction(payload,slackPolicy(this.env),{checkChannel:false});if(!normalized)return false;
     const e=normalized.event;
@@ -29,6 +30,10 @@ export class ReactionQueue {
       const m=await sql(this.db,'SELECT * FROM deliveries WHERE id=?',a.delivery_id).first();
       const s=m&&await sql(this.db,`SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.id=? AND s.mode!='off' AND d.revoked=0 AND s.registration_key=?`,m.session_id,a.registration_key).first();
       if(!s||m.state!=='sent'||m.deleted_at){await this.finish(a);continue;}
+      if(NUMBER_REACTIONS.includes(a.kind)){
+        if(m.kind==='question')await this.questions.reaction(s,a,m);
+        await this.finish(a);continue;
+      }
       if(a.kind==='wastebasket'){
         if(m.kind==='root'){await this.feedback(a,s,'스레드 첫 메시지는 삭제할 수 없습니다. 삭제할 개별 보고서에 🗑️를 달아 주세요.');await this.finish(a);continue;}
         try{
@@ -83,13 +88,15 @@ export class ReactionQueue {
     // Insert missing plans incrementally, including already posted reports.
     // The bot only adds/removes its own reactions; user reactions are untouched.
     const rows=await all(sql(this.db,`SELECT m.id,m.kind,m.completion_id FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id
-      WHERE m.state='sent' AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0 AND NOT EXISTS(SELECT 1 FROM shortcuts k WHERE k.delivery_id=m.id)
+      WHERE m.state='sent' AND m.kind!='question' AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0 AND NOT EXISTS(SELECT 1 FROM shortcuts k WHERE k.delivery_id=m.id)
       ORDER BY CASE m.kind WHEN 'root' THEN 0 ELSE 1 END,m.created_at DESC LIMIT 10`));
     for(const m of rows){
       const names=m.kind==='root'?['no_bell']:m.kind==='report'&&m.completion_id?['ok','mag_right','wastebasket']:['wastebasket'];
       await this.db.batch(names.map(name=>sql(this.db,'INSERT OR IGNORE INTO shortcuts(id,delivery_id,name) VALUES(?,?,?)',m.id+':'+name,m.id,name)));
     }
-    await sql(this.db,`UPDATE shortcuts SET desired=CASE WHEN shortcuts.name IN ('ok','mag_right','wastebasket','no_bell') AND EXISTS(SELECT 1 FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id WHERE m.id=shortcuts.delivery_id AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0
+    const numbers=NUMBER_REACTIONS.map(n=>"'"+n+"'").join(',');
+    await sql(this.db,`UPDATE shortcuts SET desired=CASE WHEN shortcuts.name IN ('ok','mag_right','wastebasket','no_bell',${numbers}) AND EXISTS(SELECT 1 FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id WHERE m.id=shortcuts.delivery_id AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0
+      AND (shortcuts.name NOT IN (${numbers}) OR EXISTS(SELECT 1 FROM questions q WHERE q.id=m.question_id AND q.state='pending' AND q.question_index=m.question_index AND q.registration_key=s.registration_key))
       AND (shortcuts.name!='mag_right' OR (m.kind='report' AND m.completion_id IS NOT NULL))
       AND (shortcuts.name!='no_bell' OR s.mode IN ('watch','once')) AND (shortcuts.name!='ok' OR EXISTS(SELECT 1 FROM completions c WHERE c.id=m.completion_id AND c.confirmation_requested=1 AND c.reply_event_id IS NULL
         AND NOT EXISTS(SELECT 1 FROM deliveries later WHERE later.completion_id=c.id AND later.id>m.id)

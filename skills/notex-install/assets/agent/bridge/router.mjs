@@ -2,6 +2,7 @@ import {EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {CodexIpcError} from '../vendor/codex-ipc.mjs';
 import {sanitizeModels,sanitizeAccountLimits} from './metadata.mjs';
+import {BridgeQuestions} from './questions.mjs';
 
 const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/.test(value);
 const fault=(code,message,unknown=false)=>new CodexIpcError(code,message,{outcomeUnknown:unknown});
@@ -32,9 +33,11 @@ export class AppServerRouter extends EventEmitter {
     this.initializers=new Set();this.initialized=false;this.closed=false;
     this.frontendTurns=new Map();this.starting=new Set();
     this.tokenUsage=new Map();
+    this.questions=new BridgeQuestions(this);
   }
   fromFrontend(line) {
     const message=JSON.parse(line);
+    if(!this.questions.frontend(message))return;
     if(message.method==='initialize'&&message.id!==undefined)this.initializers.add(message.id);
     if(message.method==='turn/start'&&message.id!==undefined&&validId(message.params?.threadId))this.frontendTurns.set(message.id,message.params.threadId);
     // Refuse a namespace collision rather than stealing an editor response.
@@ -43,6 +46,7 @@ export class AppServerRouter extends EventEmitter {
   }
   fromBackend(line) {
     const message=JSON.parse(line);
+    this.questions.backend(message);
     if(message.method==='thread/tokenUsage/updated') {
       const {threadId,tokenUsage}=message.params??{},used=tokenUsage?.last?.totalTokens,window=tokenUsage?.modelContextWindow;
       if(validId(threadId)&&Number.isFinite(used)&&used>=0&&Number.isFinite(window)&&window>0){this.tokenUsage.set(threadId,{usedTokens:Math.min(used,window),windowTokens:window});if(this.tokenUsage.size>1000)this.tokenUsage.delete(this.tokenUsage.keys().next().value);}
@@ -149,6 +153,7 @@ export class AppServerRouter extends EventEmitter {
   }
   close() {
     if(this.closed)return;this.closed=true;
+    this.questions.close();
     for(const item of this.pending.values()) {clearTimeout(item.timer);item.reject(fault(item.mutation?'IPC_OUTCOME_UNKNOWN':'IPC_DISCONNECTED','The owning VS Code process disconnected.',item.mutation));}
     this.pending.clear();this.emit('closed');
   }

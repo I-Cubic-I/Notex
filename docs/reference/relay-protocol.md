@@ -26,6 +26,8 @@
 | `enroll` | `code` | 201, `{id,name,token}` |
 | `sessions` | `conversationId,title,mode` | `{id,conversationId,mode,rootTs}`. 동일 PC·대화는 기존 세션 재사용 |
 | `poll` | `{}` | `{jobs,sessions,pollAfterMs,hasPendingDeliveries}`. 대기 작업을 원자적으로 claim |
+| `questions` | `sequence,items[{sessionId,registrationKey,known,requests}]` | 최신 공개 질문 상태. 알 수 없는 상태는 기존 질문을 종료하지 않음 |
+| `answer` | `id,claimToken,result,turnId?` | 부분 답 저장·최종 전달·실패·불확실 상태 확인 |
 | `job` | `id,claimToken,state,turnId?,error?` | 실행 상태 갱신. PC·claim·turn 소유권 확인 |
 | `completions` | `sessionId,turnId,text,jobId?,claimToken?,request?` | 완료·전송 등록. 같은 세션·turn은 중복 처리 방지 |
 | `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |

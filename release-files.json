@@ -11,11 +11,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "caa9a19997f7f810c2dfebdfa7df81d44ea02217f31f7e99f055c031c2df06a4"
+      "sha256": "d8677fe15d8745fab5ebdac315cf5ab6e9b6ed1ce9dcee8de872f35ee3d0aeb0"
     },
     {
       "path": "docs/reference/activity-status.md",
-      "sha256": "672f0c936275fe5df96468d8845fdafe144de8d6e9f188f1c5daadd71892d629"
+      "sha256": "5a6a0283705f95986106f0c37e1cbb5512849cec94383ba6c4f5c718bb295e1c"
     },
     {
       "path": "docs/reference/codex-compatibility.md",
@@ -30,12 +30,16 @@
       "sha256": "1ebc29abf8b0408547b5813c8cf1a6a4125f27b1d55a8f8652364b0dc7d4d42b"
     },
     {
+      "path": "docs/reference/question-replies.md",
+      "sha256": "d2a2b9f4260315dea1498b351ebb8968d1d9f5da520d1bcc537ae8c69c33b46f"
+    },
+    {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "3994a0b3a8640acfa5c9c0f8433e48c1f6e779a1d829d47332798360d5887fe1"
+      "sha256": "08bb6d6380e320550e2ad7ed3b2d420081ca8b043ee49405311e9ae8aa979f5f"
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "790daeedee8d1c2eeedffd3b0d6722a93f2bc2cee1b4589b1d35900cc392712c"
+      "sha256": "309e846eabe1c7cc8f846ebb29b6431ee28be986f9041fd91c40c8e91b867458"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -79,11 +83,11 @@
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/client.mjs",
-      "sha256": "61463f656cef02577ec13f894af6e5dce3d87ff60e7725529fd345a6aac5040a"
+      "sha256": "a4b68bbbdf55125b861bd1bbf5be8604c3bb4adc312e68c6c6097cd317bdcdd8"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/entry.mjs",
-      "sha256": "9c3a06aece21a9f74d55755b44952f4bc3d96ba4e5688ae4f6f7ff80f94331ba"
+      "sha256": "635016d09d94d0477e362fa649ffcec6d6d2f10cbdd6c486902f868c36708a61"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/environment.mjs",
@@ -98,12 +102,16 @@
       "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
     },
     {
+      "path": "skills/notex-install/assets/agent/bridge/questions.mjs",
+      "sha256": "a0c10353f2645f46aae7521be76c87f49fb8d09f5f6c5d61ba87f29f8dbd3ddd"
+    },
+    {
       "path": "skills/notex-install/assets/agent/bridge/read-token.ps1",
       "sha256": "b30ca81b59be3281c6ab16ad4d9c25f14bcd8c40f529699c13e7aacc0c6f4bab"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/router.mjs",
-      "sha256": "85a21cc8bee2be24442764914f3d24b330509437472cc539e026ef0a75114904"
+      "sha256": "ea382acd1d750b28b475a188bda4d83c8eea28163b6cc9f87efef825f2f079c9"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/settings.mjs",
@@ -115,7 +123,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/cli.mjs",
-      "sha256": "d8dc1b8c25a6d1e3ea5beb971524a86b5de19149281cfac7dd65065ed076a972"
+      "sha256": "5fc741d46e7217bd02df3891b14698d23709e70414fc8f2367b04791760cc8af"
     },
     {
       "path": "skills/notex-install/assets/agent/config.example.json",
@@ -135,7 +143,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/main.mjs",
-      "sha256": "f90b1c1fa6172c151f6ad161ff935187c8213b142b90e46bcb5f13496886cb2a"
+      "sha256": "6f8442e159431c7382b5fb13992d7f29a39d2cded1d316800a8b5ca68b2774b1"
     },
     {
       "path": "skills/notex-install/assets/agent/polling.mjs",
@@ -144,6 +152,14 @@
     {
       "path": "skills/notex-install/assets/agent/progress.mjs",
       "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
+    },
+    {
+      "path": "skills/notex-install/assets/agent/question-protocol.mjs",
+      "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
+    },
+    {
+      "path": "skills/notex-install/assets/agent/questions.mjs",
+      "sha256": "30bd692b0ef411252dbb6b8160371523b0cbceb01dc5adad49bfbee261ae29b8"
     },
     {
       "path": "skills/notex-install/assets/agent/scripts/Pair.ps1",
@@ -171,7 +187,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/vendor/codex-client.mjs",
-      "sha256": "0b57478db5748de5df3c0a016d091394ded4f0d9c33a189183fe2361360ff812"
+      "sha256": "2390b389eb22e3b587e5d84c66209765ea4c70964177450b705202defead9010"
     },
     {
       "path": "skills/notex-install/assets/agent/vendor/codex-ipc.mjs",
@@ -207,11 +223,11 @@
     },
     {
       "path": "skills/notex-install/references/vscode-bridge.md",
-      "sha256": "7750328efa8d5694433307241374bfcfd69ba16cab895bb446a8b52d0e216d8f"
+      "sha256": "c87f2be9b55c236e874a89f4077b90c62ac5e4d19c3aa05e67306e08d622677a"
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "f73fdfd70edfd198d633a80d632c3af4bd16479d38c49b7efebe6812a2a5e21e"
+      "sha256": "7dac43df1faef74bdf52bc4414684172375c718fed266bef24f19958422b337e"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -531,7 +547,7 @@
     },
     {
       "path": "templates/sites-relay/db/schema.ts",
-      "sha256": "55c63118eb1407718e4e30bf1ee5e65490333bc4993839b25eab68bc570cdf75"
+      "sha256": "4ad5743c6d9961e00b4defe89861f7770b4a82cdaa14861abf896de0bfc86a49"
     },
     {
       "path": "templates/sites-relay/drizzle.config.ts",
@@ -574,6 +590,10 @@
       "sha256": "226995d3b71d2f76a42e99ffa22c86d4d76f09b69dede3cc017269be67fcab07"
     },
     {
+      "path": "templates/sites-relay/drizzle/0009_question_replies.sql",
+      "sha256": "9d4c00dc5f6a631bd9c995475848b498f014ca5482178ea807d70ae8977eff0c"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/0000_snapshot.json",
       "sha256": "1ef43e8fbb2155e41d063c43bc8e7a06528fbef6963664d722cb0c9d001fcd9d"
     },
@@ -610,8 +630,12 @@
       "sha256": "bd3c74c519f773ce940e939423bc4f0e061ec4ee76b60f562a3dead682275e9b"
     },
     {
+      "path": "templates/sites-relay/drizzle/meta/0009_snapshot.json",
+      "sha256": "2353efa0e6937501c9cfc7a698834f3c8851e8c35b2d7411956204b7dd338022"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/_journal.json",
-      "sha256": "e5fc9234b2857a2fcd5f61ff9bd4ac5663c98818234b98ceff9419b0966e0809"
+      "sha256": "8a7a211b6a95ac94feb0af7bb0ba87bb30631ffe68b6b1cca12a272ac78c3fa8"
     },
     {
       "path": "templates/sites-relay/eslint.config.mjs",
@@ -719,7 +743,7 @@
     },
     {
       "path": "templates/sites-relay/relay/ingress.mjs",
-      "sha256": "6a16340ef57afb8b9664eb8103832ba619490e0c936f21b254eac96c80599e80"
+      "sha256": "7a60342212f8bcabe94362f59cd82b2e0ff247e27af17ecffef9a7455c116bb0"
     },
     {
       "path": "templates/sites-relay/relay/message-references.mjs",
@@ -734,8 +758,16 @@
       "sha256": "303661d14acdeef22e7bb331890fb57798b6b55c95390132d3c28fa517c5f935"
     },
     {
+      "path": "templates/sites-relay/relay/question-protocol.mjs",
+      "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
+    },
+    {
+      "path": "templates/sites-relay/relay/questions.mjs",
+      "sha256": "120014d3ce3fb8b2d41821ca3b0ba5bba01e07530f7cb2c5159ff0342dac63c8"
+    },
+    {
       "path": "templates/sites-relay/relay/reactions.mjs",
-      "sha256": "cbe07290a3d8322e84f196327c00330a419b37f5ccfcbc077692d6f47c939d7e"
+      "sha256": "9d318cd2a1be68f5d5454bdc7cf743df9c7badd2a360399525cdccf114a4f48c"
     },
     {
       "path": "templates/sites-relay/relay/report.mjs",
@@ -751,7 +783,7 @@
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "801bef069b38ae252c9a7681bce383485462a2d54e611cc0820afed6c8aa24d9"
+      "sha256": "2163234286a0104cd279d64a3b3ddf27b2c731ff3c8c3ac3b561c201c1d55772"
     },
     {
       "path": "templates/sites-relay/scripts/build-verified.sh",
@@ -870,6 +902,14 @@
       "sha256": "a72074f6c674f139df8bea286568eb625628afcc4f959a6043d68917c599728a"
     },
     {
+      "path": "templates/sites-relay/tests/questions-bridge.test.mjs",
+      "sha256": "471a583aedb97afa6a02614bf40197cf846f12bad8dd91aaad2993e37b54060f"
+    },
+    {
+      "path": "templates/sites-relay/tests/questions.test.mjs",
+      "sha256": "5e4ccb43a7aee4f9be0a2b2dcedb5c5abf17f4461e44c7a7c09f4926b01162c6"
+    },
+    {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
       "sha256": "aded573a84d8ebddcd64c0619891d059866833af103a84d5a8a1490d18db2dc6"
     },
@@ -914,6 +954,14 @@
       "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
     },
     {
+      "path": "templates/sites-relay/tests/work-pc/question-protocol.mjs",
+      "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
+    },
+    {
+      "path": "templates/sites-relay/tests/work-pc/questions.mjs",
+      "sha256": "30bd692b0ef411252dbb6b8160371523b0cbceb01dc5adad49bfbee261ae29b8"
+    },
+    {
       "path": "templates/sites-relay/tests/work-pc/session-sync.mjs",
       "sha256": "5a191127f1b7d07f4afec4c7ef7d71003c527cf6781658e9a8fb454599d71884"
     },
@@ -943,7 +991,7 @@
     },
     {
       "path": "tools/audit.mjs",
-      "sha256": "b047130a6694c8f08655be2e4d685055653fff11f9ad3d198b2c51cd9a593eef"
+      "sha256": "ae22b45f53d823a9f2c50218fbb6c99754140c5ca6599273fb95ba1e428bd847"
     },
     {
       "path": "tools/audit.test.mjs",

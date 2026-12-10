@@ -7,11 +7,11 @@
     },
     {
       "path": "bridge/client.mjs",
-      "sha256": "61463f656cef02577ec13f894af6e5dce3d87ff60e7725529fd345a6aac5040a"
+      "sha256": "a4b68bbbdf55125b861bd1bbf5be8604c3bb4adc312e68c6c6097cd317bdcdd8"
     },
     {
       "path": "bridge/entry.mjs",
-      "sha256": "9c3a06aece21a9f74d55755b44952f4bc3d96ba4e5688ae4f6f7ff80f94331ba"
+      "sha256": "635016d09d94d0477e362fa649ffcec6d6d2f10cbdd6c486902f868c36708a61"
     },
     {
       "path": "bridge/environment.mjs",
@@ -26,12 +26,16 @@
       "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
     },
     {
+      "path": "bridge/questions.mjs",
+      "sha256": "a0c10353f2645f46aae7521be76c87f49fb8d09f5f6c5d61ba87f29f8dbd3ddd"
+    },
+    {
       "path": "bridge/read-token.ps1",
       "sha256": "b30ca81b59be3281c6ab16ad4d9c25f14bcd8c40f529699c13e7aacc0c6f4bab"
     },
     {
       "path": "bridge/router.mjs",
-      "sha256": "85a21cc8bee2be24442764914f3d24b330509437472cc539e026ef0a75114904"
+      "sha256": "ea382acd1d750b28b475a188bda4d83c8eea28163b6cc9f87efef825f2f079c9"
     },
     {
       "path": "bridge/settings.mjs",
@@ -43,7 +47,7 @@
     },
     {
       "path": "cli.mjs",
-      "sha256": "d8dc1b8c25a6d1e3ea5beb971524a86b5de19149281cfac7dd65065ed076a972"
+      "sha256": "5fc741d46e7217bd02df3891b14698d23709e70414fc8f2367b04791760cc8af"
     },
     {
       "path": "config.example.json",
@@ -63,7 +67,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "f90b1c1fa6172c151f6ad161ff935187c8213b142b90e46bcb5f13496886cb2a"
+      "sha256": "6f8442e159431c7382b5fb13992d7f29a39d2cded1d316800a8b5ca68b2774b1"
     },
     {
       "path": "polling.mjs",
@@ -72,6 +76,14 @@
     {
       "path": "progress.mjs",
       "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
+    },
+    {
+      "path": "question-protocol.mjs",
+      "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
+    },
+    {
+      "path": "questions.mjs",
+      "sha256": "30bd692b0ef411252dbb6b8160371523b0cbceb01dc5adad49bfbee261ae29b8"
     },
     {
       "path": "scripts/Pair.ps1",
@@ -99,7 +111,7 @@
     },
     {
       "path": "vendor/codex-client.mjs",
-      "sha256": "0b57478db5748de5df3c0a016d091394ded4f0d9c33a189183fe2361360ff812"
+      "sha256": "2390b389eb22e3b587e5d84c66209765ea4c70964177450b705202defead9010"
     },
     {
       "path": "vendor/codex-ipc.mjs",

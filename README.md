@@ -17,6 +17,8 @@ Slack에서 자신의 Windows PC에 열린 VS Code Codex 대화에 후속 작업
 
 ## 동작 구조
 
+Codex의 선택지·입력 질문에도 Slack에서 답할 수 있습니다. 번호 이모지 또는 `@Notex` 멘션으로 답하면 원래 대화의 질문에 연결합니다. [질문 응답 연결 안내](docs/reference/question-replies.md)를 참고하세요.
+
 ```mermaid
 flowchart LR
     S[Slack] <-->|수신기가 여는 WebSocket| R[상시 실행 수신기]

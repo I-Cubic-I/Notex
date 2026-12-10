@@ -39,6 +39,7 @@ export const deliveries = sqliteTable("deliveries", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), kind: text("kind").notNull(), text: text("text").notNull(),
   blocksJson: text("blocks_json"),
   completionId:text("completion_id").references(()=>completions.id),deletedAt:integer("deleted_at"),controlId:text("control_id"),
+  questionId:text("question_id"),questionIndex:integer("question_index"),questionStatus:text("question_status"),
   state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
   availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
 }, t => [index("delivery_queue").on(t.state, t.availableAt)]);
@@ -66,3 +67,18 @@ export const shortcuts = sqliteTable("shortcuts", {
   desired:integer("desired").notNull().default(1),applied:integer("applied").notNull().default(0),
   availableAt:integer("available_at").notNull().default(0),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
 });
+export const questionFrames=sqliteTable("question_frames",{
+  sessionId:text("session_id").primaryKey().references(()=>sessions.id),registrationKey:text("registration_key").notNull(),
+  sequence:integer("sequence").notNull(),updatedAt:integer("updated_at").notNull(),
+});
+export const questions=sqliteTable("questions",{
+  id:text("id").primaryKey(),sessionId:text("session_id").notNull().references(()=>sessions.id),deviceId:text("device_id").notNull().references(()=>devices.id),
+  registrationKey:text("registration_key").notNull(),requestJson:text("request_json").notNull(),state:text("state").notNull().default("pending"),
+  questionIndex:integer("question_index").notNull().default(0),answersJson:text("answers_json").notNull().default("[]"),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),closedAt:integer("closed_at"),
+},t=>[uniqueIndex("one_open_question").on(t.sessionId).where(sql`${t.state} IN ('pending','answering','uncertain')`)]);
+export const questionReplies=sqliteTable("question_replies",{
+  id:text("id").primaryKey(),eventId:text("event_id").notNull(),questionId:text("question_id").notNull().references(()=>questions.id),questionIndex:integer("question_index").notNull(),
+  value:text("value").notNull(),state:text("state").notNull().default("queued"),claimToken:text("claim_token"),
+  result:text("result"),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("question_reply_event").on(t.eventId),uniqueIndex("one_question_reply").on(t.questionId,t.questionIndex).where(sql`${t.state} IN ('queued','claimed','submitted','uncertain')`)]);

@@ -62,7 +62,7 @@ export class BridgeClient extends EventEmitter {
     await this.refreshPeers();
     const first=this.peers.values().next().value;
     if(!first)throw fault('IPC_BRIDGE_NOT_RUNNING','The Notex bridge is installed but no ready VS Code process is connected. Reload the VS Code window.');
-    return {clientId:'notex-local-bridge',version:first.instance.version,transport:'app-server-stdio'};
+    return {clientId:'notex-local-bridge',version:first.instance.version,transport:'app-server-stdio',capabilities:first.capabilities.filter(c=>[...this.peers.values()].every(p=>p.capabilities.includes(c)))};
   }
   async refreshPeers() {
     if(this.refreshing)return this.refreshing;
@@ -118,6 +118,16 @@ export class BridgeClient extends EventEmitter {
     if(settings&&!peer.capabilities.includes('controls-v1'))throw fault('IPC_COMMANDS_UNAVAILABLE','Reload VS Code to activate model selection.');
     const result=await peer.request('start',{conversationId,text,...(settings?{settings}:{})},true);
     return {ownerClientId:peer.instance.id,result};
+  }
+  async readUserInputs({conversationId,hostId='local'}) {
+    const peer=await this.owner({conversationId,hostId});if(!peer)throw fault('IPC_NO_OWNER','Open the original conversation in VS Code.');
+    if(!peer.capabilities.includes('questions-v1'))throw fault('IPC_QUESTIONS_UNAVAILABLE','Reload VS Code to activate question replies.');
+    return peer.request('inputs',{conversationId});
+  }
+  async submitUserInput({conversationId,hostId='local',request,answers}) {
+    const peer=await this.owner({conversationId,hostId});if(!peer)throw fault('IPC_NO_OWNER','Open the original conversation in VS Code.');
+    if(!peer.capabilities.includes('questions-v1'))throw fault('IPC_QUESTIONS_UNAVAILABLE','Reload VS Code to activate question replies.');
+    return peer.request('answer',{conversationId,request,answers},true);
   }
   close() {if(this.closed)return;this.closed=true;this.followAttempts.clear();this.followed.clear();for(const peer of this.peers.values())peer.close();this.peers.clear();}
 }

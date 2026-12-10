@@ -10,6 +10,7 @@ import { readConversationStatus } from './vendor/conversation-status.mjs';
 import {ControlEngine} from './controls.mjs';
 import {ActivityReporter} from './activity.mjs';
 import {syncSessionModes} from './session-sync.mjs';
+import {QuestionAgent} from './questions.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -27,6 +28,8 @@ async function main() {
   const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
+  const inputs=method=>async request=>{const ipc=new CodexIpcClient();try{return await ipc[method](request);}finally{ipc.close();}};
+  const questions=new QuestionAgent({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readInputs:inputs('readUserInputs'),submit:inputs('submitUserInput')});
   const activity=new ActivityReporter({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),current:id=>monitor.current(id),readProgress:request=>reader.readProgress(request),enabled:config.enableActivityStatus!==false});
   const observeLocal=async()=>localActivity(await registrations(),id=>monitor.current(id));
   const engine=new AgentEngine({client,registrations,isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
@@ -43,14 +46,15 @@ async function main() {
       try {
         const local=await registrations();
         await monitor.sync(local.filter(s=>s.mode!=='off').map(s=>({id:s.conversationId,hostId:'local'})));
-        const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:2});
+        const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:2,questionsVersion:1});
         await syncSessionModes(snapshot,{registrations,saveRegistrations:s=>atomicJson(join(dataDir,'sessions.json'),s),readStatus:id=>readConversationStatus({id})});
         await controls.tick(snapshot.controls);
         const result=await engine.tick(snapshot);
+        const questionState=await questions.tick(snapshot).catch(()=>{console.error('Question sync delayed; existing work remains enabled.');return {};});
         // A transient Slack indicator must never prevent completion recovery.
         await activity.tick(snapshot).catch(()=>console.error('Activity display update delayed; completion delivery remains enabled.'));
         const observed=await observeLocal();
-        wait=polling.interval({active:result?.active || snapshot.hasPendingDeliveries || observed.working,serverMinimumMs:snapshot.pollAfterMs});
+        wait=polling.interval({active:result?.active || questionState.active || snapshot.hasPendingDeliveries || observed.working,serverMinimumMs:snapshot.pollAfterMs});
         readActivity=async()=>{const next=await observeLocal();return next.working || next.signature!==observed.signature;};
       } catch(error) {
         if(error.status===401) throw new Error('Device access was revoked or credentials are invalid.');

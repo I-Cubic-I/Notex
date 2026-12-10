@@ -80,7 +80,7 @@ try {
               const candidate=message.params?.token;
               if(message.method!=='hello'||!/^[a-f0-9]{64}$/.test(candidate??'')||!timingSafeEqual(credential,Buffer.from(candidate,'hex')))throw new Error('Not authorized');
               authenticated=true;clearTimeout(authTimer);
-              send(socket,{type:'response',id:message.id,result:{protocol:1,id:instanceId,version:codex.version,ready:router.initialized,capabilities:['controls-v1']}});return;
+              send(socket,{type:'response',id:message.id,result:{protocol:1,id:instanceId,version:codex.version,ready:router.initialized,capabilities:['controls-v1','questions-v1']}});return;
             }
             const id=message.params?.conversationId;
             try {
@@ -90,6 +90,8 @@ try {
               else if(message.method==='follow') {result=await router.status(id);socket.followed.add(id);}
               else if(message.method==='unfollow') {socket.followed.delete(id);result={ok:true};}
               else if(message.method==='inspect')result=await router.inspect(id,message.params?.kind);
+              else if(message.method==='inputs')result=await router.questions.read(id);
+              else if(message.method==='answer')result=await router.questions.answer(id,message.params?.request,message.params?.answers);
               else if(message.method==='start')result=await router.start(id,message.params?.text,message.params?.settings);
               else throw Object.assign(new Error('Unsupported local operation'),{code:'IPC_UNSUPPORTED_METHOD'});
               send(socket,{type:'response',id:message.id,result});
