@@ -27,14 +27,23 @@ export function inspect(files,base=root) {
     ['Private key',/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/],
     ['Personal Windows path',/[A-Z]:[\\/](?:Users|Notex)[\\/]/i],
     ['Personal Sites address',/https:\/\/[a-z0-9.-]+\.chatgpt\.site\b/i],
-    ['Slack account identifier',/\b[TCUW][A-Z0-9]{10,}\b/],
+    ['Sites project/deployment identity',/\bappg(?:prj|ver|dep)_[a-f0-9]{16,}\b/i],
+    ['Slack account identifier',/\b(?!USERPROFILE\b)[TCUW][A-Z0-9]{10,}\b/],
   ];
   for(const file of files) {
     if(!validPath(file))throw new Error('Invalid public path');
-    if(file.split('/').some(p=>/^\.(?:local|agent-local|receiver-local|env|dev\.vars)(?:\.|$)/.test(p))||/\.(?:sqlite.*|db|log|xml|pem)$/.test(file))throw new Error('Runtime/private file is not publishable: '+file);
+    const environmentExample=file==='templates/sites-relay/.env.example';
+    if((!environmentExample&&file.split('/').some(p=>/^\.(?:local|agent-local|receiver-local|env|dev\.vars)(?:\.|$)/.test(p)))||/\.(?:sqlite.*|db|log|xml|pem)$/.test(file))throw new Error('Runtime/private file is not publishable: '+file);
     const path=join(base,file),bytes=readFileSync(path);
     if(bytes.includes(0))throw new Error('Unexpected binary file: '+file);
     const text=bytes.toString('utf8');
+    if(environmentExample) {
+      const defaults={SLACK_TRANSPORT:'socket',SLACK_CHANNEL_MODE:'per-pc',SLACK_COMMAND:'/notex-relay'};
+      for(const line of text.split(/\r?\n/).filter(Boolean)) {
+        const match=line.match(/^([A-Z_]+)=(.*)$/);
+        if(!match||match[2]!==String(defaults[match[1]]??''))throw new Error('Environment example contains a configured value');
+      }
+    }
     for(const [label,pattern]of rules)if(pattern.test(text))throw new Error(label+' detected in '+file);
     if(file!=='release-files.json'&&!file.endsWith('/runtime-files.json')&&/(?<![a-f0-9])[a-f0-9]{64}(?![a-f0-9])/i.test(text))throw new Error('Unexplained token-sized literal: '+file);
   }
@@ -53,6 +62,9 @@ export function audit(base=root) {
   const runtimeFiles=walk(join(skill,'assets/agent'));
   if(JSON.stringify(runtimeFiles)!==JSON.stringify(runtime.files.map(f=>f.path).sort()))throw new Error('Runtime manifest differs from bundled files');
   for(const file of runtime.files)if(!validPath(file.path)||hash(readFileSync(join(skill,'assets/agent',file.path)))!==file.sha256)throw new Error('Runtime checksum mismatch');
+  for(const name of ['engine.mjs','polling.mjs']) {
+    if(hash(readFileSync(join(skill,'assets/agent',name)))!==hash(readFileSync(join(base,'templates/sites-relay/tests/work-pc',name))))throw new Error('Template tests use an outdated work-PC engine');
+  }
   return {files:expected.length+1,runtimeFiles:runtimeFiles.length,knownSecretPatternsFound:0};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

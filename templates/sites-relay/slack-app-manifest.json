@@ -1,0 +1,14 @@
+{
+  "display_information": { "name": "Notex Relay", "description": "Route Codex requests to your registered PCs", "background_color": "#111827" },
+  "features": {
+    "bot_user": { "display_name": "Notex Relay", "always_online": false },
+    "slash_commands": [{ "command": "/notex-relay", "description": "Show registered PC connection status", "usage_hint": "status", "should_escape": false }]
+  },
+  "oauth_config": { "scopes": { "bot": ["app_mentions:read", "chat:write", "commands", "channels:manage", "channels:read"] } },
+  "settings": {
+    "socket_mode_enabled": true,
+    "event_subscriptions": { "bot_events": ["app_mention"] },
+    "org_deploy_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

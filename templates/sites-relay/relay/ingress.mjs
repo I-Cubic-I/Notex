@@ -1,0 +1,17 @@
+// Shared validation only; no secrets or platform-specific dependencies.
+export const slackTransport = env => env.SLACK_TRANSPORT || 'socket';
+export const slackReady = env => ['SLACK_BOT_TOKEN','SLACK_TEAM_ID','SLACK_OWNER_USER_ID','SLACK_CHANNEL_ID','SLACK_BOT_USER_ID'].every(k=>Boolean(env[k]));
+export const slackPolicy = env => ({teamId:env.SLACK_TEAM_ID,ownerUserId:env.SLACK_OWNER_USER_ID,channelId:env.SLACK_CHANNEL_ID,botUserId:env.SLACK_BOT_USER_ID,command:env.SLACK_COMMAND || '/notex-relay'});
+export const allowedChannel=(p,id)=>id===p.channelId || (Array.isArray(p.channelIds)&&p.channelIds.includes(id));
+export function validPolicy(p) {
+  return Boolean(p && /^T[A-Z0-9]+$/.test(p.teamId||'') && /^[UW][A-Z0-9]+$/.test(p.ownerUserId||'') &&
+    /^[CG][A-Z0-9]+$/.test(p.channelId||'') && /^[UW][A-Z0-9]+$/.test(p.botUserId||'') && /^\/[a-z0-9_-]{1,32}$/.test(p.command||''));
+}
+export function normalizeMention(payload,p,{checkChannel=true}={}) {
+  const e=payload?.event;
+  if(!validPolicy(p) || payload?.type!=='event_callback' || payload.team_id!==p.teamId ||
+    e?.type!=='app_mention' || e.user!==p.ownerUserId || !/^[CG][A-Z0-9]+$/.test(e.channel||'') || (checkChannel&&!allowedChannel(p,e.channel)) || e.bot_id || e.subtype ||
+    !/^[a-zA-Z0-9_-]{1,160}$/.test(payload.event_id||'') || !/^\d+\.\d+$/.test(e.thread_ts||'') ||
+    typeof e.text!=='string' || !e.text.trim() || e.text.length>20_000 || !e.text.includes(`<@${p.botUserId}>`)) return null;
+  return {type:'event_callback',team_id:p.teamId,event_id:payload.event_id,event:{type:'app_mention',user:e.user,channel:e.channel,thread_ts:e.thread_ts,text:e.text}};
+}

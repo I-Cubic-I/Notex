@@ -1,0 +1,53 @@
+# 구조와 인증 규약
+
+이 문서는 템플릿 수정자를 위한 안내입니다. 처음 설치할 때는 [설치 순서](../setup/README.md)를 사용하세요. 실제 요청·응답의 기준은 [Relay 서버](../../templates/sites-relay/relay/server.mjs), [수신기](../../templates/sites-relay/receiver/engine.mjs), [공개 PC 엔진](../../skills/notex-install/assets/agent/engine.mjs)입니다.
+
+## 인증 경계
+
+| 경로 | 필요한 인증 |
+| --- | --- |
+| `/api/relay/identity` | Site 플랫폼이 전달한 로그인 상태. 서비스 토큰에는 방문자 ID가 없음 |
+| `/api/relay/admin/*` | 플랫폼 로그인 ID와 `NOTEX_ADMIN_USER_ID` 일치. 쓰기는 same-origin 검사도 통과 |
+| `/api/relay/receiver/enroll` | Site 서비스 인증 + 미사용 수신기 연결 코드 |
+| `/api/relay/device/enroll` | Site 서비스 인증 + 미사용 PC 연결 코드 |
+| 나머지 `/api/relay/receiver/*` | Site 서비스 인증 + 유효한 Receiver Token |
+| 나머지 `/api/relay/device/*` | Site 서비스 인증 + 유효한 Device Token |
+
+서비스 인증은 `OAI-Sites-Authorization: Bearer <site-token>`, 개별 인증은 `Authorization: Bearer <receiver-or-device-token>`입니다. 플랫폼이 제공하는 사용자 헤더를 외부에서 임의로 신뢰하는 별도 공개 서버에 그대로 배포하면 안 됩니다. 이 템플릿은 Sites의 인증 경계를 전제로 합니다.
+
+연결 코드는 역할별 10분·일회용이며 서버에는 해시를 저장합니다. 등록 성공 응답의 `token`은 클라이언트에서 암호화 보관하고 서버에는 해시만 남깁니다. 수신기 토큰으로 PC API를 호출하거나 다른 PC의 작업을 완료할 수 없습니다.
+
+## 작업 PC API
+
+아래 경로는 모두 `/api/relay/device/` 아래의 JSON POST입니다.
+
+| 경로 | 요청 주요 필드 | 응답·역할 |
+| --- | --- | --- |
+| `enroll` | `code` | 201, `{id,name,token}` |
+| `sessions` | `conversationId,title,mode` | `{id,conversationId,mode,rootTs}`. 동일 PC·대화는 기존 세션 재사용 |
+| `poll` | `{}` | `{jobs,sessions,pollAfterMs,hasPendingDeliveries}`. 대기 작업을 원자적으로 claim |
+| `job` | `id,claimToken,state,turnId?,error?` | 실행 상태 갱신. PC·claim·turn 소유권 확인 |
+| `completions` | `sessionId,turnId,text,jobId?,claimToken?,request?` | 완료·전송 등록. 같은 세션·turn은 중복 처리 방지 |
+| `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |
+
+조회 세션의 ID 필드는 `id`, `conversation_id`입니다. 작업에는 `id`, `session_id`, `prompt`, `state`, `claim_token`, `turn_id` 등이 포함됩니다. 클라이언트가 보내는 camelCase와 응답의 snake_case를 임의로 통일하지 마세요.
+
+세션 모드는 `watch`, `once`, `mute`, `off`입니다. `once`의 자동 완료 알림이 소비되면 서버에서 `mute`로 바뀝니다. 로컬 등록 파일만 보고 아직 알림이 대기 중이라고 판단하지 않습니다. `mute`는 자동 알림만 억제하고 명시적인 Slack 후속 요청에는 응답합니다.
+
+에이전트는 **로컬에서도 등록된 정확한 대화**만 실행합니다. IPC 호출 전에 저널을 기록하고, 전송 여부가 불확실한 작업은 `uncertain`으로 남깁니다. 서버 재전송이나 프로그램 재시작을 이유로 같은 프롬프트를 자동 실행하지 않습니다. 후속 실행은 원래 대화와 확인된 turn ID에 묶입니다.
+
+## 수신기 API와 ACK
+
+`/api/relay/receiver/enroll`은 `{code}`를 받아 `{id,name,token}`을 반환합니다. 등록 이후 `heartbeat`는 `{connected,pending,failed}`를 받아 `{ok,policy,statusText}`를 반환합니다. `policy`에는 `teamId`, `ownerUserId`, `channelId`, `botUserId`, `command`, 선택적인 `channelIds`가 있습니다.
+
+수신기는 Slack Socket Mode의 `events_api`를 받고 허용된 사용자의 `app_mention`을 정규화합니다. 이벤트를 로컬 SQLite inbox에 확정 저장한 후 Slack envelope에 ACK합니다. 저장이 실패하면 ACK하지 않습니다. `event` API로 전달한 응답을 잃더라도 Site는 `event_id`로 중복 실행을 막습니다.
+
+새 PC 채널이 heartbeat 사이에 생길 수 있으므로 수신기는 채널 캐시만으로 소유자의 멘션을 폐기하지 않습니다. Site가 등록된 **채널 + 스레드 + 사용자 + 워크스페이스**를 다시 확인합니다. 슬래시 명령은 허용된 사용자·채널에서 상태만 반환하며 임의 작업 명령을 실행하지 않습니다.
+
+## 채널과 전송
+
+PC 등록 후 채널 생성은 별도로 진행되어 등록 토큰 응답을 방해하지 않습니다. 채널 준비, 사용자 초대, 대화 루트 메시지, 결과 메시지 순서를 지킵니다. 채널 이름 충돌 시 다른 채널을 임의로 가져오지 않습니다. 생성·전송 결과가 불확실하면 중복 실행을 막기 위해 자동 재시도하지 않으며, 명확한 rate limit만 지연 후 재시도합니다.
+
+Worker의 `fetch` 바인딩을 보존하고 Slack 요청은 리다이렉트를 따라가지 않습니다. 채널 조회 API의 HTTP 형식도 변경하지 마세요. [Worker 회귀 테스트](../../templates/sites-relay/tests/worker-fetch.test.mjs)가 이 경로를 검사합니다.
+
+테스트용 PC 엔진 두 파일은 설치 패키지와 동일합니다. 공개 감사 도구가 동일성을 확인하므로 에이전트 변경 시 테스트용 복사본도 함께 검토해야 합니다.

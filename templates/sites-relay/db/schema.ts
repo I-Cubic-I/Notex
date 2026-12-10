@@ -1,0 +1,36 @@
+import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+export const receivers = sqliteTable("receivers", {
+  id:text("id").primaryKey(),name:text("name").notNull(),tokenHash:text("token_hash"),pairingHash:text("pairing_hash"),pairingExpires:integer("pairing_expires"),
+  createdAt:integer("created_at").notNull(),lastSeen:integer("last_seen"),revoked:integer("revoked").notNull().default(0),
+  socketConnected:integer("socket_connected").notNull().default(0),pendingCount:integer("pending_count").notNull().default(0),failedCount:integer("failed_count").notNull().default(0),
+}, t=>[uniqueIndex("receiver_token").on(t.tokenHash),uniqueIndex("receiver_pairing").on(t.pairingHash)]);
+export const devices = sqliteTable("devices", {
+  id: text("id").primaryKey(), name: text("name").notNull(), tokenHash: text("token_hash"), pairingHash: text("pairing_hash"),
+  pairingExpires: integer("pairing_expires"), createdAt: integer("created_at").notNull(), lastSeen: integer("last_seen"), revoked: integer("revoked").notNull().default(0),
+}, t => [uniqueIndex("device_token").on(t.tokenHash), uniqueIndex("device_pairing").on(t.pairingHash)]);
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(), deviceId: text("device_id").notNull().references(() => devices.id),
+  conversationId: text("conversation_id").notNull(), title: text("title").notNull(), channelId: text("channel_id").notNull(), rootTs: text("root_ts"),
+  mode: text("mode").notNull().default("watch"), createdAt: integer("created_at").notNull(),
+}, t => [uniqueIndex("device_conversation").on(t.deviceId, t.conversationId), uniqueIndex("slack_thread").on(t.channelId, t.rootTs)]);
+export const deviceChannels = sqliteTable("device_channels", {
+  deviceId:text("device_id").primaryKey().references(()=>devices.id),name:text("name").notNull(),channelId:text("channel_id"),
+  state:text("state").notNull().default("pending"),nameAttempt:integer("name_attempt").notNull().default(0),error:text("error"),
+  leaseToken:text("lease_token"),leaseUntil:integer("lease_until"),availableAt:integer("available_at").notNull().default(0),
+  createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("pc_channel_name").on(t.name),uniqueIndex("pc_channel_id").on(t.channelId)]);
+export const jobs = sqliteTable("jobs", {
+  id: text("id").primaryKey(), eventId: text("event_id").notNull(), sessionId: text("session_id").notNull().references(() => sessions.id),
+  deviceId: text("device_id").notNull().references(() => devices.id), state: text("state").notNull().default("queued"), prompt: text("prompt").notNull(),
+  claimToken: text("claim_token"), turnId: text("turn_id"), error: text("error"), createdAt: integer("created_at").notNull(), updatedAt: integer("updated_at").notNull(),
+}, t => [uniqueIndex("event_dedupe").on(t.eventId), index("device_jobs").on(t.deviceId, t.state),
+  uniqueIndex("one_active_job_per_session").on(t.sessionId).where(sql`${t.state} IN ('queued', 'claimed', 'running', 'uncertain')`)]);
+export const completions = sqliteTable("completions", {
+  id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), turnId: text("turn_id").notNull(), createdAt: integer("created_at").notNull(),
+}, t => [uniqueIndex("completion_dedupe").on(t.sessionId, t.turnId)]);
+export const deliveries = sqliteTable("deliveries", {
+  id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), kind: text("kind").notNull(), text: text("text").notNull(),
+  state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
+  availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
+}, t => [index("delivery_queue").on(t.state, t.availableAt)]);

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+const origin='http://127.0.0.1:5177';
+const login=await fetch(origin+'/signin-with-chatgpt?return_to=/',{redirect:'manual'});
+const cookie=login.headers.get('set-cookie')?.split(';')[0];
+assert.ok(cookie,'loopback-only mock login must issue a cookie');
+async function api(path,body){const r=await fetch(origin+path,{method:body?'POST':'GET',headers:{cookie,origin,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,data:await r.json()};}
+const identity=await api('/api/relay/identity');assert.equal(identity.data.admin,true);
+const pair=await api('/api/relay/admin/pair',{name:'로컬 검증 PC'});assert.equal(pair.status,201,JSON.stringify(pair.data));
+const enrollment=await fetch(origin+'/api/relay/device/enroll',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:pair.data.code})});assert.equal(enrollment.status,201);
+const device=await enrollment.json();
+const poll=await fetch(origin+'/api/relay/device/poll',{method:'POST',headers:{authorization:`Bearer ${device.token}`,'content-type':'application/json'},body:'{}'});assert.equal(poll.status,200);
+const snapshot=await api('/api/relay/admin/snapshot');assert.ok(snapshot.data.devices.some(d=>d.id===device.id&&d.paired));
+assert.equal((await api('/api/relay/admin/revoke',{id:device.id})).status,200);
+const after=await fetch(origin+'/api/relay/device/poll',{method:'POST',headers:{authorization:`Bearer ${device.token}`,'content-type':'application/json'},body:'{}'});assert.equal(after.status,401);
+console.log('Live local Worker + D1: login, admin access, pair, enroll, poll, revoke passed. No Slack requests or Codex turns.');
+const receiverPair=await api('/api/relay/admin/pair-receiver',{name:'로컬 검증 수신기'});assert.equal(receiverPair.status,201);
+const receiverEnrollment=await fetch(origin+'/api/relay/receiver/enroll',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:receiverPair.data.code})});assert.equal(receiverEnrollment.status,201);
+const receiver=await receiverEnrollment.json();
+const receiverSnapshot=await api('/api/relay/admin/snapshot');assert.ok(receiverSnapshot.data.receivers.some(r=>r.id===receiver.id&&r.paired));
+const receiverPoll=await fetch(origin+'/api/relay/device/poll',{method:'POST',headers:{authorization:`Bearer ${receiver.token}`,'content-type':'application/json'},body:'{}'});assert.equal(receiverPoll.status,401);
+const httpIngress=await fetch(origin+'/slack/events',{method:'POST',body:'{}'});assert.equal(httpIngress.status,404);
+assert.equal((await api('/api/relay/admin/revoke-receiver',{id:receiver.id})).status,200);
+const receiverAfter=await fetch(origin+'/api/relay/receiver/heartbeat',{method:'POST',headers:{authorization:`Bearer ${receiver.token}`,'content-type':'application/json'},body:JSON.stringify({connected:false,pending:0,failed:0})});assert.equal(receiverAfter.status,401);
+console.log('Live local Worker + D1: receiver pairing, role isolation, HTTP ingress disabled, and revocation passed.');
