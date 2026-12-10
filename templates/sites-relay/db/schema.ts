@@ -13,6 +13,7 @@ export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(), deviceId: text("device_id").notNull().references(() => devices.id),
   conversationId: text("conversation_id").notNull(), title: text("title").notNull(), channelId: text("channel_id").notNull(), rootTs: text("root_ts"),
   mode: text("mode").notNull().default("watch"), createdAt: integer("created_at").notNull(),
+  registrationKey:text("registration_key").notNull().default(""),onceTurnId:text("once_turn_id"),
 }, t => [uniqueIndex("device_conversation").on(t.deviceId, t.conversationId), uniqueIndex("slack_thread").on(t.channelId, t.rootTs)]);
 export const deviceChannels = sqliteTable("device_channels", {
   deviceId:text("device_id").primaryKey().references(()=>devices.id),name:text("name").notNull(),channelId:text("channel_id"),
@@ -42,3 +43,10 @@ export const controls = sqliteTable("controls", {
   state:text("state").notNull().default("queued"),claimToken:text("claim_token"),resultText:text("result_text"),deliveryState:text("delivery_state").notNull().default("pending"),
   availableAt:integer("available_at").notNull().default(0),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),expiresAt:integer("expires_at").notNull(),
 },t=>[uniqueIndex("control_event").on(t.eventId),index("control_device").on(t.deviceId,t.state),index("control_delivery").on(t.deliveryState,t.availableAt)]);
+export const activities = sqliteTable("activities", {
+  sessionId:text("session_id").primaryKey().references(()=>sessions.id),registrationKey:text("registration_key").notNull(),
+  turnId:text("turn_id"),source:text("source").notNull().default("auto"),jobId:text("job_id"),status:text("status").notNull().default(""),
+  sequence:integer("sequence").notNull(),revision:integer("revision").notNull().default(1),expiresAt:integer("expires_at").notNull(),
+  sentRevision:integer("sent_revision").notNull().default(0),sentAt:integer("sent_at").notNull().default(0),mayBeVisible:integer("may_be_visible").notNull().default(0),
+  availableAt:integer("available_at").notNull().default(0),leaseToken:text("lease_token"),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
+});

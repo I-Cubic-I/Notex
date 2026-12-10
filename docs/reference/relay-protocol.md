@@ -29,10 +29,15 @@
 | `job` | `id,claimToken,state,turnId?,error?` | 실행 상태 갱신. PC·claim·turn 소유권 확인 |
 | `completions` | `sessionId,turnId,text,jobId?,claimToken?,request?` | 완료·전송 등록. 같은 세션·turn은 중복 처리 방지 |
 | `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |
+| `activity` | `sequence,items` | 작업 중 임시 상태. 세션별 최신 관측으로 교체하며 완료 보고서와 분리 |
 
 조회 세션의 ID 필드는 `id`, `conversation_id`입니다. 작업에는 `id`, `session_id`, `prompt`, `state`, `claim_token`, `turn_id` 등이 포함됩니다. 클라이언트가 보내는 camelCase와 응답의 snake_case를 임의로 통일하지 마세요.
 
 세션 모드는 `watch`, `once`, `mute`, `off`입니다. `once`의 자동 완료 알림이 소비되면 서버에서 `mute`로 바뀝니다. 로컬 등록 파일만 보고 아직 알림이 대기 중이라고 판단하지 않습니다. `mute`는 자동 알림만 억제하고 명시적인 Slack 후속 요청에는 응답합니다.
+
+`sessions` 등록은 새로운 `registrationKey`를 반환하고 `poll`은 이를 `registration_key`로 제공합니다. 선택적인 `pinnedTurnId`로 일회성 대상을 고정하며 서버의 `once_turn_id`와 PC 저널에도 첫 대상이 보존됩니다. 이전 등록의 늦은 상태 갱신은 새 등록에 적용하지 않습니다.
+
+`activity.items`는 최대 100개이며 각각 `sessionId,registrationKey,status`와 표시할 경우 `turnId,source`를 보냅니다. `source=job`은 수락한 Slack 작업의 `jobId,claimToken`도 필요합니다. `status=''`는 해제이며 채널과 스레드는 서버가 등록에서 찾습니다. `sequence`는 PC 저널에 먼저 저장하는 증가 번호로, 늦게 도착한 관측이 최신 상태를 덮어쓰지 못하게 합니다. 문자열은 이스케이프 후 최대 50자로 제한하고 전체 진행 기록은 전송하지 않습니다. [작업 중 표시](activity-status.md)를 참고하세요.
 
 에이전트는 **로컬에서도 등록된 정확한 대화**만 실행합니다. IPC 호출 전에 저널을 기록하고, 전송 여부가 불확실한 작업은 `uncertain`으로 남깁니다. 서버 재전송이나 프로그램 재시작을 이유로 같은 프롬프트를 자동 실행하지 않습니다. 후속 실행은 원래 대화와 확인된 turn ID에 묶입니다.
 

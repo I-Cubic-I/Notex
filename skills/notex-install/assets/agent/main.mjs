@@ -8,6 +8,7 @@ import { CompletionReader } from './vendor/completion-reader.mjs';
 import { ActivityMonitor } from './vendor/activity-monitor.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';
 import {ControlEngine} from './controls.mjs';
+import {ActivityReporter} from './activity.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -25,6 +26,7 @@ async function main() {
   const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
+  const activity=new ActivityReporter({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),current:id=>monitor.current(id),readProgress:request=>reader.readProgress(request),enabled:config.enableActivityStatus!==false});
   const observeLocal=async()=>localActivity(await registrations(),id=>monitor.current(id));
   const engine=new AgentEngine({client,registrations,isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
     startTurn:async request=>{const settings=(await readJson(statePath)).modelOverrides?.[request.conversationId];const ipc=new CodexIpcClient();try{return await ipc.startTurn({...request,...(settings?{settings}:{})});}finally{ipc.close();}},
@@ -43,6 +45,8 @@ async function main() {
         const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:1});
         await controls.tick(snapshot.controls);
         const result=await engine.tick(snapshot);
+        // A transient Slack indicator must never prevent completion recovery.
+        await activity.tick(snapshot).catch(()=>console.error('Activity display update delayed; completion delivery remains enabled.'));
         const observed=await observeLocal();
         wait=polling.interval({active:result?.active || snapshot.hasPendingDeliveries || observed.working,serverMinimumMs:snapshot.pollAfterMs});
         readActivity=async()=>{const next=await observeLocal();return next.working || next.signature!==observed.signature;};

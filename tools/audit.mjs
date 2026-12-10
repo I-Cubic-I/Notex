@@ -62,7 +62,7 @@ export function audit(base=root) {
   const runtimeFiles=walk(join(skill,'assets/agent'));
   if(JSON.stringify(runtimeFiles)!==JSON.stringify(runtime.files.map(f=>f.path).sort()))throw new Error('Runtime manifest differs from bundled files');
   for(const file of runtime.files)if(!validPath(file.path)||hash(readFileSync(join(skill,'assets/agent',file.path)))!==file.sha256)throw new Error('Runtime checksum mismatch');
-  for(const name of ['engine.mjs','polling.mjs','controls.mjs']) {
+  for(const name of ['engine.mjs','polling.mjs','controls.mjs','activity.mjs','progress.mjs']) {
     if(hash(readFileSync(join(skill,'assets/agent',name)))!==hash(readFileSync(join(base,'templates/sites-relay/tests/work-pc',name))))throw new Error('Template tests use an outdated work-PC engine');
   }
   return {files:expected.length+1,runtimeFiles:runtimeFiles.length,knownSecretPatternsFound:0};

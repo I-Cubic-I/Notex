@@ -25,8 +25,8 @@ async function main() {
     if(!status.available) throw new Error('Open the original Codex conversation and run doctor before registering.');
     if(status.activity.working) pinnedTurnId=status.activity.turnId;
   }
-  const session=await client.post('/api/relay/device/sessions',{conversationId,title,mode:command});
-  const value={id:session.id,conversationId,title,mode:command,...(pinnedTurnId?{pinnedTurnId}:{})};
+  const session=await client.post('/api/relay/device/sessions',{conversationId,title,mode:command,...(pinnedTurnId?{pinnedTurnId}:{})});
+  const value={id:session.id,conversationId,title,mode:command,...(session.registrationKey?{registrationKey:session.registrationKey}:{}),...(pinnedTurnId?{pinnedTurnId}:{})};
   await atomicJson(path,[...sessions.filter(s=>s.conversationId!==conversationId),value]);
   console.log(`Registered ${command}: ${conversationId}. The existing Notex subscription is unchanged.`);
 }

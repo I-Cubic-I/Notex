@@ -5,6 +5,7 @@ import { DeviceChannels, perPcChannels } from './channels.mjs';
 import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion} from './report.mjs';
+import {ActivityQueue} from './activity.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -19,6 +20,7 @@ export class Relay {
     this.env = env; this.db = env.DB; this.now = now; this.fetch = fetch;
     this.channels = new DeviceChannels({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.activities = new ActivityQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
@@ -67,6 +69,7 @@ export class Relay {
       }
       if (path === '/api/relay/device/poll') return await this.poll(device,data);
       if (path === '/api/relay/device/control') return await this.controls.complete(device,data)?response({ok:true}):failure('invalid_control_result',403);
+      if (path === '/api/relay/device/activity') return await this.activities.accept(device,data)?response({ok:true}):failure('invalid_activity',403);
       if (path === '/api/relay/device/sessions') return await this.registerSession(device, data);
       if (path === '/api/relay/device/job') return await this.jobUpdate(device, data);
       if (path === '/api/relay/device/completions') return await this.complete(device, data);
@@ -135,20 +138,21 @@ export class Relay {
   async registerSession(device, data) {
     if (!ID.test(data.conversationId || '') || !validText(data.title, 100) || !['watch','once','mute','off'].includes(data.mode)) return failure('invalid_session');
     if (!ready(this.env)) return failure('slack_not_configured', 503);
+    if(data.pinnedTurnId!==undefined&&!ID.test(data.pinnedTurnId))return failure('invalid_turn');
     const existing = await sql(this.db, 'SELECT * FROM sessions WHERE device_id = ? AND conversation_id = ?', device.id, data.conversationId).first();
     const channel=await this.channels.ensure(device);
     const channelId=perPcChannels(this.env)?(channel?.state==='ready'?channel.channel_id:''):this.env.SLACK_CHANNEL_ID;
-    const id = existing?.id || crypto.randomUUID(), now = this.now();
+    const id = existing?.id || crypto.randomUUID(), now = this.now(),registrationKey=crypto.randomUUID();
     const rootText = `*${escape(data.title)}*\nPC: ${escape(device.name)}\n이 스레드에서 봇을 멘션하면 이 PC의 Codex 대화로 전달됩니다.`;
     await this.db.batch([
-      sql(this.db, `INSERT INTO sessions(id, device_id, conversation_id, title, channel_id, mode, created_at) VALUES(?,?,?,?,?,?,?)
-        ON CONFLICT(device_id, conversation_id) DO UPDATE SET title=excluded.title, mode=excluded.mode`,
-      id, device.id, data.conversationId, data.title, channelId, data.mode, now),
+      sql(this.db, `INSERT INTO sessions(id, device_id, conversation_id, title, channel_id, mode, created_at,registration_key,once_turn_id) VALUES(?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(device_id, conversation_id) DO UPDATE SET title=excluded.title, mode=excluded.mode,registration_key=excluded.registration_key,once_turn_id=excluded.once_turn_id`,
+      id, device.id, data.conversationId, data.title, channelId, data.mode, now,registrationKey,data.mode==='once'?data.pinnedTurnId??null:null),
       sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
         `root:${id}`, id, 'root', rootText, now, now, now),
       ...(data.mode === 'off' ? [sql(this.db, "UPDATE jobs SET state='cancelled', updated_at=? WHERE session_id=? AND state='queued'", now, id)] : []),
     ]);
-    return response({ id, conversationId: data.conversationId, mode: data.mode, rootTs: existing?.root_ts ?? null });
+    return response({ id, conversationId: data.conversationId, mode: data.mode, rootTs: existing?.root_ts ?? null,registrationKey });
   }
   async poll(device,data={}) {
     await sql(this.db, 'UPDATE devices SET last_seen = ? WHERE id = ? AND revoked = 0', this.now(), device.id).run();
@@ -157,7 +161,7 @@ export class Relay {
       WHERE id = (SELECT j.id FROM jobs j JOIN sessions s ON s.id=j.session_id WHERE j.device_id=? AND j.state='queued' AND s.mode != 'off' ORDER BY j.created_at LIMIT 1)
       AND state='queued' RETURNING *`, randomToken(), this.now(), device.id).first();
     if (next) jobs.push(next);
-    const sessions = await all(sql(this.db, 'SELECT id, conversation_id, title, mode, root_ts FROM sessions WHERE device_id = ?', device.id));
+    const sessions = await all(sql(this.db, 'SELECT id, conversation_id, title, mode, root_ts,registration_key,once_turn_id FROM sessions WHERE device_id = ?', device.id));
     const pending=await sql(this.db, `SELECT 1 AS found FROM deliveries d JOIN sessions s ON s.id=d.session_id
       WHERE s.device_id=? AND d.state IN ('pending','sending') LIMIT 1`,device.id).first();
     const controls=data.controlsVersion===1?await this.controls.poll(device):[];
@@ -190,7 +194,7 @@ export class Relay {
     if (data.jobId) {
       job = await sql(this.db, 'SELECT * FROM jobs WHERE id=? AND device_id=? AND session_id=?', data.jobId, device.id, session.id).first();
       if (!job || !equal(job.claim_token, data.claimToken) || job.turn_id !== data.turnId || job.state !== 'running') return failure('completion_job_mismatch', 409);
-    } else if (!['once','watch'].includes(session.mode)) return response({ ok:true, suppressed:true });
+    } else if (!['once','watch'].includes(session.mode)||(session.mode==='once'&&session.once_turn_id&&session.once_turn_id!==data.turnId)) return response({ ok:true, suppressed:true });
     const parts=renderCompletion({text:data.text,inputMessages:typeof data.request==='string'&&data.request.length<=20_000?[data.request]:[]},
       this.env.SLACK_OWNER_USER_ID,{includeRequest:!job});
     // Freeze both formatting and chunk boundaries in the same transaction as
@@ -199,13 +203,13 @@ export class Relay {
     await this.db.batch([
       sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch) SELECT ?,?,?,?,? WHERE ${job
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
-        : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once'))"}`,
-        completionId, session.id, data.turnId, now,deliveryBatch, ...(job?[job.id,data.turnId]:[session.id])),
+        : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once') AND (mode!='once' OR once_turn_id IS NULL OR once_turn_id=?))"}`,
+        completionId, session.id, data.turnId, now,deliveryBatch, ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
       ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at)
         SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
         `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,deliveryBatch)),
       ...(job ? [sql(this.db, "UPDATE jobs SET state='completed', updated_at=? WHERE id=? AND state='running' AND EXISTS(SELECT 1 FROM completions WHERE id=?)", now, job.id,completionId)] : []),
-      ...(!job && session.mode==='once' ? [sql(this.db, "UPDATE sessions SET mode='mute' WHERE id=? AND mode='once'", session.id)] : []),
+      ...(!job && session.mode==='once' ? [sql(this.db, "UPDATE sessions SET mode='mute' WHERE id=? AND mode='once' AND EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)", session.id,completionId,deliveryBatch)] : []),
     ]);
     return response({ ok:true });
   }
@@ -334,5 +338,7 @@ export class Relay {
         ]);
       } catch { await sql(this.db,"UPDATE deliveries SET state='uncertain',error='send_unconfirmed',updated_at=? WHERE id=?",this.now(),delivery.id).run(); }
     }
+    // Optional transient display failures must never block durable reports.
+    await this.activities.flush(limit).catch(()=>{});
   }
 }

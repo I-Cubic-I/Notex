@@ -64,7 +64,13 @@ export class AgentEngine {
       if(!session || !['watch','once'].includes(session.mode)) continue;
       const activity=await this.observeStatus(registration.conversationId);
       if(activity?.available && activity.activity?.working) active=true;
-      const turnId=activity?.available && activity.activity?.working ? activity.activity.turnId : registration.pinnedTurnId;
+      let turnId=activity?.available && activity.activity?.working ? activity.activity.turnId : registration.pinnedTurnId;
+      if(session.mode==='once'){
+        state.onceClaims??={};const grant=`${session.id}:${session.registration_key||'legacy'}`;
+        const pinned=state.onceClaims[grant]||session.once_turn_id||registration.pinnedTurnId||turnId;
+        if(idPattern.test(pinned||'')&&!state.onceClaims[grant]){state.onceClaims[grant]=pinned;await this.saveState(state);}
+        turnId=pinned;
+      }
       if(turnId && idPattern.test(turnId) && !Object.values(state.jobs).some(j=>j.sessionId===session.id && j.turnId===turnId)) {
         const key=`${session.id}:${turnId}`;
         if(!state.watches[key]) { state.watches[key]={sessionId:session.id,conversationId:registration.conversationId,turnId}; await this.saveState(state); }
@@ -72,6 +78,9 @@ export class AgentEngine {
     }
     for(const [key,watch] of Object.entries(state.watches)) {
       if(watch.done || !allowed.has(watch.sessionId)) continue;
+      const session=remote.get(watch.sessionId);
+      if(!session||!['watch','once'].includes(session.mode))continue;
+      if(session.mode==='once'&&state.onceClaims?.[`${session.id}:${session.registration_key||'legacy'}`]!==watch.turnId)continue;
       active=true;
       if(Object.values(state.jobs).some(j=>j.sessionId===watch.sessionId && j.turnId===watch.turnId)) { watch.done=true; await this.saveState(state); continue; }
       const completion=await this.readCompletion({id:watch.conversationId,turnId:watch.turnId});
