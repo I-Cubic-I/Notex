@@ -7,7 +7,7 @@ import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
-import {requestsConfirmation} from './confirmation.mjs';
+import {parseConfirmation} from './confirmation.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -191,6 +191,8 @@ export class Relay {
   }
   async complete(device, data) {
     if (!ID.test(data.sessionId || '') || !ID.test(data.turnId || '') || !validText(data.text, 100_000)) return failure('invalid_completion');
+    const answer=parseConfirmation(data.text);
+    if(!validText(answer.text,100_000))return failure('invalid_completion');
     const session = await sql(this.db, 'SELECT * FROM sessions WHERE id=? AND device_id=?', data.sessionId, device.id).first();
     if (!session) return failure('session_not_owned', 403);
     const completionId = `${session.id}:${data.turnId}`;
@@ -200,7 +202,7 @@ export class Relay {
       job = await sql(this.db, 'SELECT * FROM jobs WHERE id=? AND device_id=? AND session_id=?', data.jobId, device.id, session.id).first();
       if (!job || !equal(job.claim_token, data.claimToken) || job.turn_id !== data.turnId || job.state !== 'running') return failure('completion_job_mismatch', 409);
     } else if (!['once','watch'].includes(session.mode)||(session.mode==='once'&&session.once_turn_id&&session.once_turn_id!==data.turnId)) return response({ ok:true, suppressed:true });
-    const parts=renderCompletion({text:data.text,inputMessages:typeof data.request==='string'&&data.request.length<=20_000?[data.request]:[]},
+    const parts=renderCompletion({text:answer.text,inputMessages:typeof data.request==='string'&&data.request.length<=20_000?[data.request]:[]},
       this.env.SLACK_OWNER_USER_ID,{includeRequest:!job});
     // Freeze both formatting and chunk boundaries in the same transaction as
     // completion dedupe. Concurrent retries may not append different chunks.
@@ -209,7 +211,7 @@ export class Relay {
       sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch,confirmation_requested) SELECT ?,?,?,?,?,? WHERE ${job
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
         : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once') AND (mode!='once' OR once_turn_id IS NULL OR once_turn_id=?))"}`,
-        completionId, session.id, data.turnId, now,deliveryBatch,Number(requestsConfirmation(data.text)), ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
+        completionId, session.id, data.turnId, now,deliveryBatch,Number(answer.confirmationRequested), ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
       ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at,completion_id)
         SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
         `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,completionId,deliveryBatch)),

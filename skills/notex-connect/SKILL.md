@@ -18,6 +18,8 @@ Read [the shared session workflow](../notex-install/references/session-workflow.
 
 `Watch` persists for the conversation until changed. Register before any accompanying work, then complete that work. Preserve an existing title unless the user requests a rename. `Mute` retains explicit Slack follow-ups; `Off` blocks new ones without cancelling a Codex turn already running. Neither action stops the shared agent or changes other conversations.
 
+For a connected conversation, read and follow [the response-tag protocol](../notex-install/references/response-tags.md). Keep this rule for its subsequent final answers and Slack follow-ups while connected. It marks an actual request for the user's go-ahead; ordinary reports and explanations have no tag.
+
 For only the current request's completion, use [notex](../notex/SKILL.md) and `Once`. For a new PC, use [notex-install](../notex-install/SKILL.md); pairing the PC does not itself enable this conversation. Reuse existing pairing and never ask for its credentials again.
 
 Report the chosen mode and current conversation only. A local registration or running process does not establish actual Slack delivery. Follow the shared workflow's distinction between local desired mode and the Relay's effective mode.

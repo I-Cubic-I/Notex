@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "8910c23d40149a2fe23af3a5efaaff9343a0787526c7e9e0e3bffb00ec55fdc9"
+      "sha256": "ccf00454d99c51971bd672d4d7304d36b2bc5d4ebb2dcca9aaebccfdf87d14d3"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -27,11 +27,11 @@
     },
     {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "68cd071aacc86caba7b1c8ff8bd90af65f5277d116a12642457091011ebb3113"
+      "sha256": "c2d8d841aa77c1f03b2345b2ce7443db53b388c54c0f858e9acaefd635edde23"
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "8087f402b83435deb8c6fd57063741daa3cb964c8f2d3cbd4d79c738a71ff577"
+      "sha256": "7d54853ede662250d79ee97f1c5b5a0c200686c40ae915eaa1fccb2751d99979"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -63,7 +63,7 @@
     },
     {
       "path": "skills/notex-connect/SKILL.md",
-      "sha256": "03db26d112e06656a6625cf31d032619662459b129f87edcae792c2439e7fd3b"
+      "sha256": "720356c30b757cc63a2a0dfe7082f934acc222feda3388d7dc7880bf464fa9b3"
     },
     {
       "path": "skills/notex-install/SKILL.md",
@@ -194,6 +194,10 @@
       "sha256": "1b597a0eecabe5485cbb78ee1d042dfd3a883d053170b8895766dc561d7336d8"
     },
     {
+      "path": "skills/notex-install/references/response-tags.md",
+      "sha256": "413d3fcf557b850d3dabda811bb1cab6dc42cd0f9e849dc09ecc2b2685530aa9"
+    },
+    {
       "path": "skills/notex-install/references/session-workflow.md",
       "sha256": "12f6347304127759b91e82e5859b52e464ef070a5889dbd4df460234597adb61"
     },
@@ -219,7 +223,7 @@
     },
     {
       "path": "skills/notex/SKILL.md",
-      "sha256": "37f329287317e9cf609cd87b82ef3bd7b1cc136556b949049dc934d6caafe6b0"
+      "sha256": "86ce7440b4bae9827c7f7b7634fa06a6f3ed91bfcbaa51ef7215dce2e419613f"
     },
     {
       "path": "templates/sites-relay/.env.example",
@@ -699,7 +703,7 @@
     },
     {
       "path": "templates/sites-relay/relay/confirmation.mjs",
-      "sha256": "4a6d85cfe950bf71479efff71ab8525e0d3bb1ab167da98ba7a8baa8897f66ee"
+      "sha256": "57b3cd253443fd0d0e408f845c55556f627c6bf1afc829561386cafe6377e972"
     },
     {
       "path": "templates/sites-relay/relay/ingress.mjs",
@@ -731,7 +735,7 @@
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "788e5ea52dcf4dfac9bc14795f5a2d2c6c7d65a4ee816921b0d4dc678e0b7e76"
+      "sha256": "c00665044476cb467b553e2c5231db061b2395874ed5e35730c6c44c134dfcc9"
     },
     {
       "path": "templates/sites-relay/scripts/build-verified.sh",
@@ -831,7 +835,7 @@
     },
     {
       "path": "templates/sites-relay/tests/confirmation.test.mjs",
-      "sha256": "7c3157ab42611965128e9cffa7e4d1843960fe4fed8a5a49935f6a3e67ee181d"
+      "sha256": "3fd58b0d0c6149ae746bd6a239251bd2cb80d2cbf3a4eeae7b96a54c26fb0d17"
     },
     {
       "path": "templates/sites-relay/tests/formatting.test.mjs",
@@ -843,7 +847,7 @@
     },
     {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
-      "sha256": "364ba88b21ab71f881017446e93091020d03d21739c99a5f30c0a0bb7fa241d1"
+      "sha256": "167eea8bd477aa5a09338873001f47f3c395612d004e1aeba3830e3e8f38653e"
     },
     {
       "path": "templates/sites-relay/tests/receiver-pairing.test.ps1",

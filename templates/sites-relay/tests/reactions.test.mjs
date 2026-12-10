@@ -6,12 +6,14 @@ import {ReceiverEngine} from '../receiver/engine.mjs';
 import {Inbox} from '../receiver/journal.mjs';
 import {ControlEngine} from './work-pc/controls.mjs';
 import {syncSessionModes} from './work-pc/session-sync.mjs';
+import {CONFIRMATION_TAG} from '../relay/confirmation.mjs';
+const confirmation=text=>text+'\n\n'+CONFIRMATION_TAG;
 
 async function setup(t){
  const f=fixture();t.after(f.close);const pc=await f.pair(),session=await f.session(pc);await f.relay.flush();
  const row=()=>f.database.prepare('SELECT * FROM sessions WHERE id=?').get(session.id);
  const root=()=>f.database.prepare("SELECT * FROM deliveries WHERE session_id=? AND kind='root'").get(session.id);
- const report=async(turn='turn-complete-01',text='진행할까요?')=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
+ const report=async(turn='turn-complete-01',text=confirmation('진행할까요?'))=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
  const payload=(message,kind,eventId='Ev-reaction-1')=>({type:'event_callback',team_id:'TTEST',event_id:eventId,event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:kind,item:{type:'message',channel:'CTEST',ts:message.slack_ts}}});
  const react=(m,k,eventId)=>f.relay.acceptSlackEvent(payload(m,k,eventId));
  const command=(text,eventId='command-'+crypto.randomUUID())=>f.relay.acceptCommand({type:'notex_command',event_id:eventId,team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text});
@@ -31,7 +33,7 @@ test('Socket receiver persists sanitized reaction events before ACK, including a
  }finally{inbox.close();}
 });
 test('OK is sent once for the last question chunk across concurrent events and restart',async t=>{
- const f=await setup(t),parts=await f.report('turn-answer-001','long answer '.repeat(700)+'\n\n적용할까요?');assert.ok(parts.length>1);
+ const f=await setup(t),parts=await f.report('turn-answer-001',confirmation('long answer '.repeat(700)+'\n\n적용할까요?'));assert.ok(parts.length>1);
  await f.react(parts[0],'ok','Ev-wrong-chunk');await f.relay.reactions.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
  await Promise.all([f.react(parts.at(-1),'ok','Ev-yes'),f.react(parts.at(-1),'ok','Ev-again'),f.react(parts.at(-1),'ok','Ev-yes')]);
  await Promise.all([f.relay.reactions.flush(),f.relay.reactions.flush()]);
@@ -142,12 +144,12 @@ test('OK appears only on the final question message and cannot run on ordinary r
  const f=await setup(t);const [ordinary]=await f.report('turn-no-question','작업을 완료했습니다.');
  assert.ok(!f.apiCalls.some(c=>c.method==='reactions.add'&&c.body.name==='ok'&&c.body.timestamp===ordinary.slack_ts));
  await f.react(ordinary,'ok');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
- const parts=await f.report('turn-question-long','보고서 본문 '.repeat(1000)+'\n\n계속 진행할까요?');
+ const parts=await f.report('turn-question-long',confirmation('보고서 본문 '.repeat(1000)+'\n\n계속 진행할까요?'));
  const okCalls=f.apiCalls.filter(c=>c.method==='reactions.add'&&c.body.name==='ok');assert.equal(okCalls.length,1);assert.equal(okCalls[0].body.timestamp,parts.at(-1).slack_ts);
 });
 test('the original final answer decides eligibility, excluding a quoted request and immutable duplicate completions',async t=>{
- const f=await setup(t),body={sessionId:f.session.id,turnId:'turn-request-test',text:'작업을 완료했습니다.',request:'진행할까요?'};
- await f.device(f.pc,'completions',body);await f.device(f.pc,'completions',{...body,text:'진행할까요?'});await f.relay.flush();
+ const f=await setup(t),body={sessionId:f.session.id,turnId:'turn-request-test',text:'작업을 완료했습니다.',request:confirmation('진행할까요?')};
+ await f.device(f.pc,'completions',body);await f.device(f.pc,'completions',{...body,text:confirmation('진행할까요?')});await f.relay.flush();
  assert.equal(f.database.prepare('SELECT confirmation_requested FROM completions WHERE id=?').get(f.session.id+':'+body.turnId).confirmation_requested,0);
  assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add'&&c.body.name==='ok').length,0);
 });
@@ -161,4 +163,18 @@ test('upgrade removes only bot-owned legacy O/X and never executes old reaction 
  await f.relay.flush(100);assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
  for(const name of ['o','x'])assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.name===name&&c.body.timestamp===m.slack_ts));
  assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id LIKE 'Ev-legacy-%'").get().n,0);
+});
+test('a final confirmation tag is removed from every persisted and posted report representation',async t=>{
+ const f=await setup(t),text='본문 **강조** '.repeat(700)+'\n\n이 기능을 원하시나요?';
+ const parts=await f.report('turn-tag-hidden',confirmation(text));assert.ok(parts.length>1);
+ for(const part of parts){assert.doesNotMatch(part.text,/notex:confirm/);assert.doesNotMatch(part.blocks_json,/notex:confirm/);}
+ assert.doesNotMatch(JSON.stringify(f.messages),/notex:confirm/);
+ const flags=f.database.prepare('SELECT confirmation_requested FROM completions WHERE id=?').get(parts[0].completion_id);assert.equal(flags.confirmation_requested,1);
+ await f.react(parts.at(-1),'ok');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);
+});
+test('untagged wording no longer creates an OK action and a tag alone cannot consume a one-time report',async t=>{
+ const f=await setup(t),[m]=await f.report('turn-no-tag','이대로 적용할까요?');await f.react(m,'ok');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ await f.command('once conversation-0001');const count=f.database.prepare('SELECT count(*) n FROM completions').get().n;
+ assert.equal((await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-tag-only',text:CONFIRMATION_TAG})).status,400);
+ assert.equal(f.row().mode,'once');assert.equal(f.database.prepare('SELECT count(*) n FROM completions').get().n,count);
 });
