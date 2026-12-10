@@ -4,6 +4,7 @@ import { slackTransport, slackReady as ready, slackPolicy, normalizeMention, all
 import { DeviceChannels, perPcChannels } from './channels.mjs';
 import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
+import {renderCompletion} from './report.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -190,18 +191,19 @@ export class Relay {
       job = await sql(this.db, 'SELECT * FROM jobs WHERE id=? AND device_id=? AND session_id=?', data.jobId, device.id, session.id).first();
       if (!job || !equal(job.claim_token, data.claimToken) || job.turn_id !== data.turnId || job.state !== 'running') return failure('completion_job_mismatch', 409);
     } else if (!['once','watch'].includes(session.mode)) return response({ ok:true, suppressed:true });
-    const content = `${job ? '' : (validText(data.request, 20_000) ? `요청: ${data.request}\n\n` : '')}${data.text}`;
-    const points = Array.from(content), parts = [];
-    for (let i=0; i<points.length; i+=2800) parts.push(escape(points.slice(i,i+2800).join('')));
-    const now=this.now();
+    const parts=renderCompletion({text:data.text,inputMessages:typeof data.request==='string'&&data.request.length<=20_000?[data.request]:[]},
+      this.env.SLACK_OWNER_USER_ID,{includeRequest:!job});
+    // Freeze both formatting and chunk boundaries in the same transaction as
+    // completion dedupe. Concurrent retries may not append different chunks.
+    const now=this.now(),deliveryBatch=crypto.randomUUID();
     await this.db.batch([
-      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at) SELECT ?,?,?,? WHERE ${job
+      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch) SELECT ?,?,?,?,? WHERE ${job
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
         : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once'))"}`,
-        completionId, session.id, data.turnId, now, ...(job?[job.id,data.turnId]:[session.id])),
-      ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at)
-        SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=?)`,
-        `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report', `${i===0?`<@${this.env.SLACK_OWNER_USER_ID}>\n`:''}${part}`, now,now,now,completionId)),
+        completionId, session.id, data.turnId, now,deliveryBatch, ...(job?[job.id,data.turnId]:[session.id])),
+      ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at)
+        SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
+        `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,deliveryBatch)),
       ...(job ? [sql(this.db, "UPDATE jobs SET state='completed', updated_at=? WHERE id=? AND state='running' AND EXISTS(SELECT 1 FROM completions WHERE id=?)", now, job.id,completionId)] : []),
       ...(!job && session.mode==='once' ? [sql(this.db, "UPDATE sessions SET mode='mute' WHERE id=? AND mode='once'", session.id)] : []),
     ]);
@@ -307,9 +309,12 @@ export class Relay {
       if(!delivery) break;
       const session=await sql(this.db,'SELECT * FROM sessions WHERE id=?',delivery.session_id).first();
       try {
+        // Rows queued before rich-text support keep their original text payload.
+        const blocks=delivery.blocks_json?JSON.parse(delivery.blocks_json):undefined;
         const r=await this.fetch('https://slack.com/api/chat.postMessage',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15_000),
           headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},
           body:JSON.stringify({channel:session.channel_id,text:delivery.text,...(delivery.kind!=='root'?{thread_ts:session.root_ts}:{}),
+            ...(blocks?{blocks,mrkdwn:true}:{}),
             unfurl_links:false,unfurl_media:false,parse:'none'})});
         if(r.status===429) {
           const seconds=Number(r.headers.get('retry-after'));

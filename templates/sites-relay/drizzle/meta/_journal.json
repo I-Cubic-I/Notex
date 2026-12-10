@@ -29,6 +29,13 @@
       "when": 1796901937547,
       "tag": "0003_military_butterfly",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796903340828,
+      "tag": "0004_condemned_toro",
+      "breakpoints": true
     }
   ]
 }

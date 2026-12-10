@@ -28,9 +28,11 @@ export const jobs = sqliteTable("jobs", {
   uniqueIndex("one_active_job_per_session").on(t.sessionId).where(sql`${t.state} IN ('queued', 'claimed', 'running', 'uncertain')`)]);
 export const completions = sqliteTable("completions", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), turnId: text("turn_id").notNull(), createdAt: integer("created_at").notNull(),
+  deliveryBatch: text("delivery_batch"),
 }, t => [uniqueIndex("completion_dedupe").on(t.sessionId, t.turnId)]);
 export const deliveries = sqliteTable("deliveries", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), kind: text("kind").notNull(), text: text("text").notNull(),
+  blocksJson: text("blocks_json"),
   state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
   availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
 }, t => [index("delivery_queue").on(t.state, t.availableAt)]);

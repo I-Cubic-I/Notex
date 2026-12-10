@@ -11,15 +11,19 @@
     },
     {
       "path": "README.md",
-      "sha256": "6fcba04d8c7c7e9f25d2915957b7c075a9fbf63f14458cfd6cf88bce36c56cf3"
+      "sha256": "4554913ece4149e3604cd0c3c08f7dcd72e415c2ba17f96f0bbc93a1ef057020"
     },
     {
       "path": "docs/reference/codex-compatibility.md",
       "sha256": "7a885c542462c3f3f76b2236c496355f410c342ff2ba365e82248d23b789bc66"
     },
     {
+      "path": "docs/reference/message-formatting.md",
+      "sha256": "cd6bc1ef57c52da22cf1a5f1e46459d5986dd269a9e25db8e8184cb146a17b70"
+    },
+    {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "edc6bcecfe074c176214e13102c7da56634a32403df996e24644fc09ffb9d57a"
+      "sha256": "5927212fe4c92d2b1b88b6475d7c92d08c88d058525d0c3ab1681fda4833503a"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -499,7 +503,7 @@
     },
     {
       "path": "templates/sites-relay/db/schema.ts",
-      "sha256": "d5a670accd2f23cb7507ecb7ab53383df1cd6622d1018f73f601c60e1afd4876"
+      "sha256": "206c31ecfe3f8415b35d59dfc1771fc8f8916fc5296d9e0e129aac8c92d20701"
     },
     {
       "path": "templates/sites-relay/drizzle.config.ts",
@@ -522,6 +526,10 @@
       "sha256": "155063cd0339624557c9ffa10a0016c12caa0a7e629140bfe44638afa236ed6b"
     },
     {
+      "path": "templates/sites-relay/drizzle/0004_condemned_toro.sql",
+      "sha256": "b4d0ff53988c07ca02385c74f0f019e25912b0ff2d1f72ddc8cfad135ccd1405"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/0000_snapshot.json",
       "sha256": "1ef43e8fbb2155e41d063c43bc8e7a06528fbef6963664d722cb0c9d001fcd9d"
     },
@@ -538,8 +546,12 @@
       "sha256": "a44616637016bb3cd4c5c3458c654845877fb61bf984004b17d894d1b527e44b"
     },
     {
+      "path": "templates/sites-relay/drizzle/meta/0004_snapshot.json",
+      "sha256": "a6337a449d9acdbd33ffa03129998914ac73558986a2b7793c0769bb4f37d6c0"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/_journal.json",
-      "sha256": "df165414ece42070f59823e205bad7e0a56e8a2ec2a472474a4a94fb0152c405"
+      "sha256": "2c857df5c7102148bbd82ba275b47d0a68357846d23001775a529a553008d86e"
     },
     {
       "path": "templates/sites-relay/eslint.config.mjs",
@@ -646,12 +658,20 @@
       "sha256": "ce9422fe476242f06b5469a134f9a6922853894b77757c24b420240077834341"
     },
     {
+      "path": "templates/sites-relay/relay/report.mjs",
+      "sha256": "ce315af43fc8e06b43731a9a30f0850600893233c2dd3d433564042196c03486"
+    },
+    {
+      "path": "templates/sites-relay/relay/requests.mjs",
+      "sha256": "10ccc61c5094e4b418d769daa9b8531ba280436316d1b5e501783246c4dc7b5c"
+    },
+    {
       "path": "templates/sites-relay/relay/security.mjs",
       "sha256": "93898a556f4e76b8c77c40776adbb65eafffff344b39696ccf748a7188a1e854"
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "0c9d3bfeb75b7256d883f1054ea5e4196ae5428a8145fb138a1839383cd834d7"
+      "sha256": "a4b7611e7f343621ed3b0a8914ef5b32ab964cba7cb531e954fc4520aa925aae"
     },
     {
       "path": "templates/sites-relay/scripts/build-verified.sh",
@@ -746,6 +766,10 @@
       "sha256": "ecdbfbf5d8e7514a1dc2d4f0fedd32be3c06bc8184fe69d8b7c4283e5bf5a136"
     },
     {
+      "path": "templates/sites-relay/tests/formatting.test.mjs",
+      "sha256": "3e2bc3ef37ee0d6405755209ac314ece361e155115adc4ee55e675def5d18818"
+    },
+    {
       "path": "templates/sites-relay/tests/harness.mjs",
       "sha256": "61d6ab97a80b0df837728987a87118d57c42c5b5eab99b81631a771fece45531"
     },
@@ -760,6 +784,10 @@
     {
       "path": "templates/sites-relay/tests/relay.test.mjs",
       "sha256": "216607bc6fe6c41fdade2b2b85f517dd01a8aae64847e0233bc35dddeaf7fed6"
+    },
+    {
+      "path": "templates/sites-relay/tests/report.test.mjs",
+      "sha256": "0b0e96772c4ccfa0357cea312f567377a820ba1b975876e3f27d24bca6219d76"
     },
     {
       "path": "templates/sites-relay/tests/work-pc/README.md",

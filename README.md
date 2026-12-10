@@ -70,6 +70,8 @@ flowchart LR
 
 연결된 스레드에서 `@Notex /status`, `@Notex /model`, `@Notex /models`로 관리 정보를 조회할 수 있습니다. `@Notex /model <모델 ID> [추론 강도]`는 해당 대화의 다음 Slack 작업부터 적용하며 VS Code 모델 선택 메뉴를 변경하지 않습니다. 자세한 [명령 안내](docs/reference/slack-commands.md)를 확인하세요.
 
+완료 알림은 제목·굵은 글씨·인라인 코드·코드 블록·웹 링크를 Slack 서식으로 표시합니다. PC에서 시작한 작업은 사용자 요청을 원문 코드 블록으로 함께 보내고, Slack에서 보낸 요청은 답변만 표시합니다. 긴 답변의 분할과 지원 범위는 [메시지 포매팅 안내](docs/reference/message-formatting.md)를 확인하세요.
+
 ## 공개 파일과 개인 정보
 
 공개 파일 목록과 SHA-256은 [release-files.json](release-files.json)에 있습니다. 저장소 루트에서 `node tools/audit.mjs`를 실행하면 허용 목록, 체크섬, 알려진 토큰 형식과 개인 경로를 검사합니다. 체크섬은 손상·혼입 검사이며 배포자 서명을 대신하지 않습니다.
