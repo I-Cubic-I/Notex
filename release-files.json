@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "9a21d5b278e11a5d03def788ba585f9a21f149dd5db7cbebe02ac56cbdf17ce5"
+      "sha256": "790daeedee8d1c2eeedffd3b0d6722a93f2bc2cee1b4589b1d35900cc392712c"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -735,7 +735,7 @@
     },
     {
       "path": "templates/sites-relay/relay/reactions.mjs",
-      "sha256": "1d7d965416ee978bc2cc538d6af31c1ad12bbd3f71636e39cebd869a08b01d34"
+      "sha256": "cbe07290a3d8322e84f196327c00330a419b37f5ccfcbc077692d6f47c939d7e"
     },
     {
       "path": "templates/sites-relay/relay/report.mjs",
@@ -871,7 +871,7 @@
     },
     {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
-      "sha256": "3247845392844c475615d011244e206d84afed8e50d592966d796ca5ebe8245d"
+      "sha256": "aded573a84d8ebddcd64c0619891d059866833af103a84d5a8a1490d18db2dc6"
     },
     {
       "path": "templates/sites-relay/tests/receiver-pairing.test.ps1",

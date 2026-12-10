@@ -97,13 +97,21 @@ test('progress is scoped to the report turn and requesting PC, cached once, chun
  assert.ok(progress.length>1);assert.doesNotMatch(JSON.stringify(progress),/PRIVATE|"type":"user"/);assert.match(progress[0].text,/1분 5초/);assert.ok(progress.every(m=>m.thread_ts===f.row().root_ts));
  const count=f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n;await engine.tick([c]);assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n,count);
 });
-test('progress reads root active turn first, otherwise last delivered turn, and stops after disconnect',async t=>{
- const f=await setup(t);await f.report('turn-previous-01');await f.device(f.pc,'activity',{sequence:1,items:[{sessionId:f.session.id,registrationKey:f.session.registrationKey,turnId:'turn-current-001',source:'auto',status:'working'}]});
- await f.react(f.root(),'mag_right','Ev-progress-current');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-current-001');
+test('root magnifiers are retired while report progress remains scoped and stops after disconnect',async t=>{
+ const f=await setup(t),[report]=await f.report('turn-previous-01'),root=f.root();
+ assert.ok(!f.apiCalls.some(c=>c.method==='reactions.add'&&c.body.name==='mag_right'&&c.body.timestamp===root.slack_ts));
+ f.database.prepare("INSERT INTO shortcuts(id,delivery_id,name,desired,applied) VALUES(?,?,'mag_right',1,1)").run(root.id+':mag_right',root.id);
+ await f.relay.flush(100);
+ assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.name==='mag_right'&&c.body.timestamp===root.slack_ts));
+ assert.equal(f.database.prepare('SELECT desired,applied FROM shortcuts WHERE id=?').get(root.id+':mag_right').applied,0);
+ assert.equal(f.database.prepare('SELECT applied FROM shortcuts WHERE id=?').get(root.id+':no_bell').applied,1);
+ assert.equal(f.database.prepare('SELECT applied FROM shortcuts WHERE id=?').get(report.id+':mag_right').applied,1);
+ await f.react(root,'mag_right','Ev-root-progress');await f.relay.reactions.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM controls').get().n,0);
+ await f.react(report,'mag_right','Ev-report-progress');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-previous-01');
  const data={id:c.id,claimToken:c.claim_token,progress:{id:'conversation-0001',turnId:c.turn_id,entries:[{text:'public'}]}};
  assert.equal((await f.device(f.pc,'control',{...data,progress:{...data.progress,turnId:'wrong-turn-001'}})).status,403);
  assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off conversation-0001');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
- await f.command('watch conversation-0001');await f.react(f.root(),'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
+ await f.command('watch conversation-0001');await f.react(report,'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
 });
 test('shortcuts are idempotent, keep historical OK and user reactions, and tolerate missing scope',async t=>{
  const f=await setup(t),[old]=await f.report('turn-shortcut-01');const first=f.apiCalls.filter(c=>c.method==='reactions.add').length;await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add').length,first);

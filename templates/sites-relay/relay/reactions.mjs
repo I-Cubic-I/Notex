@@ -46,13 +46,8 @@ export class ReactionQueue {
       if(a.kind==='mag_right'){
         let turnId;
         if(m.kind==='report'&&m.completion_id)turnId=(await sql(this.db,'SELECT turn_id FROM completions WHERE id=?',m.completion_id).first())?.turn_id;
-        if(m.kind==='root'){
-          const activity=await sql(this.db,`SELECT a.turn_id FROM activities a WHERE a.session_id=? AND a.registration_key=? AND a.status!='' AND a.expires_at>? AND
-            ((a.source='auto' AND ? IN ('watch','once')) OR (a.source='job' AND EXISTS(SELECT 1 FROM jobs j WHERE j.id=a.job_id AND j.state='running' AND j.turn_id=a.turn_id)))`,s.id,s.registration_key,now,s.mode).first();
-          turnId=activity?.turn_id||(await sql(this.db,`SELECT c.turn_id FROM completions c WHERE c.session_id=? AND EXISTS(SELECT 1 FROM deliveries d WHERE d.completion_id=c.id AND d.state='sent' AND d.deleted_at IS NULL) ORDER BY c.created_at DESC,c.rowid DESC LIMIT 1`,s.id).first())?.turn_id;
-        }
         if(turnId)await this.controls.enqueue({eventId:'reaction-'+a.event_id,channel:s.channel_id,user:this.env.SLACK_OWNER_USER_ID,thread:s.root_ts,session:s,command:{kind:'progress',args:[]},turnId,deliveryId:m.id});
-        else if(['root','report'].includes(m.kind))await this.feedback(a,s,'이 메시지에서 펼칠 진행 기록을 찾지 못했습니다. 완료 보고서의 🔎를 사용해 주세요.');
+        else if(m.kind==='report')await this.feedback(a,s,'이 메시지에서 펼칠 진행 기록을 찾지 못했습니다. 완료 보고서의 🔎를 사용해 주세요.');
         await this.finish(a);continue;
       }
       if(a.kind==='ok'&&m.kind==='report'&&m.completion_id){
@@ -91,10 +86,11 @@ export class ReactionQueue {
       WHERE m.state='sent' AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0 AND NOT EXISTS(SELECT 1 FROM shortcuts k WHERE k.delivery_id=m.id)
       ORDER BY CASE m.kind WHEN 'root' THEN 0 ELSE 1 END,m.created_at DESC LIMIT 10`));
     for(const m of rows){
-      const names=m.kind==='root'?['no_bell','mag_right']:m.kind==='report'&&m.completion_id?['ok','mag_right','wastebasket']:['wastebasket'];
+      const names=m.kind==='root'?['no_bell']:m.kind==='report'&&m.completion_id?['ok','mag_right','wastebasket']:['wastebasket'];
       await this.db.batch(names.map(name=>sql(this.db,'INSERT OR IGNORE INTO shortcuts(id,delivery_id,name) VALUES(?,?,?)',m.id+':'+name,m.id,name)));
     }
     await sql(this.db,`UPDATE shortcuts SET desired=CASE WHEN shortcuts.name IN ('ok','mag_right','wastebasket','no_bell') AND EXISTS(SELECT 1 FROM deliveries m JOIN sessions s ON s.id=m.session_id JOIN devices d ON d.id=s.device_id WHERE m.id=shortcuts.delivery_id AND m.deleted_at IS NULL AND s.mode!='off' AND d.revoked=0
+      AND (shortcuts.name!='mag_right' OR (m.kind='report' AND m.completion_id IS NOT NULL))
       AND (shortcuts.name!='no_bell' OR s.mode IN ('watch','once')) AND (shortcuts.name!='ok' OR EXISTS(SELECT 1 FROM completions c WHERE c.id=m.completion_id AND c.confirmation_requested=1 AND c.reply_event_id IS NULL
         AND NOT EXISTS(SELECT 1 FROM deliveries later WHERE later.completion_id=c.id AND later.id>m.id)
         AND NOT EXISTS(SELECT 1 FROM deliveries p WHERE p.completion_id=c.id AND (p.state!='sent' OR p.deleted_at IS NOT NULL))))) THEN 1 ELSE 0 END`).run();
