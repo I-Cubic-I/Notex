@@ -42,3 +42,12 @@ test('native Worker transport preserves fetch binding and refuses credential-bea
     assert.equal(requests,2,'redirect destinations must never receive a request');
   } finally {await worker.dispose();}
 });
+
+test('native Worker navigation reads bounded Slack JSON and rejects redirected lookups',async()=>{
+ const calls=[];
+ const worker=new Miniflare({modules:true,scriptPath:fileURLToPath(new URL('../worker-fetch-probe.mjs',import.meta.url)),modulesRules:[{type:'ESModule',include:['**/*.mjs']}],compatibilityDate:'2026-05-01',
+  script:`import {Relay} from './relay/server.mjs';export default {async fetch(request){try{const relay=new Relay({SLACK_BOT_TOKEN:'test-only',SLACK_TEAM_ID:'TTEST',SLACK_BOT_USER_ID:'UBOT'});const workspace=await relay.navigation.workspace(AbortSignal.timeout(5000));const result=await relay.navigation.api('chat.getPermalink',{channel:new URL(request.url).pathname==='/redirect'?'CREDIRECT':'CTEST',message_ts:'1800000001.000001'},AbortSignal.timeout(5000));await relay.references.read('auth.test');return Response.json({workspace,ok:result.ok});}catch(e){return Response.json({error:e.message},{status:500});}}};`,
+  outboundService:async request=>{const u=new URL(request.url);calls.push(u.origin+u.pathname);assert.equal(u.origin,'https://slack.com');assert.equal(request.method,'GET');assert.equal(request.headers.get('authorization'),'Bearer test-only');if(u.pathname.endsWith('/auth.test'))return Response.json({ok:true,team_id:'TTEST',user_id:'UBOT',url:'https://test-workspace.slack.com/'});if(u.searchParams.get('channel')==='CREDIRECT')return new Response(null,{status:302,headers:{location:'https://untrusted.invalid/'}});return Response.json({ok:true,permalink:'https://test-workspace.slack.com/archives/CTEST/p1800000001000001'});}
+ });
+ try{const r=await worker.dispatchFetch('http://localhost/'),body=await r.json();assert.equal(r.status,200,JSON.stringify(body));assert.equal(body.workspace,'test-workspace.slack.com');const rejected=await worker.dispatchFetch('http://localhost/redirect');assert.equal(rejected.status,500);assert.equal(calls.length,5);}finally{await worker.dispose();}
+});

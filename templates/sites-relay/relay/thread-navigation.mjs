@@ -51,7 +51,7 @@ export class ThreadNavigation {
   async api(method,params,signal){
     const url=new URL('https://slack.com/api/'+method),headers={authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`};
     const read=method!=='chat.update';if(read)url.search=new URLSearchParams(params).toString();else headers['content-type']='application/json';
-    const r=await this.fetch(url.href,{method:read?'GET':'POST',headers,redirect:'error',signal,...(!read?{body:JSON.stringify(params)}:{})});
+    const r=await this.fetch(url.href,{method:read?'GET':'POST',headers,redirect:'manual',signal,...(!read?{body:JSON.stringify(params)}:{})});
     if(r.status===429)throw fault('rate_limited',Math.max(1000,Math.min(3600000,(Number(r.headers.get('retry-after'))||30)*1000)));
     if(!r.ok)throw fault('request_failed');
     const data=JSON.parse(await boundedText(r,128*1024));

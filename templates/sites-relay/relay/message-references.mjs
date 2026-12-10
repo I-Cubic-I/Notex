@@ -31,7 +31,7 @@ export class MessageReferences {
   constructor({env,fetch}){Object.assign(this,{env,fetch});}
   async read(method,params={}){
     const url=new URL('https://slack.com/api/'+method);url.search=new URLSearchParams(params).toString();
-    const response=await this.fetch(url.href,{method:'GET',redirect:'error',signal:AbortSignal.timeout(5000),headers:{authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`}});
+    const response=await this.fetch(url.href,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(5000),headers:{authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`}});
     if(!response.ok)throw new Error('reference_unavailable');
     const data=JSON.parse(await boundedText(response,128*1024));
     if(data.ok!==true)throw new Error('reference_unavailable');return data;

@@ -14,7 +14,7 @@ async function setup(t){
     message:async ts=>({ok:true,type:'message',channel:'CTEST',message:{type:'message',team:'TTEST',ts,thread_ts:row().root_ts,text:'SOURCE-'+ts}})};
   f.relay.fetch=async(url,options)=>{
     const u=new URL(url);if(u.pathname==='/api/auth.test'||u.pathname==='/api/reactions.get'){
-      calls.push({url:u.href,options});assert.equal(options.method,'GET');assert.equal(u.origin,'https://slack.com');assert.equal(options.headers.authorization,'Bearer xoxb-test');assert.equal(options.redirect,'error');
+      calls.push({url:u.href,options});assert.equal(options.method,'GET');assert.equal(u.origin,'https://slack.com');assert.equal(options.headers.authorization,'Bearer xoxb-test');assert.equal(options.redirect,'manual');
       return Response.json(u.pathname==='/api/auth.test'?slack.identity:await slack.message(u.searchParams.get('timestamp')));
     }return original(url,options);
   };

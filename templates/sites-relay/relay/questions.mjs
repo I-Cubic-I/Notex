@@ -120,7 +120,7 @@ export class QuestionQueue {
       if(!status||m.question_status===status)continue;if(sent++>=limit)break;
       const part=questionCard(JSON.parse(m.request_json),m.question_index,this.env.SLACK_OWNER_USER_ID,status);
       try{
-        const response=await this.fetch('https://slack.com/api/chat.update',{method:'POST',redirect:'error',signal:AbortSignal.timeout(5000),headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},body:JSON.stringify({channel:m.channel_id,ts:m.slack_ts,...part,parse:'none'})});
+        const response=await this.fetch('https://slack.com/api/chat.update',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(5000),headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},body:JSON.stringify({channel:m.channel_id,ts:m.slack_ts,...part,parse:'none'})});
         const data=response.ok?await response.json():{};
         if(data.ok===true||data.error==='message_not_found')await sql(this.db,'UPDATE deliveries SET question_status=? WHERE id=?',status,m.id).run();
         else await sql(this.db,'UPDATE deliveries SET available_at=? WHERE id=?',this.now()+30000,m.id).run();

@@ -36,7 +36,7 @@ test('periodic checks retire a manually deleted owner mention and use the previo
 });
 test('identity mismatches fail closed and Slack calls use fixed endpoints without redirects',async t=>{
  const f=await setup(t);f.add('1800000001.000001');const normal=f.relay.fetch;let calledLink=false;
- f.relay.fetch=async(url,opts)=>{const u=new URL(url);if(['auth.test','chat.getPermalink','chat.update'].includes(u.pathname.split('/').at(-1))){assert.equal(u.origin,'https://slack.com');assert.equal(opts.redirect,'error');assert.ok(opts.headers.authorization.startsWith('Bearer '));if(u.pathname.endsWith('/chat.getPermalink'))calledLink=true;}
+ f.relay.fetch=async(url,opts)=>{const u=new URL(url);if(['auth.test','chat.getPermalink','chat.update'].includes(u.pathname.split('/').at(-1))){assert.equal(u.origin,'https://slack.com');assert.equal(opts.redirect,'manual');assert.ok(opts.headers.authorization.startsWith('Bearer '));if(u.pathname.endsWith('/chat.getPermalink'))calledLink=true;}
  return u.pathname.endsWith('/auth.test')?Response.json({ok:true,team_id:'TOTHER',user_id:'UBOT',url:'https://test-workspace.slack.com/'}):normal(url,opts);};
  await f.refresh();assert.equal(f.nav().error,'invalid_identity');assert.equal(calledLink,false);assert.equal(f.updates().length,0);
 });
