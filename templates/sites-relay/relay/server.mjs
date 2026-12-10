@@ -8,6 +8,7 @@ import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
 import {parseConfirmation} from './confirmation.mjs';
+import {MessageReferences,referencedRequest,MAX_PROMPT} from './message-references.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -24,6 +25,7 @@ export class Relay {
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.activities = new ActivityQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls});
+    this.references = new MessageReferences({env,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
@@ -202,16 +204,21 @@ export class Relay {
       job = await sql(this.db, 'SELECT * FROM jobs WHERE id=? AND device_id=? AND session_id=?', data.jobId, device.id, session.id).first();
       if (!job || !equal(job.claim_token, data.claimToken) || job.turn_id !== data.turnId || job.state !== 'running') return failure('completion_job_mismatch', 409);
     } else if (!['once','watch'].includes(session.mode)||(session.mode==='once'&&session.once_turn_id&&session.once_turn_id!==data.turnId)) return response({ ok:true, suppressed:true });
-    const parts=renderCompletion({text:answer.text,inputMessages:typeof data.request==='string'&&data.request.length<=20_000?[data.request]:[]},
-      this.env.SLACK_OWNER_USER_ID,{includeRequest:!job});
+    const request=typeof data.request==='string'&&data.request.length<=MAX_PROMPT?data.request:'';
+    let requestReferences=[];
+    // These are display links on an already completed PC request. A lookup
+    // failure must not suppress the completion or fabricate a reference.
+    if(!job&&request)try{requestReferences=await this.references.resolve(request,session);}catch{}
+    const parts=renderCompletion({text:answer.text,inputMessages:request?[request]:[]},
+      this.env.SLACK_OWNER_USER_ID,{includeRequest:!job,requestReferences});
     // Freeze both formatting and chunk boundaries in the same transaction as
     // completion dedupe. Concurrent retries may not append different chunks.
     const now=this.now(),deliveryBatch=crypto.randomUUID();
     await this.db.batch([
-      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch,confirmation_requested) SELECT ?,?,?,?,?,? WHERE ${job
+      sql(this.db, `INSERT OR IGNORE INTO completions(id,session_id,turn_id,created_at,delivery_batch,confirmation_requested,answer_text) SELECT ?,?,?,?,?,?,? WHERE ${job
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
         : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once') AND (mode!='once' OR once_turn_id IS NULL OR once_turn_id=?))"}`,
-        completionId, session.id, data.turnId, now,deliveryBatch,Number(answer.confirmationRequested), ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
+        completionId, session.id, data.turnId, now,deliveryBatch,Number(answer.confirmationRequested),answer.confirmationRequested?answer.text:null, ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
       ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at,completion_id)
         SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
         `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,completionId,deliveryBatch)),
@@ -280,22 +287,46 @@ export class Relay {
     const e=payload.event;
     const session=await sql(this.db, 'SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND s.root_ts=? AND d.revoked=0',e.channel,e.thread_ts).first();
     if(!session) return response({ok:true,ignored:true});
-    const prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
+    let prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
     if(!prompt) return response({ok:true});
     const command=parseCommand(prompt);
     if(session.mode==='off'&&!['list','watch','once','mute','off','unlock','help'].includes(command?.kind))return response({ok:true,ignored:true});
     if(command){await this.controls.enqueue({eventId:payload.event_id,channel:e.channel,user:e.user,thread:e.thread_ts,command,session});return response({ok:true});}
-    const now=this.now();
-    const inserted=await sql(this.db, `INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,prompt,created_at,updated_at) VALUES(?,?,?,?,?,?,?) RETURNING id`,
-      crypto.randomUUID(),payload.event_id,session.id,session.device_id,prompt,now,now).first();
-    if(!inserted && !await sql(this.db,'SELECT id FROM jobs WHERE event_id=?',payload.event_id).first()) {
-      await this.db.batch([
-        sql(this.db, `INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,state,prompt,error,created_at,updated_at) VALUES(?,?,?,?,'rejected',?,'session_busy',?,?)`,
-          crypto.randomUUID(),payload.event_id,session.id,session.device_id,prompt,now,now),
-        sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
-          `busy:${payload.event_id}`,session.id,'notice','이 대화에 처리 중이거나 확인이 필요한 요청이 있습니다. 기존 작업을 확인한 뒤 다시 요청해 주세요.',now,now,now),
-      ]);
+    if(await sql(this.db,'SELECT id FROM jobs WHERE event_id=?',payload.event_id).first())return response({ok:true});
+    if(await sql(this.db,"SELECT id FROM jobs WHERE session_id=? AND state IN ('queued','claimed','running','uncertain')",session.id).first())return this.rejectMention(payload,session,prompt,'session_busy');
+    try{
+      prompt=referencedRequest(prompt,await this.references.resolve(prompt,session));
+      if(prompt.length>MAX_PROMPT)return this.rejectMention(payload,session,e.text,'reference_too_large');
+    }catch(error){
+      const code=['reference_outside_thread','too_many_references'].includes(error.message)?error.message:'reference_unavailable';
+      return this.rejectMention(payload,session,e.text,code);
     }
+    const now=this.now();
+    // Revalidate the grant after network reads. A disconnect/reconnect or PC
+    // revocation while resolving a message must not authorize stale work.
+    const inserted=await sql(this.db, `INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,prompt,created_at,updated_at)
+      SELECT ?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.id=? AND s.registration_key=? AND s.mode!='off' AND d.revoked=0) RETURNING id`,
+      crypto.randomUUID(),payload.event_id,session.id,session.device_id,prompt,now,now,session.id,session.registration_key).first();
+    if(!inserted && !await sql(this.db,'SELECT id FROM jobs WHERE event_id=?',payload.event_id).first()) {
+      return this.rejectMention(payload,session,e.text,'session_busy');
+    }
+    return response({ok:true});
+  }
+  async rejectMention(payload,session,prompt,code){
+    const messages={session_busy:'이 대화에 처리 중이거나 확인이 필요한 요청이 있습니다. 기존 작업을 확인한 뒤 다시 요청해 주세요.',
+      reference_outside_thread:'같은 워크스페이스의 이 대화 스레드에 있는 메시지만 인용할 수 있습니다. 링크를 확인해 다시 요청해 주세요.',
+      reference_unavailable:'인용할 Slack 메시지를 읽지 못해 작업을 시작하지 않았습니다. 메시지와 봇 접근 권한을 확인한 뒤 다시 요청해 주세요.',
+      too_many_references:'메시지 링크는 한 요청에 최대 4개까지 인용할 수 있습니다. 링크를 줄여 다시 요청해 주세요.',
+      reference_too_large:'요청과 인용 내용을 합쳐 20,000자를 초과하여 작업을 시작하지 않았습니다. 인용할 메시지를 줄여 다시 요청해 주세요.'};
+    const now=this.now(),id=crypto.randomUUID();
+    await this.db.batch([
+      sql(this.db,`INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,state,prompt,error,created_at,updated_at)
+        SELECT ?,?,?,?,'rejected',?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.id=? AND s.registration_key=? AND s.mode!='off' AND d.revoked=0)`,
+        id,payload.event_id,session.id,session.device_id,prompt,code,now,now,session.id,session.registration_key),
+      sql(this.db,`INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at)
+        SELECT ?,?,'notice',?,?,?,? WHERE EXISTS(SELECT 1 FROM jobs WHERE id=?)`,
+        'rejected:'+payload.event_id,session.id,messages[code],now,now,now,id),
+    ]);
     return response({ok:true});
   }
   async flush(limit=4) {

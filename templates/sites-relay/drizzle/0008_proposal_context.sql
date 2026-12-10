@@ -1,0 +1,1 @@
+ALTER TABLE `completions` ADD `answer_text` text;

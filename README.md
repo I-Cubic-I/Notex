@@ -76,6 +76,8 @@ flowchart LR
 
 Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 수 있습니다. 연결된 Codex가 최종 답변에 진행 승인 요청 태그를 붙이면 🆗로 응답할 수 있습니다. 태그는 Slack 본문에서 제거합니다. 🔎로 공개 진행 기록을 보고, 🗑️로 개별 메시지를 삭제하며, 첫 메시지의 🔕로 자동 알림을 끕니다. 대상과 중복 처리 규칙은 [이모지 액션 안내](docs/reference/slack-actions.md)를 확인하세요.
 
+과거 제안의 🆗는 새 답변이 올라와도 유지됩니다. 누르면 **그때의 제안을 인용해 같은 대화에서 한 번만 진행**합니다. 직접 내용을 지정하려면 `@Notex`와 같은 스레드의 메시지 링크를 함께 보내세요. [Slack 메시지 링크 인용](docs/reference/message-references.md)에서 범위와 사용법을 확인할 수 있습니다.
+
 ## 공개 파일과 개인 정보
 
 공개 파일 목록과 SHA-256은 [release-files.json](release-files.json)에 있습니다. 저장소 루트에서 `node tools/audit.mjs`를 실행하면 허용 목록, 체크섬, 알려진 토큰 형식과 개인 경로를 검사합니다. 체크섬은 손상·혼입 검사이며 배포자 서명을 대신하지 않습니다.

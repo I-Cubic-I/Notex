@@ -57,6 +57,13 @@
       "when": 1796907650444,
       "tag": "0007_confirmation_shortcut",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796909748234,
+      "tag": "0008_proposal_context",
+      "breakpoints": true
     }
   ]
 }

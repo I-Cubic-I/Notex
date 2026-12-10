@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "ccf00454d99c51971bd672d4d7304d36b2bc5d4ebb2dcca9aaebccfdf87d14d3"
+      "sha256": "caa9a19997f7f810c2dfebdfa7df81d44ea02217f31f7e99f055c031c2df06a4"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -26,12 +26,16 @@
       "sha256": "cd6bc1ef57c52da22cf1a5f1e46459d5986dd269a9e25db8e8184cb146a17b70"
     },
     {
+      "path": "docs/reference/message-references.md",
+      "sha256": "1ebc29abf8b0408547b5813c8cf1a6a4125f27b1d55a8f8652364b0dc7d4d42b"
+    },
+    {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "c2d8d841aa77c1f03b2345b2ce7443db53b388c54c0f858e9acaefd635edde23"
+      "sha256": "3994a0b3a8640acfa5c9c0f8433e48c1f6e779a1d829d47332798360d5887fe1"
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "7d54853ede662250d79ee97f1c5b5a0c200686c40ae915eaa1fccb2751d99979"
+      "sha256": "4b88d027f5c441d87ff8f9b08a5c2f9d60fa25884fd10ecc69d0cc03e0f95836"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -527,7 +531,7 @@
     },
     {
       "path": "templates/sites-relay/db/schema.ts",
-      "sha256": "2c5607072686531300e3fbc29984b956c5f11fc684676bd66616073d137ed9ec"
+      "sha256": "55c63118eb1407718e4e30bf1ee5e65490333bc4993839b25eab68bc570cdf75"
     },
     {
       "path": "templates/sites-relay/drizzle.config.ts",
@@ -566,6 +570,10 @@
       "sha256": "e0a74b1121a137f2b52c3d2acd54336d6a65f2e8bf74613876be2ca646f40419"
     },
     {
+      "path": "templates/sites-relay/drizzle/0008_proposal_context.sql",
+      "sha256": "226995d3b71d2f76a42e99ffa22c86d4d76f09b69dede3cc017269be67fcab07"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/0000_snapshot.json",
       "sha256": "1ef43e8fbb2155e41d063c43bc8e7a06528fbef6963664d722cb0c9d001fcd9d"
     },
@@ -598,8 +606,12 @@
       "sha256": "1f6e70bd4259750d3d6c6d332b3b75e4201853630ec1d017a120cd95cec682a4"
     },
     {
+      "path": "templates/sites-relay/drizzle/meta/0008_snapshot.json",
+      "sha256": "bd3c74c519f773ce940e939423bc4f0e061ec4ee76b60f562a3dead682275e9b"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/_journal.json",
-      "sha256": "1f1b0b0812cf51c96ed2d081925da56fd5c6508133f96f348048c9ccd7633921"
+      "sha256": "e5fc9234b2857a2fcd5f61ff9bd4ac5663c98818234b98ceff9419b0966e0809"
     },
     {
       "path": "templates/sites-relay/eslint.config.mjs",
@@ -710,6 +722,10 @@
       "sha256": "6a16340ef57afb8b9664eb8103832ba619490e0c936f21b254eac96c80599e80"
     },
     {
+      "path": "templates/sites-relay/relay/message-references.mjs",
+      "sha256": "c3b66d25dace862c26d1845dd1f2b2f8b7d6247e9f6fed0416954d5c6b704241"
+    },
+    {
       "path": "templates/sites-relay/relay/presence.mjs",
       "sha256": "ce9422fe476242f06b5469a134f9a6922853894b77757c24b420240077834341"
     },
@@ -719,7 +735,7 @@
     },
     {
       "path": "templates/sites-relay/relay/reactions.mjs",
-      "sha256": "c9381bafa63c5b446ef58aa1583c2d66b4f465958bca68431261e7282b34eb50"
+      "sha256": "1d7d965416ee978bc2cc538d6af31c1ad12bbd3f71636e39cebd869a08b01d34"
     },
     {
       "path": "templates/sites-relay/relay/report.mjs",
@@ -735,7 +751,7 @@
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "c00665044476cb467b553e2c5231db061b2395874ed5e35730c6c44c134dfcc9"
+      "sha256": "801bef069b38ae252c9a7681bce383485462a2d54e611cc0820afed6c8aa24d9"
     },
     {
       "path": "templates/sites-relay/scripts/build-verified.sh",
@@ -846,8 +862,12 @@
       "sha256": "85b7d37fb3b9a425ee6b8e304fd77f3f05a115f9ceb6a5756ad6165aa7b49aa8"
     },
     {
+      "path": "templates/sites-relay/tests/message-references.test.mjs",
+      "sha256": "755089facc41fb12c1e93832798c76141f083058a655d1b7ba5e6c10693c861f"
+    },
+    {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
-      "sha256": "167eea8bd477aa5a09338873001f47f3c395612d004e1aeba3830e3e8f38653e"
+      "sha256": "3247845392844c475615d011244e206d84afed8e50d592966d796ca5ebe8245d"
     },
     {
       "path": "templates/sites-relay/tests/receiver-pairing.test.ps1",

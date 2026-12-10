@@ -40,9 +40,8 @@ test('OK is sent once for the last question chunk across concurrent events and r
  const jobs=f.database.prepare('SELECT * FROM jobs').all();assert.equal(jobs.length,1);assert.equal(jobs[0].session_id,f.session.id);assert.match(jobs[0].prompt,/turn-answer-001.*네, 제안한 작업을 진행해 주세요/);
  await new Relay(f.env,{fetch:f.relay.fetch,now:()=>1800000001000}).flush();await f.react(parts.at(-1),'ok','Ev-another');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);
 });
-test('older, partially delivered, deleted, disconnected and busy reports do not create a follow-up',async t=>{
- const f=await setup(t),[old]=await f.report('turn-old-0001'),[fresh]=await f.report('turn-new-0002');
- await f.react(old,'ok','Ev-old');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+test('partially delivered, disconnected and busy reports do not create a follow-up',async t=>{
+ const f=await setup(t),[fresh]=await f.report('turn-new-0002');
  f.database.prepare("UPDATE deliveries SET state='pending',available_at=? WHERE id=?").run(9999999999999,fresh.id);await f.react(fresh,'ok','Ev-pending');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
  f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'ok','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
  await f.command('off conversation-0001');await f.react(fresh,'ok','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
@@ -106,9 +105,9 @@ test('progress reads root active turn first, otherwise last delivered turn, and 
  assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off conversation-0001');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
  await f.command('watch conversation-0001');await f.react(f.root(),'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
 });
-test('shortcuts are idempotent, keep user reactions untouched, retire stale OK, and tolerate missing scope',async t=>{
+test('shortcuts are idempotent, keep historical OK and user reactions, and tolerate missing scope',async t=>{
  const f=await setup(t),[old]=await f.report('turn-shortcut-01');const first=f.apiCalls.filter(c=>c.method==='reactions.add').length;await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add').length,first);
- await f.report('turn-shortcut-02');assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.timestamp===old.slack_ts&&c.body.name==='ok'));assert.ok(f.apiCalls.every(c=>!c.body.user||c.body.user==='UTEST'));
+ await f.report('turn-shortcut-02');assert.ok(!f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.timestamp===old.slack_ts&&c.body.name==='ok'));assert.ok(f.apiCalls.every(c=>!c.body.user||c.body.user==='UTEST'));
  const original=f.relay.fetch;f.relay.fetch=async(url,options)=>url.includes('/reactions.')?Response.json({ok:false,error:'missing_scope'}):original(url,options);await f.report('turn-shortcut-03');assert.ok(f.database.prepare("SELECT id FROM shortcuts WHERE error='missing_scope'").get());assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE state!='sent'").get().n,0);
 });
 test('remote mode synchronization never enrolls an unknown conversation or overwrites a newer local CLI edit',async()=>{
