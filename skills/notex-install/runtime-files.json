@@ -27,7 +27,7 @@
     },
     {
       "path": "scripts/Pair.ps1",
-      "sha256": "36ede24a86b2695eaf0ffce3ce708b3c3a9357b9afe4ee12456cc33ee44ad9f7"
+      "sha256": "4c394c26858e05cec76de5ae28df5e2f4f7df4aa6d5fe70005c73edbb21fd37d"
     },
     {
       "path": "scripts/Start.ps1",

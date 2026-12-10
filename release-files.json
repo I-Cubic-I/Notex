@@ -47,7 +47,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/scripts/Pair.ps1",
-      "sha256": "36ede24a86b2695eaf0ffce3ce708b3c3a9357b9afe4ee12456cc33ee44ad9f7"
+      "sha256": "4c394c26858e05cec76de5ae28df5e2f4f7df4aa6d5fe70005c73edbb21fd37d"
     },
     {
       "path": "skills/notex-install/assets/agent/scripts/Start.ps1",
@@ -95,7 +95,7 @@
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "0eefcb2a0310e40ffd64bd4565830deee339e3edf9325ecaf872d269479e9c84"
+      "sha256": "71a9631109c6f6b723ce20af3bf4a09e7378abddf788d80504e164b15798b077"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",

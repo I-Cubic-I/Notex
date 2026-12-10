@@ -10,13 +10,15 @@ $origin=$uri.GetLeftPart([UriPartial]::Authority)
 [void][IO.Directory]::CreateDirectory($localRoot)
 if ((Get-Item -LiteralPath $localRoot).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Local state must not be a linked folder.' }
 $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User
+if ((Get-Acl -LiteralPath $localRoot).GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) { throw 'Local state must be owned by this Windows account.' }
 $acl=New-Object Security.AccessControl.DirectorySecurity
 $acl.SetAccessRuleProtection($true,$false)
-$acl.SetOwner($sid)
 $inherit=[Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
 $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid,'FullControl',$inherit,'None','Allow')))
 $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule((New-Object Security.Principal.SecurityIdentifier('S-1-5-18')),'FullControl',$inherit,'None','Allow')))
-Set-Acl -LiteralPath $localRoot -AclObject $acl
+# Persist only the changed access rules. Set-Acl can request audit privileges;
+# changing the existing owner is unnecessary and can require elevation too.
+[IO.Directory]::SetAccessControl($localRoot,$acl)
 Write-Host ('Sign in to '+$origin+' and create a code under Work PCs / New PC, not Slack receiver.')
 Write-Host 'Enter credentials here only. They are not sent to the Codex conversation.'
 $code=$null;$siteToken=$null;$secrets=$null;$codePointer=[IntPtr]::Zero;$sitePointer=[IntPtr]::Zero
