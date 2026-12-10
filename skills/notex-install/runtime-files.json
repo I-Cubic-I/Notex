@@ -6,6 +6,18 @@
       "sha256": "4f4994800549f876fd0debc56af13fdf8208739e72b406f3c4ba291dd1e00174"
     },
     {
+      "path": "attachment-files.mjs",
+      "sha256": "bdda33b690816bc79a1264fb0d9d14d314ac0c9844107b68ca12753f3d9af865"
+    },
+    {
+      "path": "attachment-protocol.mjs",
+      "sha256": "a1cb135b3e737f515be8d870e9faca1b75d390f98a4b254f8eed65e7104d7fde"
+    },
+    {
+      "path": "attachments.mjs",
+      "sha256": "e7ab4e9e2c09435b9b85d6650ca1d22bc190e586e60a05dcc934d18b7c726a9c"
+    },
+    {
       "path": "bridge/client.mjs",
       "sha256": "a4b68bbbdf55125b861bd1bbf5be8604c3bb4adc312e68c6c6097cd317bdcdd8"
     },
@@ -47,7 +59,7 @@
     },
     {
       "path": "cli.mjs",
-      "sha256": "5fc741d46e7217bd02df3891b14698d23709e70414fc8f2367b04791760cc8af"
+      "sha256": "607716ee16945ee96c9cb5be05fbed5a059bb33bbd33d0df0745dc16978ac389"
     },
     {
       "path": "config.example.json",
@@ -59,7 +71,7 @@
     },
     {
       "path": "engine.mjs",
-      "sha256": "e4176245f7782edb88ec3671e26224c188918b7d4f0189f21e365018e910280f"
+      "sha256": "c2b05a0b308ee48f57e5dbc6a97348e1b222ff98de99beaba498ae75b0429e7f"
     },
     {
       "path": "local.mjs",
@@ -67,7 +79,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "6f8442e159431c7382b5fb13992d7f29a39d2cded1d316800a8b5ca68b2774b1"
+      "sha256": "e720beb5ab4af8aabf41f3212d2bcc50941f6409dcbe86c2ff303f866205af9e"
     },
     {
       "path": "polling.mjs",

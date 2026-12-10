@@ -41,7 +41,7 @@ export class ThreadNavigation {
     const s=await sql(this.db,`SELECT s.*,d.name AS pc_name,n.latest_mention_ts FROM sessions s JOIN devices d ON d.id=s.device_id JOIN thread_navigation n ON n.session_id=s.id JOIN deliveries root ON root.session_id=s.id AND root.kind='root'
       WHERE s.id=? AND s.mode!='off' AND d.revoked=0 AND root.state='sent' AND root.deleted_at IS NULL AND root.slack_ts=s.root_ts`,id).first();if(!s)return null;
     // Decimal ordering remains exact even beyond JavaScript Number precision.
-    const child=await sql(this.db,`SELECT slack_ts FROM deliveries WHERE session_id=? AND kind IN ('report','notice','progress','question') AND state='sent' AND deleted_at IS NULL
+    const child=await sql(this.db,`SELECT slack_ts FROM deliveries WHERE session_id=? AND kind IN ('report','notice','progress','question','attachment') AND state='sent' AND deleted_at IS NULL
       AND length(slack_ts)<=100 AND slack_ts NOT GLOB '*[^0-9.]*' AND instr(slack_ts,'.')>1 AND length(slack_ts)>instr(slack_ts,'.') AND instr(substr(slack_ts,instr(slack_ts,'.')+1),'.')=0
       ORDER BY length(ltrim(substr(slack_ts,1,instr(slack_ts,'.')-1),'0')) DESC,ltrim(substr(slack_ts,1,instr(slack_ts,'.')-1),'0') DESC,rtrim(substr(slack_ts,instr(slack_ts,'.')+1),'0') DESC LIMIT 1`,id).first();
     let target=null,best=timestampKey(s.root_ts);

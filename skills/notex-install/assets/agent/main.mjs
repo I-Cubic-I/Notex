@@ -11,6 +11,7 @@ import {ControlEngine} from './controls.mjs';
 import {ActivityReporter} from './activity.mjs';
 import {syncSessionModes} from './session-sync.mjs';
 import {QuestionAgent} from './questions.mjs';
+import {AttachmentSender} from './attachments.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -25,6 +26,7 @@ async function main() {
   const sessionsRoot=process.env.CODEX_HOME?join(process.env.CODEX_HOME,'sessions'):undefined;
   const reader=new CompletionReader(sessionsRoot?{sessionsRoot}:{});
   const registrations=()=>readJson(join(dataDir,'sessions.json'),[]);
+  const attachments=new AttachmentSender({root:dataDir,client,registrations});
   const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
@@ -32,7 +34,7 @@ async function main() {
   const questions=new QuestionAgent({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readInputs:inputs('readUserInputs'),submit:inputs('submitUserInput')});
   const activity=new ActivityReporter({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),current:id=>monitor.current(id),readProgress:request=>reader.readProgress(request),enabled:config.enableActivityStatus!==false});
   const observeLocal=async()=>localActivity(await registrations(),id=>monitor.current(id));
-  const engine=new AgentEngine({client,registrations,isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
+  const engine=new AgentEngine({client,registrations,sendCompletion:r=>attachments.send(r),isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
     startTurn:async request=>{const settings=(await readJson(statePath)).modelOverrides?.[request.conversationId];const ipc=new CodexIpcClient();try{return await ipc.startTurn({...request,...(settings?{settings}:{})});}finally{ipc.close();}},
     readCompletion:request=>reader.read(request),readStatus:id=>readConversationStatus({id}),
     observeStatus:async id=>{const activity=monitor.current(id);return {available:activity.known,activity};}});

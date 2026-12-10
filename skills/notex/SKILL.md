@@ -16,4 +16,4 @@ Read [the response-tag protocol](../notex-install/references/response-tags.md) f
 
 After the one-time completion is consumed, the Relay changes the remote mode to `mute`: automatic desktop notifications stop, while explicit Slack mentions in the existing thread can still request work. Do not disconnect the conversation or stop the agent after sending. `Once` replaces that conversation's notification mode; it is not an additional notification layered over `Watch`.
 
-For an explicit request to keep the conversation connected, use [notex-connect](../notex-connect/SKILL.md). For mute or disconnect requests, use that skill's respective action. This skill supports text completion reports; the current Relay does not upload requested local files or images.
+For an explicit request to keep the conversation connected, use [notex-connect](../notex-connect/SKILL.md). For mute or disconnect requests, use that skill's respective action. When the answer links local files or images, or the user requests an attachment, read [completion attachments](../notex-install/references/attachments.md).

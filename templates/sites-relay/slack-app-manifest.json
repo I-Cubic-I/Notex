@@ -27,7 +27,9 @@
         "channels:manage",
         "channels:read",
         "reactions:read",
-        "reactions:write"
+        "reactions:write",
+        "files:write",
+        "files:read"
       ]
     }
   },

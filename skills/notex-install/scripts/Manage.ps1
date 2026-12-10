@@ -1,9 +1,11 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','Bridge','BridgeDisable','List','Watch','Once','Mute','Off')][string]$Action,
+    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','Bridge','BridgeDisable','List','Watch','Once','Mute','Off','Attach')][string]$Action,
     [string]$InstallRoot=(Join-Path $env:LOCALAPPDATA 'NotexRelay'),
     [string]$ConversationId=$env:CODEX_THREAD_ID,
-    [string]$Title
+    [string]$Title,
+    [string]$FilePath,
+    [string]$TurnId
 )
 $ErrorActionPreference='Stop'
 $InstallRoot=[IO.Path]::GetFullPath($InstallRoot)
@@ -57,6 +59,10 @@ if ($Action -eq 'Start') { Start-NotexAgent; return }
 if ($Action -eq 'List') { & node.exe (Join-Path $agentRoot 'cli.mjs') list $ConversationId; if ($LASTEXITCODE -ne 0) { throw 'Could not read local registrations.' }; return }
 if ($ConversationId -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$') { throw 'Use the parent CODEX_THREAD_ID or a conversation ID explicitly provided by the user.' }
 $cliArgs=@($Action.ToLowerInvariant(),$ConversationId)
-if ($Title) { $cliArgs+=@($Title) }
+if ($Action -eq 'Attach') {
+    if (-not $FilePath) { throw 'Attach requires -FilePath.' }
+    $cliArgs+=@([IO.Path]::GetFullPath($FilePath))
+    if ($TurnId) { $cliArgs+=@('--turn',$TurnId) }
+} elseif ($Title) { $cliArgs+=@($Title) }
 & (Join-Path $agentRoot 'scripts\Start.ps1') -Cli @cliArgs
 if ($Action -in @('Watch','Once')) { Start-NotexAgent }

@@ -77,6 +77,12 @@ export const threadNavigation=sqliteTable("thread_navigation",{
   availableAt:integer("available_at").notNull().default(0),updatedAt:integer("updated_at").notNull().default(0),
   leaseToken:text("lease_token"),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
 });
+export const attachments=sqliteTable("attachments",{
+ id:text("id").primaryKey(),sessionId:text("session_id").notNull().references(()=>sessions.id),deviceId:text("device_id").notNull().references(()=>devices.id),
+ turnId:text("turn_id").notNull(),registrationKey:text("registration_key").notNull(),jobId:text("job_id"),channelId:text("channel_id").notNull(),threadTs:text("thread_ts").notNull(),
+ position:integer("position").notNull(),filename:text("filename").notNull(),size:integer("size").notNull(),digest:text("digest").notNull(),state:text("state").notNull(),
+ fileId:text("file_id"),uploadUrl:text("upload_url"),permalink:text("permalink"),slackTs:text("slack_ts"),error:text("error"),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
+},t=>[uniqueIndex("attachment_position").on(t.sessionId,t.turnId,t.position)]);
 export const questions=sqliteTable("questions",{
   id:text("id").primaryKey(),sessionId:text("session_id").notNull().references(()=>sessions.id),deviceId:text("device_id").notNull().references(()=>devices.id),
   registrationKey:text("registration_key").notNull(),requestJson:text("request_json").notNull(),state:text("state").notNull().default("pending"),

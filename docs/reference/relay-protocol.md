@@ -32,6 +32,7 @@
 | `answer` | `id,claimToken,result,turnId?` | 부분 답 저장·최종 전달·실패·불확실 상태 확인 |
 | `job` | `id,claimToken,state,turnId?,error?` | 실행 상태 갱신. PC·claim·turn 소유권 확인 |
 | `completions` | `sessionId,turnId,text,jobId?,claimToken?,request?` | 완료·전송 등록. 같은 세션·turn은 중복 처리 방지 |
+| `attachments` | `action,sessionId,turnId,registrationKey,jobId?,claimToken?,file?,id?` | `begin` 업로드 주소 발급, `complete` 같은 스레드에 공유, `status` 읽기 전용 복구 |
 | `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |
 | `activity` | `sequence,items` | 작업 중 임시 상태. 세션별 최신 관측으로 교체하며 완료 보고서와 분리 |
 
@@ -44,6 +45,12 @@
 `activity.items`는 최대 100개이며 각각 `sessionId,registrationKey,status`와 표시할 경우 `turnId,source`를 보냅니다. `source=job`은 수락한 Slack 작업의 `jobId,claimToken`도 필요합니다. `status=''`는 해제이며 채널과 스레드는 서버가 등록에서 찾습니다. `sequence`는 PC 저널에 먼저 저장하는 증가 번호로, 늦게 도착한 관측이 최신 상태를 덮어쓰지 못하게 합니다. 문자열은 이스케이프 후 최대 50자로 제한하고 전체 진행 기록은 전송하지 않습니다. [작업 중 표시](activity-status.md)를 참고하세요.
 
 에이전트는 **로컬에서도 등록된 정확한 대화**만 실행합니다. IPC 호출 전에 저널을 기록하고, 전송 여부가 불확실한 작업은 `uncertain`으로 남깁니다. 서버 재전송이나 프로그램 재시작을 이유로 같은 프롬프트를 자동 실행하지 않습니다. 후속 실행은 원래 대화와 확인된 turn ID에 묶입니다.
+
+## 첨부 파일 전송
+
+`attachments` 테이블은 세션·턴·파일 순서별로 발급과 공유 상태를 보관합니다. 파일 메타데이터는 이름·크기·SHA-256뿐이며 로컬 경로와 파일 바이트는 보내지 않습니다. Site는 등록 키·PC·모드·정확한 작업 turn/claim을 확인하고 채널·스레드를 직접 결정합니다. 파일당 20 MiB, 턴당 10개입니다.
+
+PC는 로컬 사본의 해시를 검증하고 전송 의도를 먼저 기록한 뒤 `files.slack.com/upload/`의 HTTPS 주소로만 바이트를 보냅니다. 이 요청에는 Site·PC·Slack 인증 헤더를 넣지 않습니다. Site가 공유 의도를 DB에 확정한 뒤 Slack 완료 API를 한 번 호출하고 `files.info`에서 정확한 파일·봇·채널·스레드를 대조합니다. 불확실한 공유는 읽기 전용으로 확인하며 자동 공유 재요청을 하지 않습니다. 확인된 파일 메시지는 탐색 대상에 포함합니다. 상세 동작은 [파일 첨부](attachments.md)를 참고하세요.
 
 ## 수신기 API와 ACK
 

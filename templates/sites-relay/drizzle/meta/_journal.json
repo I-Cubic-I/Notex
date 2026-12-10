@@ -78,6 +78,13 @@
       "when": 1796938729914,
       "tag": "0010_thread_navigation",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796944667349,
+      "tag": "0011_attachments",
+      "breakpoints": true
     }
   ]
 }

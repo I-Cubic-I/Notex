@@ -3,8 +3,9 @@
 const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const definitelyNotSent=new Set(['IPC_NO_OWNER','IPC_VERSION_MISMATCH','IPC_TRANSPORT_UNAVAILABLE','IPC_BRIDGE_NOT_RUNNING','IPC_COMMANDS_UNAVAILABLE','IPC_SESSION_NOT_REGISTERED','IPC_BUSY','IPC_EXTENSION_MISMATCH','IPC_EXTENSION_AMBIGUOUS','IPC_INVALID_ARGUMENT','IPC_CONNECT_TIMEOUT','IPC_CLOSED']);
 export class AgentEngine {
-  constructor({client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus=readStatus,isStopped=()=>false}) {
+  constructor({client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus=readStatus,isStopped=()=>false,sendCompletion}) {
     Object.assign(this,{client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus,isStopped});
+    this.sendCompletion=sendCompletion??(({payload})=>client.post('/api/relay/device/completions',payload));
   }
   async tick(snapshot) {
     const state=await this.readState();
@@ -52,8 +53,8 @@ export class AgentEngine {
         await this.update(job,{state:'running',turnId:saved.turnId});
         const completion=saved.completion || await this.readCompletion({id:registration.conversationId,turnId:saved.turnId});
         if(completion?.id===registration.conversationId && completion.turnId===saved.turnId && typeof completion.text==='string') {
-          saved.completion={id:completion.id,turnId:completion.turnId,text:completion.text}; await this.saveState(state);
-          await this.client.post('/api/relay/device/completions',{sessionId:job.session_id,jobId:job.id,claimToken:job.claim_token,turnId:saved.turnId,text:completion.text});
+          saved.completion={id:completion.id,turnId:completion.turnId,text:completion.text,...(typeof completion.cwd==='string'?{cwd:completion.cwd}:{})}; await this.saveState(state);
+          await this.sendCompletion({payload:{sessionId:job.session_id,jobId:job.id,claimToken:job.claim_token,turnId:saved.turnId,text:completion.text},completion:saved.completion,registration:{...registration,registrationKey:session.registration_key??registration.registrationKey}});
           saved.phase='completed'; delete saved.completion; await this.saveState(state);
         }
       }
@@ -87,7 +88,7 @@ export class AgentEngine {
       if(Object.values(state.jobs).some(j=>j.sessionId===watch.sessionId && j.turnId===watch.turnId)) { watch.done=true; await this.saveState(state); continue; }
       const completion=await this.readCompletion({id:watch.conversationId,turnId:watch.turnId});
       if(!completion || completion.id!==watch.conversationId || completion.turnId!==watch.turnId) continue;
-      await this.client.post('/api/relay/device/completions',{sessionId:watch.sessionId,turnId:watch.turnId,text:completion.text,request:completion.inputMessages?.[0]});
+      await this.sendCompletion({payload:{sessionId:watch.sessionId,turnId:watch.turnId,text:completion.text,request:completion.inputMessages?.[0]},completion,registration:{...allowed.get(watch.sessionId),registrationKey:session.registration_key??allowed.get(watch.sessionId).registrationKey}});
       watch.done=true; await this.saveState(state);
     }
     return {active};

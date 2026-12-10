@@ -23,3 +23,5 @@ For a connected conversation, read and follow [the response-tag protocol](../not
 For only the current request's completion, use [notex](../notex/SKILL.md) and `Once`. For a new PC, use [notex-install](../notex-install/SKILL.md); pairing the PC does not itself enable this conversation. Reuse existing pairing and never ask for its credentials again.
 
 Report the chosen mode and current conversation only. A local registration or running process does not establish actual Slack delivery. Follow the shared workflow's distinction between local desired mode and the Relay's effective mode.
+
+When a connected answer links local files or images, or the user requests an attachment, read [completion attachments](../notex-install/references/attachments.md). These use the existing notification mode and thread.

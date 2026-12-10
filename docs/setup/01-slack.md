@@ -34,7 +34,9 @@
         "channels:manage",
         "channels:read",
         "reactions:read",
-        "reactions:write"
+        "reactions:write",
+        "files:write",
+        "files:read"
       ]
     }
   },
@@ -48,6 +50,8 @@
 ```
 
 Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공개 Request URL을 등록하지 않습니다. 앱 설정에서 Socket Mode와 `app_mention`, `reaction_added` 이벤트 구독이 켜졌는지 확인하세요. [Slack Socket Mode 안내](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+
+파일·이미지 첨부에는 `files:write`와 `files:read`가 필요합니다. 기존 앱에 권한을 추가하면 **Reinstall to Workspace**로 적용하세요.
 
 ## 두 종류의 Slack 토큰
 

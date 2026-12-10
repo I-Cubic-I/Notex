@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { dataDir, readJson, atomicJson, loadRuntime } from './local.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';
 import { CodexClient as CodexIpcClient } from './vendor/codex-client.mjs';
+import {attachToConversation} from './attachment-files.mjs';
 
 async function main() {
   const [command,idArg,...rest]=process.argv.slice(2);
@@ -12,9 +13,15 @@ async function main() {
     for(const s of sessions.filter(s=>s.conversationId===idArg))console.log(`${s.mode} ${s.conversationId} ${s.title}`);
     return;
   }
-  if(!['watch','once','mute','off'].includes(command)) throw new Error('Usage: doctor | list | watch/once/mute/off <conversation-id|--current> [title]');
+  if(!['watch','once','mute','off','attach'].includes(command)) throw new Error('Usage: doctor | list | watch/once/mute/off <conversation-id|--current> [title] | attach <conversation-id|--current> <file> [--turn <turn-id>]');
   const conversationId=idArg==='--current'?process.env.CODEX_THREAD_ID:idArg;
   if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/.test(conversationId||'')) throw new Error('Supply the exact local Codex conversation ID.');
+  if(command==='attach') {
+    const [file,option,turnId,...extra]=rest;
+    if(!file||extra.length||(option!==undefined&&(option!=='--turn'||!turnId)))throw new Error('Supply one file and optionally --turn <exact-turn-id>.');
+    await attachToConversation(dataDir,{conversationId,path:file,turnId,readStatus:readConversationStatus});
+    console.log('Attachment snapshot registered for this turn. It will upload when this turn is notified; delivery is not yet confirmed.');return;
+  }
   const {client}=await loadRuntime();
   const path=join(dataDir,'sessions.json'),sessions=await readJson(path,[]);
   const old=sessions.find(s=>s.conversationId===conversationId);

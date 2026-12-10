@@ -9,6 +9,7 @@ import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
 import {QuestionQueue} from './questions.mjs';
 import {ThreadNavigation} from './thread-navigation.mjs';
+import {AttachmentQueue} from './attachments.mjs';
 import {parseConfirmation} from './confirmation.mjs';
 import {MessageReferences,referencedRequest,MAX_PROMPT} from './message-references.mjs';
 
@@ -30,6 +31,7 @@ export class Relay {
     this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls,questions:this.questions});
     this.references = new MessageReferences({env,fetch:(...args)=>this.fetch(...args)});
     this.navigation = new ThreadNavigation({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.attachments = new AttachmentQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
@@ -77,6 +79,7 @@ export class Relay {
           ? response({ ok: true }) : failure('channel_not_verified', 409);
       }
       if (path === '/api/relay/device/poll') return await this.poll(device,data);
+      if (path === '/api/relay/device/attachments') {const result=await this.attachments.handle(device,data);return result?response(result):failure('invalid_attachment',403);}
       if (path === '/api/relay/device/questions') return await this.questions.sync(device,data)?response({ok:true}):failure('invalid_questions');
       if (path === '/api/relay/device/answer') return await this.questions.result(device,data)?response({ok:true}):failure('invalid_answer',403);
       if (path === '/api/relay/device/control') return await this.controls.complete(device,data)?response({ok:true}):failure('invalid_control_result',403);
