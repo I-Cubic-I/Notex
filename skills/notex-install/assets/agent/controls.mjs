@@ -3,6 +3,13 @@ const aliases=new Set(['astra','sol','terra','luna']);
 const number=n=>Math.round(n).toLocaleString('en-US');
 const time=n=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(n*1000))+' KST';
 const failures={IPC_COMMANDS_UNAVAILABLE:'VS Code 창을 다시 로드해야 관리 명령을 사용할 수 있습니다.',IPC_NO_OWNER:'PC의 VS Code에서 원래 대화를 열어 주세요.',IPC_EXTENSION_AMBIGUOUS:'같은 대화가 여러 VS Code 창에 열려 있습니다. 중복 창을 정리해 주세요.',IPC_BRIDGE_NOT_RUNNING:'VS Code와 Notex 브리지 연결을 확인해 주세요.'};
+const progressFailures={PROGRESS_REGISTRATION_CHANGED:'이 대화의 연결 설정이 바뀌어 진행 기록 조회를 취소했습니다. 현재 연결을 확인한 뒤 🔎를 다시 달아 주세요.',PROGRESS_UNAVAILABLE:'이 작업의 진행 기록을 PC에서 찾지 못했습니다. 해당 작업의 로컬 대화 기록이 남아 있는지 확인해 주세요.'};
+const progressError=code=>Object.assign(new Error(code),{code});
+// Before registration keys were introduced, the PC omitted this field and
+// the Site stored ''. Only that exact legacy pair is equivalent; an absent
+// key must never act as a wildcard for a newer registration grant.
+const sameGrant=(session,command)=>Boolean(session&&session.id===command.session_id&&session.conversationId===command.conversation_id&&session.mode!=='off'&&
+  typeof command.registration_key==='string'&&(session.registrationKey===undefined?'':session.registrationKey)===command.registration_key);
 export function formatStatus({state,context,limits},session,override) {
   const type=state.threadRuntimeStatus?.type,waiting=state.threadRuntimeStatus?.activeFlags?.length>0;
   const lines=[session.title,`상태: ${type==='active'?(waiting?'입력 또는 승인 대기':'작업 중'):type==='idle'?'대기 중':'확인 불가'}`,`알림: ${session.mode}`,`현재 모델: ${state.latestModel||'조회 불가'} · ${state.latestReasoningEffort||'기본 추론 강도'}`];
@@ -26,10 +33,12 @@ export class ControlEngine {
         try {
           if(!session)text='이 대화는 PC에 연결되어 있지 않습니다.';
           else if(command.kind==='progress'){
-            if(!id.test(command.turn_id??'')||session.registrationKey!==command.registration_key)throw new Error('Registration changed');
+            if(!sameGrant(session,command))throw progressError('PROGRESS_REGISTRATION_CHANGED');
+            if(!id.test(command.turn_id??''))throw progressError('PROGRESS_UNAVAILABLE');
             const p=await this.readProgress({id:session.conversationId,turnId:command.turn_id});
             const fresh=(await this.registrations()).find(s=>s.id===session.id);
-            if(p?.id!==session.conversationId||p.turnId!==command.turn_id||fresh?.mode==='off'||fresh?.registrationKey!==command.registration_key)throw new Error('Progress unavailable');
+            if(!sameGrant(fresh,command))throw progressError('PROGRESS_REGISTRATION_CHANGED');
+            if(p?.id!==session.conversationId||p.turnId!==command.turn_id)throw progressError('PROGRESS_UNAVAILABLE');
             // Explicit allowlist: do not serialize extra reader fields. Bound
             // each transport snapshot; omitted entries are visibly marked.
             progress={id:p.id,turnId:p.turnId,complete:p.complete===true,truncated:p.truncated===true,entries:[]};
@@ -61,7 +70,9 @@ export class ControlEngine {
               }
             }
           }
-        }catch(error){text=failures[error.code]||'관리 정보를 확인하지 못했습니다. PC 연결을 확인한 뒤 다시 요청해 주세요. 작업은 시작하지 않았습니다.';}
+        }catch(error){text=command.kind==='progress'
+          ?progressFailures[error?.code]||'PC에서 진행 기록을 읽는 중 오류가 발생했습니다. 잠시 후 🔎를 뺐다가 다시 달아 주세요.'
+          :failures[error?.code]||'관리 정보를 확인하지 못했습니다. PC 연결을 확인한 뒤 다시 요청해 주세요. 작업은 시작하지 않았습니다.';}
         // Persist the model preference and the result atomically before sending.
         saved=state.controls[command.id]={...(progress?{progress}:{text:String(text).slice(0,12000)}),createdAt:this.now()};
         const older=Object.entries(state.controls).filter(([key])=>key!==command.id).sort((a,b)=>a[1].createdAt-b[1].createdAt);

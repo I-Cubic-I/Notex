@@ -51,7 +51,7 @@
     },
     {
       "path": "controls.mjs",
-      "sha256": "a0dc3898c35a1522e21268a47d86bbb81a3b9f1e05ed58455c223f23dd980612"
+      "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
     },
     {
       "path": "engine.mjs",

@@ -35,7 +35,7 @@
     },
     {
       "path": "docs/reference/slack-actions.md",
-      "sha256": "4b88d027f5c441d87ff8f9b08a5c2f9d60fa25884fd10ecc69d0cc03e0f95836"
+      "sha256": "9a21d5b278e11a5d03def788ba585f9a21f149dd5db7cbebe02ac56cbdf17ce5"
     },
     {
       "path": "docs/reference/slack-commands.md",
@@ -123,7 +123,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/controls.mjs",
-      "sha256": "a0dc3898c35a1522e21268a47d86bbb81a3b9f1e05ed58455c223f23dd980612"
+      "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
     },
     {
       "path": "skills/notex-install/assets/agent/engine.mjs",
@@ -211,7 +211,7 @@
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "0833928839c1f48e3e6e4a953576abc2c3abc5af6142ed4365bbbf304fecf639"
+      "sha256": "f73fdfd70edfd198d633a80d632c3af4bd16479d38c49b7efebe6812a2a5e21e"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -855,7 +855,7 @@
     },
     {
       "path": "templates/sites-relay/tests/formatting.test.mjs",
-      "sha256": "187a44724a2b9a3917365844caf1df79a3cd02f839b7950488e560ebcdc82926"
+      "sha256": "71aebbb68e7692358d968685b516cd45ca9242a65c72082cb64ac7862e519705"
     },
     {
       "path": "templates/sites-relay/tests/harness.mjs",
@@ -864,6 +864,10 @@
     {
       "path": "templates/sites-relay/tests/message-references.test.mjs",
       "sha256": "755089facc41fb12c1e93832798c76141f083058a655d1b7ba5e6c10693c861f"
+    },
+    {
+      "path": "templates/sites-relay/tests/progress-registration.test.mjs",
+      "sha256": "a72074f6c674f139df8bea286568eb625628afcc4f959a6043d68917c599728a"
     },
     {
       "path": "templates/sites-relay/tests/reactions.test.mjs",
@@ -895,7 +899,7 @@
     },
     {
       "path": "templates/sites-relay/tests/work-pc/controls.mjs",
-      "sha256": "a0dc3898c35a1522e21268a47d86bbb81a3b9f1e05ed58455c223f23dd980612"
+      "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
     },
     {
       "path": "templates/sites-relay/tests/work-pc/engine.mjs",

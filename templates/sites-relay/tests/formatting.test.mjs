@@ -54,11 +54,14 @@ test('a split code report resumes after restart and rate limits with frozen payl
 
 test('concurrent retries with different chunk counts cannot append a second report',async t=>{
  const f=await setup(t),base={sessionId:f.session.id,turnId:'turn-race-001',request:'request'};
- const first='WINNER **result**',second='LOSER '.repeat(3000);
+ const first='FIRST **result**',second='SECOND '.repeat(3000);
  await Promise.all([f.device(f.pc,'completions',{...base,text:first}),f.device(f.pc,'completions',{...base,text:second})]);
- const rows=reports(f),expected=renderCompletion({inputMessages:['request'],text:first},'UTEST');
- assert.equal(rows.length,expected.length);assert.deepEqual(rows.map(r=>JSON.parse(r.blocks_json)),expected.map(m=>m.blocks));
- assert.doesNotMatch(JSON.stringify(rows),/LOSER/);
+ const rows=reports(f),actual=JSON.stringify(rows.map(r=>JSON.parse(r.blocks_json)));
+ // Either request may win the transaction; the report must be one complete
+ // snapshot, never a combination of the two different chunk counts.
+ const candidates=[first,second].map(text=>JSON.stringify(renderCompletion({inputMessages:['request'],text},'UTEST').map(m=>m.blocks)));
+ assert.ok(candidates.includes(actual),'only one complete report may be stored');
+ assert.equal(f.database.prepare('SELECT COUNT(*) AS n FROM completions').get().n,1);
 });
 
 test('pre-upgrade pending rows retain their old text and produce no new blocks',async t=>{
