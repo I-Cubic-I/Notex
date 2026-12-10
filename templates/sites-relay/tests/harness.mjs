@@ -16,7 +16,8 @@ export function fixture() {
   let now=1_800_000_000_000;
   const env={DB:db,NOTEX_ADMIN_USER_ID:'owner-site-id',SLACK_TRANSPORT:'http',SLACK_CHANNEL_MODE:'shared',SLACK_SIGNING_SECRET:'test-signing-secret',SLACK_BOT_TOKEN:'xoxb-test',SLACK_TEAM_ID:'TTEST',SLACK_OWNER_USER_ID:'UTEST',SLACK_CHANNEL_ID:'CTEST',SLACK_BOT_USER_ID:'UBOT'};
   const messages=[];
-  const relay=new Relay(env,{now:()=>now,fetch:async(url,options)=>{messages.push(JSON.parse(options.body));return Response.json({ok:true,channel:'CTEST',ts:`1800000000.${String(messages.length).padStart(6,'0')}`});}});
+  const apiCalls=[];
+  const relay=new Relay(env,{now:()=>now,fetch:async(url,options)=>{const body=JSON.parse(options.body);apiCalls.push({method:url.split('/').at(-1),body});if(!url.includes('/reactions.')&&!url.endsWith('/chat.delete'))messages.push(body);return Response.json({ok:true,channel:'CTEST',ts:`1800000000.${String(messages.length).padStart(6,'0')}`});}});
   async function request(path,body,headers={}) {
     const r=await relay.handle(new Request('https://relay.test'+path,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...headers},...(body===undefined?{}:{body:JSON.stringify(body)})}));
     return {status:r.status,data:await r.json()};
@@ -33,5 +34,5 @@ export function fixture() {
     const r=await relay.handle(new Request('https://relay.test/slack/events',{method:'POST',headers,body}));
     return {status:r.status,data:await r.json()};
   }
-  return {database,env,relay,messages,request,admin,pair,device,session,event,advance:ms=>{now+=ms;},close:()=>database.close()};
+  return {database,env,relay,messages,apiCalls,request,admin,pair,device,session,event,advance:ms=>{now+=ms;},close:()=>database.close()};
 }

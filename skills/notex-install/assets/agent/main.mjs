@@ -9,6 +9,7 @@ import { ActivityMonitor } from './vendor/activity-monitor.mjs';
 import { readConversationStatus } from './vendor/conversation-status.mjs';
 import {ControlEngine} from './controls.mjs';
 import {ActivityReporter} from './activity.mjs';
+import {syncSessionModes} from './session-sync.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -23,7 +24,7 @@ async function main() {
   const sessionsRoot=process.env.CODEX_HOME?join(process.env.CODEX_HOME,'sessions'):undefined;
   const reader=new CompletionReader(sessionsRoot?{sessionsRoot}:{});
   const registrations=()=>readJson(join(dataDir,'sessions.json'),[]);
-  const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
+  const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
   const activity=new ActivityReporter({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),current:id=>monitor.current(id),readProgress:request=>reader.readProgress(request),enabled:config.enableActivityStatus!==false});
@@ -42,7 +43,8 @@ async function main() {
       try {
         const local=await registrations();
         await monitor.sync(local.filter(s=>s.mode!=='off').map(s=>({id:s.conversationId,hostId:'local'})));
-        const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:1});
+        const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:2});
+        await syncSessionModes(snapshot,{registrations,saveRegistrations:s=>atomicJson(join(dataDir,'sessions.json'),s),readStatus:id=>readConversationStatus({id})});
         await controls.tick(snapshot.controls);
         const result=await engine.tick(snapshot);
         // A transient Slack indicator must never prevent completion recovery.

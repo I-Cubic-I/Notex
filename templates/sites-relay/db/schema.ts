@@ -14,6 +14,7 @@ export const sessions = sqliteTable("sessions", {
   conversationId: text("conversation_id").notNull(), title: text("title").notNull(), channelId: text("channel_id").notNull(), rootTs: text("root_ts"),
   mode: text("mode").notNull().default("watch"), createdAt: integer("created_at").notNull(),
   registrationKey:text("registration_key").notNull().default(""),onceTurnId:text("once_turn_id"),
+  modeRevision:integer("mode_revision").notNull().default(0),
 }, t => [uniqueIndex("device_conversation").on(t.deviceId, t.conversationId), uniqueIndex("slack_thread").on(t.channelId, t.rootTs)]);
 export const deviceChannels = sqliteTable("device_channels", {
   deviceId:text("device_id").primaryKey().references(()=>devices.id),name:text("name").notNull(),channelId:text("channel_id"),
@@ -30,10 +31,12 @@ export const jobs = sqliteTable("jobs", {
 export const completions = sqliteTable("completions", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), turnId: text("turn_id").notNull(), createdAt: integer("created_at").notNull(),
   deliveryBatch: text("delivery_batch"),
+  replyEventId:text("reply_event_id"),
 }, t => [uniqueIndex("completion_dedupe").on(t.sessionId, t.turnId)]);
 export const deliveries = sqliteTable("deliveries", {
   id: text("id").primaryKey(), sessionId: text("session_id").notNull().references(() => sessions.id), kind: text("kind").notNull(), text: text("text").notNull(),
   blocksJson: text("blocks_json"),
+  completionId:text("completion_id").references(()=>completions.id),deletedAt:integer("deleted_at"),controlId:text("control_id"),
   state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
   availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
 }, t => [index("delivery_queue").on(t.state, t.availableAt)]);
@@ -42,6 +45,7 @@ export const controls = sqliteTable("controls", {
   channelId:text("channel_id").notNull(),userId:text("user_id").notNull(),threadTs:text("thread_ts"),kind:text("kind").notNull(),args:text("args").notNull(),
   state:text("state").notNull().default("queued"),claimToken:text("claim_token"),resultText:text("result_text"),deliveryState:text("delivery_state").notNull().default("pending"),
   availableAt:integer("available_at").notNull().default(0),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),expiresAt:integer("expires_at").notNull(),
+  registrationKey:text("registration_key"),turnId:text("turn_id"),deliveryId:text("delivery_id"),
 },t=>[uniqueIndex("control_event").on(t.eventId),index("control_device").on(t.deviceId,t.state),index("control_delivery").on(t.deliveryState,t.availableAt)]);
 export const activities = sqliteTable("activities", {
   sessionId:text("session_id").primaryKey().references(()=>sessions.id),registrationKey:text("registration_key").notNull(),
@@ -49,4 +53,14 @@ export const activities = sqliteTable("activities", {
   sequence:integer("sequence").notNull(),revision:integer("revision").notNull().default(1),expiresAt:integer("expires_at").notNull(),
   sentRevision:integer("sent_revision").notNull().default(0),sentAt:integer("sent_at").notNull().default(0),mayBeVisible:integer("may_be_visible").notNull().default(0),
   availableAt:integer("available_at").notNull().default(0),leaseToken:text("lease_token"),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
+});
+export const reactions = sqliteTable("reactions", {
+  eventId:text("event_id").primaryKey(),deliveryId:text("delivery_id").notNull().references(()=>deliveries.id),
+  kind:text("kind").notNull(),registrationKey:text("registration_key").notNull(),state:text("state").notNull().default("pending"),
+  createdAt:integer("created_at").notNull(),availableAt:integer("available_at").notNull().default(0),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
+});
+export const shortcuts = sqliteTable("shortcuts", {
+  id:text("id").primaryKey(),deliveryId:text("delivery_id").notNull().references(()=>deliveries.id),name:text("name").notNull(),
+  desired:integer("desired").notNull().default(1),applied:integer("applied").notNull().default(0),
+  availableAt:integer("available_at").notNull().default(0),leaseUntil:integer("lease_until").notNull().default(0),error:text("error"),
 });

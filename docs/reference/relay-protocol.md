@@ -35,7 +35,7 @@
 
 세션 모드는 `watch`, `once`, `mute`, `off`입니다. `once`의 자동 완료 알림이 소비되면 서버에서 `mute`로 바뀝니다. 로컬 등록 파일만 보고 아직 알림이 대기 중이라고 판단하지 않습니다. `mute`는 자동 알림만 억제하고 명시적인 Slack 후속 요청에는 응답합니다.
 
-`sessions` 등록은 새로운 `registrationKey`를 반환하고 `poll`은 이를 `registration_key`로 제공합니다. 선택적인 `pinnedTurnId`로 일회성 대상을 고정하며 서버의 `once_turn_id`와 PC 저널에도 첫 대상이 보존됩니다. 이전 등록의 늦은 상태 갱신은 새 등록에 적용하지 않습니다.
+`sessions` 등록은 새로운 `registrationKey`를 반환하고 `poll`은 이를 `registration_key`로 제공합니다. `modeRevision`/`mode_revision`은 알림 모드 변경 순서를 나타내며, PC는 더 새로운 값만 이미 등록된 대화에 반영합니다. 선택적인 `pinnedTurnId`로 일회성 대상을 고정하며 서버의 `once_turn_id`와 PC 저널에도 첫 대상이 보존됩니다. 이전 등록의 늦은 상태 갱신은 새 등록에 적용하지 않습니다.
 
 `activity.items`는 최대 100개이며 각각 `sessionId,registrationKey,status`와 표시할 경우 `turnId,source`를 보냅니다. `source=job`은 수락한 Slack 작업의 `jobId,claimToken`도 필요합니다. `status=''`는 해제이며 채널과 스레드는 서버가 등록에서 찾습니다. `sequence`는 PC 저널에 먼저 저장하는 증가 번호로, 늦게 도착한 관측이 최신 상태를 덮어쓰지 못하게 합니다. 문자열은 이스케이프 후 최대 50자로 제한하고 전체 진행 기록은 전송하지 않습니다. [작업 중 표시](activity-status.md)를 참고하세요.
 
@@ -45,7 +45,7 @@
 
 `/api/relay/receiver/enroll`은 `{code}`를 받아 `{id,name,token}`을 반환합니다. 등록 이후 `heartbeat`는 `{connected,pending,failed}`를 받아 `{ok,policy,statusText}`를 반환합니다. `policy`에는 `teamId`, `ownerUserId`, `channelId`, `botUserId`, `command`, 선택적인 `channelIds`가 있습니다.
 
-수신기는 Slack Socket Mode의 `events_api`를 받고 허용된 사용자의 `app_mention`을 정규화합니다. 이벤트를 로컬 SQLite inbox에 확정 저장한 후 Slack envelope에 ACK합니다. 저장이 실패하면 ACK하지 않습니다. `event` API로 전달한 응답을 잃더라도 Site는 `event_id`로 중복 실행을 막습니다.
+수신기는 Slack Socket Mode의 `events_api`를 받고 허용된 사용자의 `app_mention`과 `reaction_added`를 정규화합니다. 반응은 Site에 저장된 정확한 채널·봇 메시지와 다시 대조합니다. 이벤트를 로컬 SQLite inbox에 확정 저장한 후 Slack envelope에 ACK합니다. 저장이 실패하면 ACK하지 않습니다. `event` API로 전달한 응답을 잃더라도 Site는 `event_id`로 중복 실행을 막습니다.
 
 새 PC 채널이 heartbeat 사이에 생길 수 있으므로 수신기는 채널 캐시만으로 소유자의 멘션을 폐기하지 않습니다. Site가 등록된 **채널 + 스레드 + 사용자 + 워크스페이스**를 다시 확인합니다. 슬래시 명령은 허용된 사용자·채널에서 상태만 반환하며 임의 작업 명령을 실행하지 않습니다.
 
@@ -57,4 +57,10 @@ PC 등록 후 채널 생성은 별도로 진행되어 등록 토큰 응답을 �
 
 Worker의 `fetch` 바인딩을 보존하고 Slack 요청은 리다이렉트를 따라가지 않습니다. 채널 조회 API의 HTTP 형식도 변경하지 마세요. [Worker 회귀 테스트](../../templates/sites-relay/tests/worker-fetch.test.mjs)가 이 경로를 검사합니다.
 
-테스트용 PC 엔진 두 파일은 설치 패키지와 동일합니다. 공개 감사 도구가 동일성을 확인하므로 에이전트 변경 시 테스트용 복사본도 함께 검토해야 합니다.
+테스트용 PC 엔진 파일은 설치 패키지와 동일합니다. 공개 감사 도구가 동일성을 확인하므로 에이전트 변경 시 테스트용 복사본도 함께 검토해야 합니다.
+
+## 이모지 액션과 진행 기록
+
+`reactions`는 Slack 이벤트를 중복 제거하고, `shortcuts`는 봇 자신의 반응 추가·제거를 재개합니다. `deliveries.completion_id`가 보고서와 정확한 완료를 연결하며 `completions.reply_event_id`는 최신 답변당 한 번의 ⭕/❌ 후속 요청을 보장합니다. 기존 보고서는 마이그레이션에서 연결 정보를 복원합니다.
+
+`poll`의 `controlsVersion: 2`는 `progress` 조회도 지원합니다. 관리 명령에는 `turn_id`, `registration_key`가 포함되고 `control` 결과는 `{id,claimToken,progress}`를 받습니다. PC는 공개 진행 기록의 허용 필드만 읽어 최대 약 20,000 JSON 문자로 줄이며, 생략 시 `truncated`를 표시합니다. Site는 대상 PC·세션·등록·작업·원본 메시지를 확인해 각 조각을 원자적으로 저장합니다. 연결 해제·원본 삭제·재등록 뒤의 미전송 진행 기록은 게시하지 않습니다. 이전 `controlsVersion: 1` PC는 이 조회를 가져가지 않습니다.

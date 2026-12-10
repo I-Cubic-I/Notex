@@ -40,7 +40,7 @@ test('a split code report resumes after restart and rate limits with frozen payl
  await f.device(f.pc,'completions',input);const queued=reports(f);assert.ok(queued.length>4);
  await f.relay.flush(2);const first=f.messages.slice();assert.equal(first.length,2);
  const attempted=[];
- const restarted=new Relay(f.env,{now:()=>1800000000000,fetch:async(url,options)=>{attempted.push(JSON.parse(options.body));return new Response('',{status:429,headers:{'retry-after':'2'}});}});
+ const restarted=new Relay(f.env,{now:()=>1800000000000,fetch:async(url,options)=>{if(!url.endsWith('/chat.postMessage'))return f.relay.fetch(url,options);attempted.push(JSON.parse(options.body));return new Response('',{status:429,headers:{'retry-after':'2'}});}});
  await restarted.flush();assert.equal(attempted.length,1);assert.equal(attempted[0].text,queued[2].text);
  const next=new Relay(f.env,{now:()=>1800000002001,fetch:f.relay.fetch});
  await next.flush(100);assert.equal(f.messages.length,queued.length);

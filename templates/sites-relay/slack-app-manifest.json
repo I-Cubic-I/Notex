@@ -1,13 +1,44 @@
 {
-  "display_information": { "name": "Notex Relay", "description": "Route Codex requests to your registered PCs", "background_color": "#111827" },
-  "features": {
-    "bot_user": { "display_name": "Notex Relay", "always_online": false },
-    "slash_commands": [{ "command": "/notex-relay", "description": "Show registered PC connection status", "usage_hint": "status", "should_escape": false }]
+  "display_information": {
+    "name": "Notex Relay",
+    "description": "Route Codex requests to your registered PCs",
+    "background_color": "#111827"
   },
-  "oauth_config": { "scopes": { "bot": ["app_mentions:read", "chat:write", "commands", "channels:manage", "channels:read"] } },
+  "features": {
+    "bot_user": {
+      "display_name": "Notex Relay",
+      "always_online": false
+    },
+    "slash_commands": [
+      {
+        "command": "/notex-relay",
+        "description": "Manage registered Codex conversations",
+        "usage_hint": "list | status | watch|once|mute|off <conversation> | model <conversation> [model] [effort]",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "chat:write",
+        "commands",
+        "channels:manage",
+        "channels:read",
+        "reactions:read",
+        "reactions:write"
+      ]
+    }
+  },
   "settings": {
     "socket_mode_enabled": true,
-    "event_subscriptions": { "bot_events": ["app_mention"] },
+    "event_subscriptions": {
+      "bot_events": [
+        "app_mention",
+        "reaction_added"
+      ]
+    },
     "org_deploy_enabled": false,
     "token_rotation_enabled": false
   }

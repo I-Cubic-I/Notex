@@ -6,6 +6,7 @@ import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
+import {ReactionQueue} from './reactions.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const validText = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -21,10 +22,11 @@ export class Relay {
     this.channels = new DeviceChannels({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.activities = new ActivityQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls});
   }
   async policy() {
     const rows=await all(sql(this.db,`SELECT c.channel_id FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.state='ready' AND d.revoked=0
-      UNION SELECT s.channel_id FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id!='' AND s.mode!='off' AND d.revoked=0`));
+      UNION SELECT s.channel_id FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id!='' AND d.revoked=0`));
     const policy=slackPolicy(this.env),ids=rows.map(row=>row.channel_id).filter(id=>id!==policy.channelId);
     return ids.length?{...policy,channelIds:ids}:policy;
   }
@@ -146,13 +148,15 @@ export class Relay {
     const rootText = `*${escape(data.title)}*\nPC: ${escape(device.name)}\n이 스레드에서 봇을 멘션하면 이 PC의 Codex 대화로 전달됩니다.`;
     await this.db.batch([
       sql(this.db, `INSERT INTO sessions(id, device_id, conversation_id, title, channel_id, mode, created_at,registration_key,once_turn_id) VALUES(?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(device_id, conversation_id) DO UPDATE SET title=excluded.title, mode=excluded.mode,registration_key=excluded.registration_key,once_turn_id=excluded.once_turn_id`,
+        ON CONFLICT(device_id, conversation_id) DO UPDATE SET title=excluded.title, mode=excluded.mode,registration_key=excluded.registration_key,once_turn_id=excluded.once_turn_id,mode_revision=sessions.mode_revision+1`,
       id, device.id, data.conversationId, data.title, channelId, data.mode, now,registrationKey,data.mode==='once'?data.pinnedTurnId??null:null),
       sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
         `root:${id}`, id, 'root', rootText, now, now, now),
       ...(data.mode === 'off' ? [sql(this.db, "UPDATE jobs SET state='cancelled', updated_at=? WHERE session_id=? AND state='queued'", now, id)] : []),
     ]);
-    return response({ id, conversationId: data.conversationId, mode: data.mode, rootTs: existing?.root_ts ?? null,registrationKey });
+    const updated=await sql(this.db,'SELECT mode_revision,registration_key FROM sessions WHERE id=?',id).first();
+    if(updated.registration_key!==registrationKey)return failure('session_changed',409);
+    return response({ id, conversationId: data.conversationId, mode: data.mode, rootTs: existing?.root_ts ?? null,registrationKey,modeRevision:updated.mode_revision });
   }
   async poll(device,data={}) {
     await sql(this.db, 'UPDATE devices SET last_seen = ? WHERE id = ? AND revoked = 0', this.now(), device.id).run();
@@ -161,10 +165,10 @@ export class Relay {
       WHERE id = (SELECT j.id FROM jobs j JOIN sessions s ON s.id=j.session_id WHERE j.device_id=? AND j.state='queued' AND s.mode != 'off' ORDER BY j.created_at LIMIT 1)
       AND state='queued' RETURNING *`, randomToken(), this.now(), device.id).first();
     if (next) jobs.push(next);
-    const sessions = await all(sql(this.db, 'SELECT id, conversation_id, title, mode, root_ts,registration_key,once_turn_id FROM sessions WHERE device_id = ?', device.id));
+    const sessions = await all(sql(this.db, 'SELECT id, conversation_id, title, mode, root_ts,registration_key,once_turn_id,mode_revision FROM sessions WHERE device_id = ?', device.id));
     const pending=await sql(this.db, `SELECT 1 AS found FROM deliveries d JOIN sessions s ON s.id=d.session_id
       WHERE s.device_id=? AND d.state IN ('pending','sending') LIMIT 1`,device.id).first();
-    const controls=data.controlsVersion===1?await this.controls.poll(device):[];
+    const controls=[1,2].includes(data.controlsVersion)?await this.controls.poll(device,data.controlsVersion):[];
     return response({ jobs, sessions, controls, pollAfterMs: 10_000, hasPendingDeliveries: Boolean(pending)||controls.length>0 });
   }
   async jobUpdate(device, data) {
@@ -205,11 +209,11 @@ export class Relay {
         ? "EXISTS(SELECT 1 FROM jobs WHERE id=? AND state='running' AND turn_id=?)"
         : "EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode IN ('watch','once') AND (mode!='once' OR once_turn_id IS NULL OR once_turn_id=?))"}`,
         completionId, session.id, data.turnId, now,deliveryBatch, ...(job?[job.id,data.turnId]:[session.id,data.turnId])),
-      ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at)
-        SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
-        `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,deliveryBatch)),
+      ...parts.map((part,i) => sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at,completion_id)
+        SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)`,
+        `${completionId}:${String(i).padStart(4,'0')}`, session.id, 'report',part.text,JSON.stringify(part.blocks),now,now,now,completionId,completionId,deliveryBatch)),
       ...(job ? [sql(this.db, "UPDATE jobs SET state='completed', updated_at=? WHERE id=? AND state='running' AND EXISTS(SELECT 1 FROM completions WHERE id=?)", now, job.id,completionId)] : []),
-      ...(!job && session.mode==='once' ? [sql(this.db, "UPDATE sessions SET mode='mute' WHERE id=? AND mode='once' AND EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)", session.id,completionId,deliveryBatch)] : []),
+      ...(!job && session.mode==='once' ? [sql(this.db, "UPDATE sessions SET mode='mute',mode_revision=mode_revision+1 WHERE id=? AND mode='once' AND EXISTS(SELECT 1 FROM completions WHERE id=? AND delivery_batch=?)", session.id,completionId,deliveryBatch)] : []),
     ]);
     return response({ ok:true });
   }
@@ -268,13 +272,15 @@ export class Relay {
     return response({ok:true});
   }
   async acceptSlackEvent(payload) {
+    if(payload?.event?.type==='reaction_added')return response({ok:true,...(!ready(this.env)||!await this.reactions.accept(payload)?{ignored:true}:{})});
     if(!ready(this.env) || !normalizeMention(payload,slackPolicy(this.env),{checkChannel:false})) return response({ok:true,ignored:true});
     const e=payload.event;
-    const session=await sql(this.db, 'SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND s.root_ts=? AND s.mode != ? AND d.revoked=0',e.channel,e.thread_ts,'off').first();
+    const session=await sql(this.db, 'SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND s.root_ts=? AND d.revoked=0',e.channel,e.thread_ts).first();
     if(!session) return response({ok:true,ignored:true});
     const prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
     if(!prompt) return response({ok:true});
     const command=parseCommand(prompt);
+    if(session.mode==='off'&&!['list','watch','once','mute','off','unlock','help'].includes(command?.kind))return response({ok:true,ignored:true});
     if(command){await this.controls.enqueue({eventId:payload.event_id,channel:e.channel,user:e.user,thread:e.thread_ts,command,session});return response({ok:true});}
     const now=this.now();
     const inserted=await sql(this.db, `INSERT OR IGNORE INTO jobs(id,event_id,session_id,device_id,prompt,created_at,updated_at) VALUES(?,?,?,?,?,?,?) RETURNING id`,
@@ -291,6 +297,7 @@ export class Relay {
   }
   async flush(limit=4) {
     if(!this.db || !ready(this.env)) return;
+    await this.reactions.flush(limit);
     await this.controls.flush(limit);
     if(perPcChannels(this.env)) {
       // Enrollment must return its one-time token even if channel setup fails.
@@ -302,6 +309,10 @@ export class Relay {
         WHERE channel_id='' AND EXISTS(SELECT 1 FROM device_channels c JOIN devices d ON d.id=c.device_id WHERE c.device_id=sessions.device_id AND c.state='ready' AND d.revoked=0)`).run();
     }
     await sql(this.db, "UPDATE deliveries SET state='uncertain', error='send_interrupted' WHERE state='sending' AND updated_at < ?",this.now()-60_000).run();
+    // Do not publish a progress snapshot after disconnect, deletion, or a new
+    // registration. Mark it consumed so it cannot block later completion posts.
+    await sql(this.db,`UPDATE deliveries SET state='sent',deleted_at=?,error='progress_cancelled' WHERE kind='progress' AND state='pending' AND NOT EXISTS(
+      SELECT 1 FROM controls c JOIN sessions s ON s.id=c.session_id JOIN deliveries m ON m.id=c.delivery_id WHERE c.id=deliveries.control_id AND s.mode!='off' AND s.registration_key=c.registration_key AND m.deleted_at IS NULL)`,this.now()).run();
     for(let n=0;n<limit;n++) {
       const delivery=await sql(this.db, `UPDATE deliveries SET state='sending',updated_at=? WHERE id=(
         SELECT d.id FROM deliveries d JOIN sessions s ON s.id=d.session_id
@@ -340,5 +351,6 @@ export class Relay {
     }
     // Optional transient display failures must never block durable reports.
     await this.activities.flush(limit).catch(()=>{});
+    await this.reactions.shortcuts(limit).catch(()=>{});
   }
 }

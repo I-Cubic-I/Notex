@@ -32,20 +32,22 @@
         "chat:write",
         "commands",
         "channels:manage",
-        "channels:read"
+        "channels:read",
+        "reactions:read",
+        "reactions:write"
       ]
     }
   },
   "settings": {
     "socket_mode_enabled": true,
-    "event_subscriptions": { "bot_events": ["app_mention"] },
+    "event_subscriptions": { "bot_events": ["app_mention", "reaction_added"] },
     "org_deploy_enabled": false,
     "token_rotation_enabled": false
   }
 }
 ```
 
-Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공개 Request URL을 등록하지 않습니다. 앱 설정에서 Socket Mode와 `app_mention` 이벤트 구독이 켜졌는지 확인하세요. [Slack Socket Mode 안내](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공개 Request URL을 등록하지 않습니다. 앱 설정에서 Socket Mode와 `app_mention`, `reaction_added` 이벤트 구독이 켜졌는지 확인하세요. [Slack Socket Mode 안내](https://docs.slack.dev/apis/events-api/using-socket-mode/)
 
 ## 두 종류의 Slack 토큰
 
@@ -54,7 +56,7 @@ Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공�
 | Bot User OAuth Token (`xoxb-` 형식) | 앱 설치 후 OAuth & Permissions | 개인 Site의 서버 전용 비밀 설정 |
 | App-Level Token (`xapp-` 형식) | Basic Information의 App-Level Tokens, `connections:write` 권한 | 상시 켜둘 수신기 PC |
 
-앱을 워크스페이스에 설치합니다. 권한을 나중에 추가했다면 재설치해야 반영됩니다. Bot Token Scopes에 위 다섯 권한이 있는지 확인하세요. `channels:manage`는 PC별 공개 채널 생성에, `channels:read`는 생성된 채널 확인에 사용합니다. [채널 생성 API](https://docs.slack.dev/reference/methods/conversations.create/)
+앱을 워크스페이스에 설치합니다. 권한을 나중에 추가했다면 재설치해야 반영됩니다. Bot Token Scopes에 위 일곱 권한이 있는지 확인하세요. `channels:manage`는 PC별 공개 채널 생성에, `channels:read`는 생성된 채널 확인에 사용합니다. [채널 생성 API](https://docs.slack.dev/reference/methods/conversations.create/)
 
 발급한 토큰은 운영자의 비밀 저장소에 보관하세요. GitHub 파일, Codex 채팅, 명령 인수, URL, 화면 캡처에 넣지 않습니다. 수신기에 필요한 토큰과 Site에 필요한 토큰을 구분해서 전달합니다.
 

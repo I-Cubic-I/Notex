@@ -73,13 +73,15 @@ export class AgentEngine {
       }
       if(turnId && idPattern.test(turnId) && !Object.values(state.jobs).some(j=>j.sessionId===session.id && j.turnId===turnId)) {
         const key=`${session.id}:${turnId}`;
-        if(!state.watches[key]) { state.watches[key]={sessionId:session.id,conversationId:registration.conversationId,turnId}; await this.saveState(state); }
+        if(!state.watches[key]) { state.watches[key]={sessionId:session.id,conversationId:registration.conversationId,turnId,registrationKey:session.registration_key}; await this.saveState(state); }
+        else if(!state.watches[key].done&&state.watches[key].registrationKey!==session.registration_key){state.watches[key].registrationKey=session.registration_key;await this.saveState(state);}
       }
     }
     for(const [key,watch] of Object.entries(state.watches)) {
       if(watch.done || !allowed.has(watch.sessionId)) continue;
       const session=remote.get(watch.sessionId);
       if(!session||!['watch','once'].includes(session.mode))continue;
+      if(watch.registrationKey!==undefined&&watch.registrationKey!==session.registration_key){watch.done=true;await this.saveState(state);continue;}
       if(session.mode==='once'&&state.onceClaims?.[`${session.id}:${session.registration_key||'legacy'}`]!==watch.turnId)continue;
       active=true;
       if(Object.values(state.jobs).some(j=>j.sessionId===watch.sessionId && j.turnId===watch.turnId)) { watch.done=true; await this.saveState(state); continue; }

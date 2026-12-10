@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture} from './harness.mjs';
+import {Relay} from '../relay/server.mjs';
+import {ReceiverEngine} from '../receiver/engine.mjs';
+import {Inbox} from '../receiver/journal.mjs';
+import {ControlEngine} from './work-pc/controls.mjs';
+import {syncSessionModes} from './work-pc/session-sync.mjs';
+
+async function setup(t){
+ const f=fixture();t.after(f.close);const pc=await f.pair(),session=await f.session(pc);await f.relay.flush();
+ const row=()=>f.database.prepare('SELECT * FROM sessions WHERE id=?').get(session.id);
+ const root=()=>f.database.prepare("SELECT * FROM deliveries WHERE session_id=? AND kind='root'").get(session.id);
+ const report=async(turn='turn-complete-01',text='done')=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
+ const payload=(message,kind,eventId='Ev-reaction-1')=>({type:'event_callback',team_id:'TTEST',event_id:eventId,event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:kind,item:{type:'message',channel:'CTEST',ts:message.slack_ts}}});
+ const react=(m,k,eventId)=>f.relay.acceptSlackEvent(payload(m,k,eventId));
+ const command=(text,eventId='command-'+crypto.randomUUID())=>f.relay.acceptCommand({type:'notex_command',event_id:eventId,team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text});
+ return {...f,registerSession:f.session,pc,session,row,root,report,payload,react,command};
+}
+test('reaction ingress rejects wrong owner, workspace, message author, channel, unknown timestamps, and bot self-reactions',async t=>{
+ const f=await setup(t),[m]=await f.report(),base=f.payload(m,'o');
+ for(const p of [{...base,team_id:'TOTHER'},{...base,event:{...base.event,user:'UOTHER'}},{...base,event:{...base.event,user:'UBOT'}},{...base,event:{...base.event,item_user:'UOTHER'}},{...base,event:{...base.event,item:{...base.event.item,channel:'COTHER'}}},{...base,event:{...base.event,item:{...base.event.item,ts:'1800000000.999999'}}},{...base,event:{...base.event,reaction:'thumbsup'}}])assert.equal((await (await f.relay.acceptSlackEvent(p)).json()).ignored,true);
+ assert.equal(f.database.prepare('SELECT count(*) n FROM reactions').get().n,0);
+ await f.admin('revoke',{id:f.pc.id});await f.react(m,'o');assert.equal(f.database.prepare('SELECT count(*) n FROM reactions').get().n,0);
+});
+test('Socket receiver persists sanitized reaction events before ACK, including a new PC channel before heartbeat',()=>{
+ const inbox=new Inbox(':memory:');try{
+  const engine=new ReceiverEngine({inbox,client:{}});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',botUserId:'UBOT',channelId:'CTEST',command:'/notex-relay'}};
+  const envelope={type:'events_api',payload:{type:'event_callback',team_id:'TTEST',event_id:'Ev-socket-reaction',secret:'never retain',event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:'mag_right',private:'never retain',item:{type:'message',channel:'CNEW',ts:'1800000000.000001'}}}};
+  assert.equal(engine.receive(envelope),undefined);engine.receive(envelope);assert.equal(inbox.stats().pending,1);assert.doesNotMatch(JSON.stringify(inbox.next()),/never retain/);
+ }finally{inbox.close();}
+});
+test('Yes/No is sent once per latest complete answer across split pieces, concurrent events and restart',async t=>{
+ const f=await setup(t),parts=await f.report('turn-answer-001','long answer '.repeat(700));assert.ok(parts.length>1);
+ await Promise.all([f.react(parts[0],'o','Ev-yes'),f.react(parts[1],'x','Ev-no'),f.react(parts[0],'o','Ev-yes')]);
+ await Promise.all([f.relay.reactions.flush(),f.relay.reactions.flush()]);
+ const jobs=f.database.prepare('SELECT * FROM jobs').all();assert.equal(jobs.length,1);assert.equal(jobs[0].session_id,f.session.id);assert.match(jobs[0].prompt,/turn-answer-001.*Yes/);
+ await new Relay(f.env,{fetch:f.relay.fetch,now:()=>1800000001000}).flush();await f.react(parts[0],'x','Ev-another');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);
+});
+test('older, partially delivered, deleted, disconnected and busy reports do not create a follow-up',async t=>{
+ const f=await setup(t),[old]=await f.report('turn-old-0001'),[fresh]=await f.report('turn-new-0002');
+ await f.react(old,'o','Ev-old');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ f.database.prepare("UPDATE deliveries SET state='pending',available_at=? WHERE id=?").run(9999999999999,fresh.id);await f.react(fresh,'o','Ev-pending');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'x','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
+ await f.command('off conversation-0001');await f.react(fresh,'o','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
+});
+test('trash only deletes the requested confirmed Notex child message, once, and protects the root',async t=>{
+ const f=await setup(t),parts=await f.report('turn-trash-01','many pieces '.repeat(600));
+ await f.react(f.root(),'wastebasket','Ev-root-delete');await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='chat.delete').length,0);
+ await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();
+ const calls=f.apiCalls.filter(c=>c.method==='chat.delete');assert.equal(calls.length,1);assert.equal(calls[0].body.ts,parts[1].slack_ts);
+ assert.ok(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[1].id).deleted_at);assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[0].id).deleted_at,null);
+ await f.react(parts[1],'o','Ev-deleted-yes');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-deleted-yes'").get().n,0);
+});
+test('trash retries explicit rate limits but keeps an unknown delete result uncertain across restart',async t=>{
+ const f=await setup(t),[m]=await f.report(),original=f.relay.fetch;let calls=0;
+ f.relay.fetch=async(url,options)=>{if(!url.endsWith('/chat.delete'))return original(url,options);calls++;return new Response('',{status:429,headers:{'retry-after':'2'}});};
+ await f.react(m,'wastebasket');await f.relay.flush();await f.relay.flush();assert.equal(calls,1);
+ f.advance(2001);f.relay.fetch=async(url,options)=>{if(!url.endsWith('/chat.delete'))return original(url,options);calls++;throw Error('lost response');};await f.relay.flush();f.advance(100000);await f.relay.flush();assert.equal(calls,2);assert.equal(f.database.prepare('SELECT state FROM reactions').get().state,'uncertain');
+});
+test('mute root reaction changes only automatic notification mode; an accepted job is retained',async t=>{
+ const f=await setup(t);await f.event(f.session,'Ev-before-mute');const [job]=(await f.device(f.pc,'poll')).data.jobs;
+ await f.react(f.root(),'no_bell');await f.relay.flush();assert.equal(f.row().mode,'mute');assert.equal(f.database.prepare('SELECT state FROM jobs WHERE id=?').get(job.id).state,'claimed');
+ assert.ok(f.row().mode_revision>0);assert.notEqual(f.row().registration_key,f.session.registrationKey);
+ await f.react(f.root(),'no_bell');await f.relay.flush();assert.equal(f.row().mode_revision,1);
+ const remove=f.apiCalls.find(c=>c.method==='reactions.remove'&&c.body.name==='no_bell');assert.ok(remove);
+});
+test('list and mode commands stay in the channel and never become a coding prompt; off can be re-enabled',async t=>{
+ const f=await setup(t);const foreign=await f.pair('Other PC');const other=await f.registerSession(foreign,'conversation-9999');f.database.prepare('UPDATE sessions SET channel_id=? WHERE id=?').run('COTHER',other.id);
+ await f.command('list','command-list');const list=f.database.prepare("SELECT result_text FROM controls WHERE event_id='command-list'").get().result_text;assert.match(list,/conversation-0001/);assert.doesNotMatch(list,/9999/);
+ await f.command('off conversation-0001','command-off');assert.equal(f.row().mode,'off');await f.command('off conversation-0001','command-off');assert.equal(f.row().mode_revision,1);
+ await f.relay.flush();assert.ok(f.messages.some(m=>m.user==='UTEST'&&m.text.includes('연결 해제')));
+ await f.event(f.session,'Ev-watch',{text:'<@UBOT> /watch'});assert.equal(f.row().mode,'watch');
+ for(const mode of ['once','mute','watch']){await f.command(mode+' conversation-0001');assert.equal(f.row().mode,mode);}
+ assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ await f.command('mute conversation-9999');assert.equal(f.database.prepare('SELECT mode FROM sessions WHERE id=?').get(other.id).mode,'watch');
+});
+test('unlock requires literal confirm and only releases jobs in the selected conversation',async t=>{
+ const f=await setup(t);await f.event(f.session);await f.device(f.pc,'poll');
+ await f.command('unlock conversation-0001');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'claimed');
+ await f.command('unlock conversation-0001 confirm');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'cancelled');assert.equal(f.row().mode,'watch');
+});
+test('a queued reaction cannot act under a different registration grant after disconnect/reconnect',async t=>{
+ const f=await setup(t),[m]=await f.report();await f.react(m,'o');await f.command('off conversation-0001');await f.command('watch conversation-0001');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+});
+test('progress is scoped to the report turn and requesting PC, cached once, chunked with no owner ping or private fields',async t=>{
+ const f=await setup(t),[m]=await f.report('turn-progress-01');await f.react(m,'mag_right');await f.relay.reactions.flush();
+ assert.equal((await f.device(f.pc,'poll',{controlsVersion:1})).data.controls.length,0);
+ const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-progress-01');
+ const other=await f.pair('Other');assert.equal((await f.device(other,'control',{id:c.id,claimToken:c.claim_token,progress:{}})).status,403);
+ let journal={version:1,jobs:{},watches:{}},reads=0;
+ const engine=new ControlEngine({now:()=>1800000000001,client:{post:async(path,body)=>{const r=await f.device(f.pc,'control',body);assert.equal(r.status,200);}},readState:async()=>structuredClone(journal),saveState:async s=>journal=structuredClone(s),registrations:async()=>[{id:f.session.id,conversationId:'conversation-0001',mode:'watch',registrationKey:f.session.registrationKey}],inspect:()=>{throw Error('must not inspect or start');},readProgress:async request=>{reads++;assert.equal(request.turnId,'turn-progress-01');return {...request,complete:true,durationMs:65000,entries:[{text:'public <@UTEST> commentary '.repeat(300),analysis:'PRIVATE'}],reasoning:'PRIVATE',tools:'PRIVATE',final:'PRIVATE',request:'PRIVATE'};}});
+ await engine.tick([c]);await engine.tick([c]);assert.equal(reads,1);assert.doesNotMatch(JSON.stringify(journal),/PRIVATE/);
+ const before=f.messages.length;await f.relay.flush(100);const progress=f.messages.slice(before).filter(m=>m.blocks);
+ assert.ok(progress.length>1);assert.doesNotMatch(JSON.stringify(progress),/PRIVATE|"type":"user"/);assert.match(progress[0].text,/1분 5초/);assert.ok(progress.every(m=>m.thread_ts===f.row().root_ts));
+ const count=f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n;await engine.tick([c]);assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n,count);
+});
+test('progress reads root active turn first, otherwise last delivered turn, and stops after disconnect',async t=>{
+ const f=await setup(t);await f.report('turn-previous-01');await f.device(f.pc,'activity',{sequence:1,items:[{sessionId:f.session.id,registrationKey:f.session.registrationKey,turnId:'turn-current-001',source:'auto',status:'working'}]});
+ await f.react(f.root(),'mag_right','Ev-progress-current');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-current-001');
+ const data={id:c.id,claimToken:c.claim_token,progress:{id:'conversation-0001',turnId:c.turn_id,entries:[{text:'public'}]}};
+ assert.equal((await f.device(f.pc,'control',{...data,progress:{...data.progress,turnId:'wrong-turn-001'}})).status,403);
+ assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off conversation-0001');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
+ await f.command('watch conversation-0001');await f.react(f.root(),'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
+});
+test('shortcuts are idempotent, keep user reactions untouched, retire stale Yes/No, and tolerate missing scope',async t=>{
+ const f=await setup(t),[old]=await f.report('turn-shortcut-01');const first=f.apiCalls.filter(c=>c.method==='reactions.add').length;await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add').length,first);
+ await f.report('turn-shortcut-02');assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.timestamp===old.slack_ts&&c.body.name==='o'));assert.ok(f.apiCalls.every(c=>!c.body.user||c.body.user==='UTEST'));
+ const original=f.relay.fetch;f.relay.fetch=async(url,options)=>url.includes('/reactions.')?Response.json({ok:false,error:'missing_scope'}):original(url,options);await f.report('turn-shortcut-03');assert.ok(f.database.prepare("SELECT id FROM shortcuts WHERE error='missing_scope'").get());assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE state!='sent'").get().n,0);
+});
+test('remote mode synchronization never enrolls an unknown conversation or overwrites a newer local CLI edit',async()=>{
+ let local=[{id:'session-001',conversationId:'conversation-001',mode:'off',registrationKey:'old',modeRevision:1}],reads=0;
+ const options={registrations:async()=>structuredClone(local),saveRegistrations:async s=>local=structuredClone(s),readStatus:async()=>{reads++;return {available:true,activity:{working:true,turnId:'turn-active-001'}};}};
+ const remote={id:'session-001',conversation_id:'conversation-001',mode:'once',registration_key:'new',mode_revision:2};
+ await syncSessionModes({sessions:[remote,{...remote,id:'session-unknown'}]},options);assert.equal(local.length,1);assert.equal(local[0].mode,'once');assert.equal(local[0].pinnedTurnId,'turn-active-001');assert.equal(reads,1);
+ await syncSessionModes({sessions:[{...remote,mode:'mute',mode_revision:1}]},options);assert.equal(local[0].mode,'once');
+ await syncSessionModes({sessions:[{...remote,mode:'mute',mode_revision:3}]},options);assert.equal(local[0].mode,'mute');assert.equal(reads,1);
+});
+test('once pins a fresh active turn, never a completed status, and consumes one completion',async t=>{
+ const f=await setup(t);await f.device(f.pc,'activity',{sequence:1,items:[{sessionId:f.session.id,registrationKey:f.session.registrationKey,turnId:'turn-once-active',source:'auto',status:'working'}]});
+ await f.command('once conversation-0001');assert.equal(f.row().once_turn_id,'turn-once-active');
+ assert.equal((await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-unrelated',text:'wrong'})).data.suppressed,true);
+ await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-once-active',text:'done'});assert.equal(f.row().mode,'mute');
+ await f.command('watch conversation-0001');const s=f.row();await f.device(f.pc,'activity',{sequence:2,items:[{sessionId:s.id,registrationKey:s.registration_key,turnId:'turn-once-active',source:'auto',status:'stale'}]});
+ await f.command('once conversation-0001');assert.equal(f.row().once_turn_id,null);
+});
+test('deleting the source cancels a queued progress request and late PC result without blocking other reports',async t=>{
+ const f=await setup(t),[m]=await f.report();await f.react(m,'mag_right','Ev-expand');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;
+ await f.react(m,'wastebasket','Ev-remove-source');await f.relay.reactions.flush();
+ assert.equal((await f.device(f.pc,'control',{id:c.id,claimToken:c.claim_token,progress:{id:'conversation-0001',turnId:c.turn_id,entries:[{text:'public'}]}})).status,200);
+ assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n,0);assert.equal(f.database.prepare('SELECT state FROM controls WHERE id=?').get(c.id).state,'completed');
+ await f.report('turn-after-delete');assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE state!='sent'").get().n,0);
+});
+test('progress transport bounds a huge commentary entry, marks omission and retries the cached projection',async()=>{
+ let journal={version:1,jobs:{},watches:{}},result;
+ const engine=new ControlEngine({now:()=>1,client:{post:async(p,b)=>result=b},readState:async()=>structuredClone(journal),saveState:async s=>journal=structuredClone(s),registrations:async()=>[{id:'session-001',conversationId:'conversation-001',mode:'watch',registrationKey:'grant'}],readProgress:async()=>({id:'conversation-001',turnId:'turn-progress-01',entries:[{text:'😀'.repeat(30000),tool:'DO NOT SERIALIZE'}],reasoning:'DO NOT SERIALIZE'})});
+ await engine.tick([{id:'control-001',conversation_id:'conversation-001',session_id:'session-001',kind:'progress',turn_id:'turn-progress-01',registration_key:'grant',expires_at:100,args:'[]'}]);
+ assert.ok(result.progress.truncated);assert.ok(result.progress.entries[0].text.length>0);assert.ok(JSON.stringify(result.progress).length<=20000);assert.doesNotMatch(JSON.stringify(result),/DO NOT SERIALIZE/);assert.ok(!result.progress.entries[0].text.isWellFormed||result.progress.entries[0].text.isWellFormed());
+});

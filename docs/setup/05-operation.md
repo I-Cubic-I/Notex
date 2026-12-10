@@ -41,6 +41,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 | `Enrollment was not confirmed` | Site에서 이미 등록됐는지와 로컬 부분 저장 상태를 먼저 확인. 응답을 못 받았어도 코드는 소비됐을 수 있음 |
 | `Existing or partial ... state` | 기존 실행 기록과 인증 파일을 보존하고 기존 등록 상태부터 확인 |
 | 수신기가 연결되지 않음 | Node 버전, App-Level Token, `connections:write`, Socket Mode, Site 서비스 토큰 확인 |
+| 이모지가 없거나 반응이 동작하지 않음 | `reactions:read`, `reactions:write`, `reaction_added` 구독과 수신기 업데이트 확인. 추가 권한은 앱 재설치 후 적용 |
 | 채널 생성 `missing_scope` | `channels:manage`, `channels:read`를 추가하고 Slack 앱 재설치. Site에서 허용된 재시도 사용 |
 | 채널이 `uncertain` | Slack에서 이미 만들어졌을 수 있음. 중복 생성하지 말고 Site의 기존 채널 확인 절차 사용 |
 | 채널은 생겼지만 대화가 없음 | PC 등록 이후 해당 대화에서 `$notex` 또는 `$notex-connect`를 호출했는지 확인 |

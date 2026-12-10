@@ -13,19 +13,36 @@ export function formatStatus({state,context,limits},session,override) {
   return lines.join('\n');
 }
 export class ControlEngine {
-  constructor({client,readState,saveState,registrations,inspect,now=Date.now}){Object.assign(this,{client,readState,saveState,registrations,inspect,now});}
+  constructor({client,readState,saveState,registrations,inspect,readProgress,now=Date.now}){Object.assign(this,{client,readState,saveState,registrations,inspect,readProgress,now});}
   async tick(commands=[]) {
     for(const command of commands){
-      if(!id.test(command.id??'')||!id.test(command.conversation_id??'')||!['status','models','model'].includes(command.kind)||command.expires_at<=this.now())continue;
+      if(!id.test(command.id??'')||!id.test(command.conversation_id??'')||!['status','models','model','progress'].includes(command.kind)||command.expires_at<=this.now())continue;
       const state=await this.readState();if(state?.version!==1||!state.jobs||!state.watches)throw new Error('Agent journal unavailable.');
       state.controls??={};state.modelOverrides??={};
       let saved=state.controls[command.id];
       if(!saved){
-        let text;
+        let text,progress;
         const session=(await this.registrations()).find(s=>s.id===command.session_id&&s.conversationId===command.conversation_id&&s.mode!=='off');
         try {
           if(!session)text='이 대화는 PC에 연결되어 있지 않습니다.';
-          else {
+          else if(command.kind==='progress'){
+            if(!id.test(command.turn_id??'')||session.registrationKey!==command.registration_key)throw new Error('Registration changed');
+            const p=await this.readProgress({id:session.conversationId,turnId:command.turn_id});
+            const fresh=(await this.registrations()).find(s=>s.id===session.id);
+            if(p?.id!==session.conversationId||p.turnId!==command.turn_id||fresh?.mode==='off'||fresh?.registrationKey!==command.registration_key)throw new Error('Progress unavailable');
+            // Explicit allowlist: do not serialize extra reader fields. Bound
+            // each transport snapshot; omitted entries are visibly marked.
+            progress={id:p.id,turnId:p.turnId,complete:p.complete===true,truncated:p.truncated===true,entries:[]};
+            for(const k of ['startedAt','completedAt'])if(typeof p[k]==='string'&&p[k].length<=64)progress[k]=p[k];
+            if(Number.isFinite(p.durationMs)&&p.durationMs>=0)progress.durationMs=p.durationMs;
+            for(const entry of p.entries??[]){
+              if(typeof entry?.text!=='string')continue;
+              const clean={text:entry.text,...(typeof entry.at==='string'&&entry.at.length<=64?{at:entry.at}:{})};
+              if(clean.text.length>16000){clean.text=Array.from(clean.text).slice(0,8000).join('');progress.truncated=true;}
+              progress.entries.push(clean);
+              if(progress.entries.length>512||JSON.stringify(progress).length>20000){progress.entries.pop();progress.truncated=true;break;}
+            }
+          }else {
             const args=JSON.parse(command.args);if(!Array.isArray(args)||args.length>2||args.some(x=>typeof x!=='string'||x.length>96))throw new Error('Invalid command');
             const snapshot=await this.inspect({conversationId:session.conversationId,kind:command.kind});
             const override=state.modelOverrides[session.conversationId];
@@ -46,12 +63,12 @@ export class ControlEngine {
           }
         }catch(error){text=failures[error.code]||'관리 정보를 확인하지 못했습니다. PC 연결을 확인한 뒤 다시 요청해 주세요. 작업은 시작하지 않았습니다.';}
         // Persist the model preference and the result atomically before sending.
-        saved=state.controls[command.id]={text:String(text).slice(0,12000),createdAt:this.now()};
+        saved=state.controls[command.id]={...(progress?{progress}:{text:String(text).slice(0,12000)}),createdAt:this.now()};
         const older=Object.entries(state.controls).filter(([key])=>key!==command.id).sort((a,b)=>a[1].createdAt-b[1].createdAt);
         for(const [key] of older.slice(0,Math.max(0,older.length-999)))delete state.controls[key];
         await this.saveState(state);
       }
-      await this.client.post('/api/relay/device/control',{id:command.id,claimToken:command.claim_token,text:saved.text});
+      await this.client.post('/api/relay/device/control',{id:command.id,claimToken:command.claim_token,...(saved.progress?{progress:saved.progress}:{text:saved.text})});
     }
   }
 }

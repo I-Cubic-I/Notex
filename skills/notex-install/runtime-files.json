@@ -43,7 +43,7 @@
     },
     {
       "path": "cli.mjs",
-      "sha256": "e9d201b0856de79577413bef637fa4eb160862e423f245541ae920855b7a5461"
+      "sha256": "d8dc1b8c25a6d1e3ea5beb971524a86b5de19149281cfac7dd65065ed076a972"
     },
     {
       "path": "config.example.json",
@@ -51,11 +51,11 @@
     },
     {
       "path": "controls.mjs",
-      "sha256": "c0a083ca6bafa76d52aacf05fe8d576b11f440d92b248e799223b4dd0d8c3961"
+      "sha256": "a0dc3898c35a1522e21268a47d86bbb81a3b9f1e05ed58455c223f23dd980612"
     },
     {
       "path": "engine.mjs",
-      "sha256": "a6d2a5811d8dd607bc7b1c157522012d7e37b1d400ce2eaa7e1c4dd825219ac5"
+      "sha256": "e4176245f7782edb88ec3671e26224c188918b7d4f0189f21e365018e910280f"
     },
     {
       "path": "local.mjs",
@@ -63,7 +63,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "82ddf79a1aed5be97defaa6fd4a4893d53c7115aa68caf291f946e026244e1be"
+      "sha256": "f90b1c1fa6172c151f6ad161ff935187c8213b142b90e46bcb5f13496886cb2a"
     },
     {
       "path": "polling.mjs",
@@ -80,6 +80,10 @@
     {
       "path": "scripts/Start.ps1",
       "sha256": "6358758562b44a41f12f99a5d2226c98d76393405f1294e19cc058a1e67f8b06"
+    },
+    {
+      "path": "session-sync.mjs",
+      "sha256": "5a191127f1b7d07f4afec4c7ef7d71003c527cf6781658e9a8fb454599d71884"
     },
     {
       "path": "vendor/README.md",

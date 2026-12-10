@@ -19,3 +19,12 @@ export function normalizeMention(payload,p,{checkChannel=true}={}) {
     typeof e.text!=='string' || !e.text.trim() || e.text.length>20_000 || !e.text.includes(`<@${p.botUserId}>`)) return null;
   return {type:'event_callback',team_id:p.teamId,event_id:payload.event_id,event:{type:'app_mention',user:e.user,channel:e.channel,thread_ts:e.thread_ts,text:e.text}};
 }
+export function normalizeReaction(payload,p,{checkChannel=true}={}) {
+  const e=payload?.event,item=e?.item;
+  if(!validPolicy(p)||payload?.type!=='event_callback'||payload.team_id!==p.teamId||e?.type!=='reaction_added'||e.user!==p.ownerUserId||
+    (e.item_user&&e.item_user!==p.botUserId)||!['o','x','mag_right','wastebasket','no_bell'].includes(e.reaction)||item?.type!=='message'||
+    !/^[CG][A-Z0-9]+$/.test(item.channel||'')||(checkChannel&&!allowedChannel(p,item.channel))||!/^\d+\.\d+$/.test(item.ts||'')||
+    !/^[a-zA-Z0-9_-]{1,160}$/.test(payload.event_id||''))return null;
+  return {type:'event_callback',team_id:p.teamId,event_id:payload.event_id,event:{type:'reaction_added',user:e.user,reaction:e.reaction,
+    ...(e.item_user?{item_user:e.item_user}:{}),item:{type:'message',channel:item.channel,ts:item.ts}}};
+}

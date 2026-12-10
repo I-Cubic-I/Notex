@@ -1,4 +1,4 @@
-import { normalizeMention,normalizeCommand,validPolicy,allowedChannel } from '../relay/ingress.mjs';
+import { normalizeMention,normalizeReaction,normalizeCommand,validPolicy,allowedChannel } from '../relay/ingress.mjs';
 
 export class ReceiverEngine {
   constructor({client,inbox,now=Date.now,onQueued=()=>{}}) {Object.assign(this,{client,inbox,now,onQueued});this.snapshot=null;this.snapshotAt=0;this.retryAt=0;this.failures=0;}
@@ -12,7 +12,7 @@ export class ReceiverEngine {
     if(envelope.type==='events_api') {
       // A new channel can appear between heartbeats. Forward owner mentions;
       // the Site authorizes the exact registered channel + thread pair.
-      const event=normalizeMention(envelope.payload,this.snapshot.policy,{checkChannel:false});
+      const event=normalizeMention(envelope.payload,this.snapshot.policy,{checkChannel:false})||normalizeReaction(envelope.payload,this.snapshot.policy,{checkChannel:false});
       if(event && this.inbox.enqueue(event)) this.onQueued();
       return undefined;
     }
@@ -23,7 +23,7 @@ export class ReceiverEngine {
         const input=String(p.text||'').trim();
         if(p.command!==allowed.command)text='등록된 Notex 명령을 사용해 주세요.';
         else if(['','status','pcs'].includes(input))text=this.now()-this.snapshotAt>90_000?'Sites 연결이 지연되어 최신 PC 상태를 확인할 수 없습니다.':this.snapshot.statusText;
-        else if(!/^(status|model|models)(\s|$)/.test(input))text=`${allowed.command} status로 PC 상태를 확인하세요. 대화 조회: ${allowed.command} status <대화 ID>, 모델 설정: ${allowed.command} model <대화 ID> [모델] [추론 강도]`;
+        else if(!/^(status|model|models|list|watch|once|mute|off|unlock)(\s|$)/.test(input))text=`${allowed.command} list로 연결된 대화를 확인하세요. status|model|models|watch|once|mute|off <대화 ID> · unlock <대화 ID> confirm`;
         else {
           const command=typeof envelope.envelope_id==='string'?normalizeCommand({...p,type:'notex_command',event_id:'command-'+envelope.envelope_id,text:input},allowed):null;
           if(!command)text='명령 형식을 확인해 주세요.';

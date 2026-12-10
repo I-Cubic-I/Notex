@@ -26,7 +26,7 @@ async function main() {
     if(status.activity.working) pinnedTurnId=status.activity.turnId;
   }
   const session=await client.post('/api/relay/device/sessions',{conversationId,title,mode:command,...(pinnedTurnId?{pinnedTurnId}:{})});
-  const value={id:session.id,conversationId,title,mode:command,...(session.registrationKey?{registrationKey:session.registrationKey}:{}),...(pinnedTurnId?{pinnedTurnId}:{})};
+  const value={id:session.id,conversationId,title,mode:command,...(session.registrationKey?{registrationKey:session.registrationKey}:{}),...(Number.isSafeInteger(session.modeRevision)?{modeRevision:session.modeRevision}:{}),...(pinnedTurnId?{pinnedTurnId}:{})};
   await atomicJson(path,[...sessions.filter(s=>s.conversationId!==conversationId),value]);
   console.log(`Registered ${command}: ${conversationId}. The existing Notex subscription is unchanged.`);
 }
