@@ -81,3 +81,13 @@ test('PC partial answers are checked against the fresh question without sending 
 test('unavailable old bridge reports unknown without closing an existing question',async()=>{
  const f=agentFixture({read:async()=>{throw Object.assign(new Error('Reload required'),{code:'IPC_QUESTIONS_UNAVAILABLE'});}});await f.agent.tick({...f.snapshot,questionReplies:[]});assert.equal(f.calls.find(c=>c.path.endsWith('/questions')).data.items[0].known,false);
 });
+
+test('only new public questions and real replies trigger diagnostics; passive reads do not',async()=>{
+ const f=agentFixture(),events=[];f.options.onMessage=(key,error)=>events.push({key,code:error?.code});const agent=new QuestionAgent(f.options);
+ await agent.tick({...f.snapshot,questionReplies:[]});assert.equal(events.length,1);assert.match(events[0].key,/^question:.*:[a-f0-9]{64}$/);assert.ok(!events[0].key.includes(request.questions[0].question));
+ await agent.tick({...f.snapshot,questionReplies:[]});assert.equal(events.length,1);
+ await agent.tick(f.snapshot);assert.equal(events.filter(e=>e.key.startsWith('answer:')).length,1);assert.equal(f.submitted,1);
+ const g=agentFixture({read:async()=>{throw Object.assign(Error('unavailable'),{code:'IPC_BRIDGE_NOT_RUNNING'});}}),failures=[];g.options.onMessage=(key,error)=>failures.push({key,code:error?.code});const failed=new QuestionAgent(g.options);
+ await failed.tick({...g.snapshot,questionReplies:[]});assert.equal(failures.length,0);
+ await failed.tick(g.snapshot);assert.equal(failures.at(-1).code,'IPC_BRIDGE_NOT_RUNNING');
+});

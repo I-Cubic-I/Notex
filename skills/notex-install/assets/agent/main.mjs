@@ -29,21 +29,21 @@ async function main() {
   const registrations=()=>readJson(join(dataDir,'sessions.json'),[]);
   const attachments=new AttachmentSender({root:dataDir,client,registrations});
   const diagnostics=new DiagnosticReporter({root:dataDir,client});
-  const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
+  const onMessage=(key,error)=>diagnostics.message(key,error);
+  const controls=new ControlEngine({client,registrations,onMessage,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
   const inputs=method=>async request=>{const ipc=new CodexIpcClient();try{return await ipc[method](request);}finally{ipc.close();}};
-  const questions=new QuestionAgent({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readInputs:inputs('readUserInputs'),submit:inputs('submitUserInput')});
+  const questions=new QuestionAgent({client,registrations,onMessage,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readInputs:inputs('readUserInputs'),submit:inputs('submitUserInput')});
   const activity=new ActivityReporter({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),current:id=>monitor.current(id),readProgress:request=>reader.readProgress(request),enabled:config.enableActivityStatus!==false});
   const observeLocal=async()=>localActivity(await registrations(),id=>monitor.current(id));
-  const engine=new AgentEngine({client,registrations,sendCompletion:r=>attachments.send(r),isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
+  const engine=new AgentEngine({client,registrations,onMessage,sendCompletion:r=>attachments.send(r),isStopped:()=>stopped,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),
     startTurn:async request=>{const settings=(await readJson(statePath)).modelOverrides?.[request.conversationId];const ipc=new CodexIpcClient();try{return await ipc.startTurn({...request,...(settings?{settings}:{})});}finally{ipc.close();}},
     readCompletion:request=>reader.read(request),readStatus:id=>readConversationStatus({id}),
     observeStatus:async id=>{const activity=monitor.current(id);return {available:activity.known,activity};}});
   const stop=()=>{stopped=true;abort.abort();monitor.stop();diagnostics.stop();};
   process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try {
-    diagnostics.start();
     console.log('Notex Relay PC agent running. Local sessions execute on this PC.');
     while(!stopped) {
       let wait=10_000;

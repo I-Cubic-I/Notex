@@ -1,6 +1,8 @@
 # Site compatibility status
 
-For a paired PC, the running agent sends a read-only compatibility report about once a minute. The Site PC card distinguishes PC connectivity from Codex health. Unknown or stale diagnostics are not treated as healthy. The Site cannot receive errors from an unpaired PC or a script that cannot run.
+Automatic diagnosis is message-driven. Check on the first Notex message, on a new message after at least seven days without message activity, or after an actual Codex communication failure during message handling. Continuous regular use reuses the result; seven days since the last diagnostic alone does not trigger a check. There is no startup probe, periodic diagnostic timer or extension file watcher. Starting an agent or refreshing the Site does not trigger diagnosis.
+
+The durable local cache survives agent restarts. Duplicate delivery retries do not count as new activity. Diagnostics run independently of the user's action. Repeated failures throttle full probes to once a minute, but that throttle never schedules a future probe: retry only with a later message. The Site card shows the last observed result, not current health. A cached compatibility warning can remain after repair until another qualifying message diagnosis; `Doctor` gives an immediate local check without changing the Site report.
 
 `Doctor` remains a local check and now prints a compatibility code after a successful connection. A code such as `bridge_reload_required` can coexist with a working connection: installed code or extension versions differ from the running bridge. Finish active work before the user reloads VS Code. Do not reload automatically during this conversation, re-pair, change tokens, or loosen the legacy version check to remove a warning.
 

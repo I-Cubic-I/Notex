@@ -6,7 +6,7 @@ Slack에서 자신의 Windows PC에 열린 VS Code Codex 대화에 후속 작업
 
 설치한 기능을 직접 확인하려면 [단계별 수동 점검 지침서](docs/reference/manual-verification.md)를 따라가세요. 복사해서 보낼 요청, 기대 결과, 알림·모델 설정 복구 절차와 결과 기록표가 있습니다.
 
-연결된 PC의 Codex 호환성은 Site의 PC 카드에서 확인합니다. 경고를 펼치면 원인·확인한 버전과 업데이트·Issue 안내가 나옵니다. [PC 진단 안내](docs/reference/pc-diagnostics.md)를 참고하세요.
+연결된 PC의 마지막 Codex 호환성 진단은 Site의 PC 카드에서 확인합니다. 첫 메시지, 7일 이상 유휴 후의 새 메시지, 실제 통신 오류에서만 진단하며 상시 검사하지 않습니다. 경고를 펼치면 원인·확인한 버전과 업데이트·Issue 안내가 나옵니다. [PC 진단 안내](docs/reference/pc-diagnostics.md)를 참고하세요.
 
 ## 제공 범위
 

@@ -71,19 +71,19 @@
     },
     {
       "path": "controls.mjs",
-      "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
+      "sha256": "2847ee81454d4621fde0d0de63c5c3940c07baead05ad284d3350f82274bcfb3"
     },
     {
       "path": "diagnostic-protocol.mjs",
-      "sha256": "507784f6a60f94c2ec84c4b7c79bfa899742fd3f2d1dc3dcd4acfce900774e7e"
+      "sha256": "1d3da29eb992d066ba00d6b596093c139a46ff7239c3ceed89776b14d9bd2195"
     },
     {
       "path": "diagnostics.mjs",
-      "sha256": "0f53dbab2535175f5d46983853c25e0e5dbb2746b9867f9822eac5d909d14f8d"
+      "sha256": "eabbd33c415f6b83fd42d939e77a7bca4c6fd52bf74c65288c94a1d4875330d8"
     },
     {
       "path": "engine.mjs",
-      "sha256": "c2b05a0b308ee48f57e5dbc6a97348e1b222ff98de99beaba498ae75b0429e7f"
+      "sha256": "d5090ea76671610083909f9ddfca682afd652f137aaa694e23a55929aee86a1c"
     },
     {
       "path": "local.mjs",
@@ -91,7 +91,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "3e9c0aa7dc5199c5bfaba721cbe98f0eabb447aa2cc32401f7d701ad77345cc9"
+      "sha256": "fac6f34b26e932dea63ef11b0da3d1954354fd0ae1b43bcb011d0e3b44f9b4c7"
     },
     {
       "path": "polling.mjs",
@@ -107,7 +107,7 @@
     },
     {
       "path": "questions.mjs",
-      "sha256": "30bd692b0ef411252dbb6b8160371523b0cbceb01dc5adad49bfbee261ae29b8"
+      "sha256": "a55c8459eba097b9399ceb77f1aa31e30dae240ce9713c353e91dd5cd77fcfeb"
     },
     {
       "path": "scripts/Pair.ps1",

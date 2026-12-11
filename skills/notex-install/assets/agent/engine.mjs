@@ -3,8 +3,9 @@
 const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/;
 const definitelyNotSent=new Set(['IPC_NO_OWNER','IPC_VERSION_MISMATCH','IPC_TRANSPORT_UNAVAILABLE','IPC_BRIDGE_NOT_RUNNING','IPC_COMMANDS_UNAVAILABLE','IPC_SESSION_NOT_REGISTERED','IPC_BUSY','IPC_EXTENSION_MISMATCH','IPC_EXTENSION_AMBIGUOUS','IPC_INVALID_ARGUMENT','IPC_CONNECT_TIMEOUT','IPC_CLOSED']);
 export class AgentEngine {
-  constructor({client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus=readStatus,isStopped=()=>false,sendCompletion}) {
+  constructor({client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus=readStatus,isStopped=()=>false,sendCompletion,onMessage=()=>{}}) {
     Object.assign(this,{client,readState,saveState,registrations,startTurn,readCompletion,readStatus,observeStatus,isStopped});
+    this.message=(key,error)=>{try{onMessage(key,error);}catch{}};
     this.sendCompletion=sendCompletion??(({payload})=>client.post('/api/relay/device/completions',payload));
   }
   async tick(snapshot) {
@@ -27,8 +28,10 @@ export class AgentEngine {
         if(!idPattern.test(job.id) || typeof job.prompt!=='string' || !job.prompt.trim() || job.prompt.length>20000) throw new Error('Invalid job received.');
         saved=state.jobs[job.id]={phase:'prepared',sessionId:job.session_id};
         await this.saveState(state);
+        this.message('job:'+job.id);
         const activity=await this.readStatus(registration.conversationId);
         if(!activity?.available || activity.activity?.working) {
+          if(!activity?.available)this.message('job:'+job.id,{code:'IPC_DISCONNECTED'});
           saved.phase='failed'; saved.error=activity?.activity?.working?'codex_busy':'codex_status_unavailable';
           await this.saveState(state); await this.update(job,{state:'failed',error:saved.error}); continue;
         }
@@ -41,6 +44,7 @@ export class AgentEngine {
           if(!idPattern.test(turnId||'')) throw new Error('turn_id_missing');
           saved.phase='running'; saved.turnId=turnId; await this.saveState(state);
         } catch(error) {
+          this.message('job:'+job.id,error);
           saved.phase=definitelyNotSent.has(error.code)&&!error.outcomeUnknown?'failed':'uncertain';
           saved.error=/^[a-zA-Z0-9_]{1,80}$/.test(error.code||'')?error.code:'execution_unconfirmed';
           await this.saveState(state); await this.update(job,{state:saved.phase,error:saved.error}); continue;
@@ -54,6 +58,7 @@ export class AgentEngine {
         const completion=saved.completion || await this.readCompletion({id:registration.conversationId,turnId:saved.turnId});
         if(completion?.id===registration.conversationId && completion.turnId===saved.turnId && typeof completion.text==='string') {
           saved.completion={id:completion.id,turnId:completion.turnId,text:completion.text,...(typeof completion.cwd==='string'?{cwd:completion.cwd}:{})}; await this.saveState(state);
+          this.message('completion:'+job.session_id+':'+saved.turnId);
           await this.sendCompletion({payload:{sessionId:job.session_id,jobId:job.id,claimToken:job.claim_token,turnId:saved.turnId,text:completion.text},completion:saved.completion,registration:{...registration,registrationKey:session.registration_key??registration.registrationKey}});
           saved.phase='completed'; delete saved.completion; await this.saveState(state);
         }
@@ -88,6 +93,7 @@ export class AgentEngine {
       if(Object.values(state.jobs).some(j=>j.sessionId===watch.sessionId && j.turnId===watch.turnId)) { watch.done=true; await this.saveState(state); continue; }
       const completion=await this.readCompletion({id:watch.conversationId,turnId:watch.turnId});
       if(!completion || completion.id!==watch.conversationId || completion.turnId!==watch.turnId) continue;
+      this.message('completion:'+watch.sessionId+':'+watch.turnId);
       await this.sendCompletion({payload:{sessionId:watch.sessionId,turnId:watch.turnId,text:completion.text,request:completion.inputMessages?.[0]},completion,registration:{...allowed.get(watch.sessionId),registrationKey:session.registration_key??allowed.get(watch.sessionId).registrationKey}});
       watch.done=true; await this.saveState(state);
     }

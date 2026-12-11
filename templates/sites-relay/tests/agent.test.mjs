@@ -21,6 +21,16 @@ test('restarting after a dispatch journal entry never repeats the Codex instruct
  assert.ok(f.requests.every(r=>r.body.state==='uncertain'));
 });
 
+test('diagnostics observe actual messages and failures, not idle polls, without gating execution',async()=>{
+ const events=[];const f=setup({onMessage:(key,error)=>events.push({key,code:error?.code})});
+ await f.engine.tick({...f.snapshot,jobs:[]});assert.equal(events.length,0);
+ await f.engine.tick(f.snapshot);await f.engine.tick(f.snapshot);assert.equal(f.starts,1);assert.deepEqual(events,[{key:'job:job-00000001',code:undefined}]);
+ const failed=setup({onMessage:(key,error)=>events.push({key,code:error?.code}),startTurn:async()=>{throw Object.assign(Error('private'),{code:'IPC_DISCONNECTED'});}});
+ await failed.engine.tick(failed.snapshot);assert.equal(events.at(-1).code,'IPC_DISCONNECTED');
+ const completion=setup({onMessage:()=>{throw Error('diagnostic failure');},readCompletion:async()=>({id:'conversation-01',turnId:'turn-00000001',text:'done'})});
+ await completion.engine.tick(completion.snapshot);assert.equal(completion.starts,1);assert.equal(completion.requests.filter(r=>r.path.endsWith('completions')).length,1);
+});
+
 test('stopping during pre-dispatch checks prevents a new Codex turn',async()=>{
  let stopped=false;
  const f=setup({isStopped:()=>stopped,readStatus:async()=>{stopped=true;return {available:true,activity:{working:false}};}});

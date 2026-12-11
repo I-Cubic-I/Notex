@@ -20,7 +20,7 @@ export function formatStatus({state,context,limits},session,override) {
   return lines.join('\n');
 }
 export class ControlEngine {
-  constructor({client,readState,saveState,registrations,inspect,readProgress,now=Date.now}){Object.assign(this,{client,readState,saveState,registrations,inspect,readProgress,now});}
+  constructor({client,readState,saveState,registrations,inspect,readProgress,now=Date.now,onMessage=()=>{}}){Object.assign(this,{client,readState,saveState,registrations,inspect,readProgress,now});this.message=(key,error)=>{try{onMessage(key,error);}catch{}};}
   async tick(commands=[]) {
     for(const command of commands){
       if(!id.test(command.id??'')||!id.test(command.conversation_id??'')||!['status','models','model','progress'].includes(command.kind)||command.expires_at<=this.now())continue;
@@ -30,6 +30,7 @@ export class ControlEngine {
       if(!saved){
         let text,progress;
         const session=(await this.registrations()).find(s=>s.id===command.session_id&&s.conversationId===command.conversation_id&&s.mode!=='off');
+        if(session)this.message('control:'+command.id);
         try {
           if(!session)text='이 대화는 PC에 연결되어 있지 않습니다.';
           else if(command.kind==='progress'){
@@ -70,7 +71,7 @@ export class ControlEngine {
               }
             }
           }
-        }catch(error){text=command.kind==='progress'
+        }catch(error){if(session)this.message('control:'+command.id,error);text=command.kind==='progress'
           ?progressFailures[error?.code]||'PC에서 진행 기록을 읽는 중 오류가 발생했습니다. 잠시 후 🔎를 뺐다가 다시 달아 주세요.'
           :failures[error?.code]||'관리 정보를 확인하지 못했습니다. PC 연결을 확인한 뒤 다시 요청해 주세요. 작업은 시작하지 않았습니다.';}
         // Persist the model preference and the result atomically before sending.

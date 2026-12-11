@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {collectDiagnostic,DiagnosticReporter} from '../../../skills/notex-install/assets/agent/diagnostics.mjs';
 import {atomicJson,readJson} from '../../../skills/notex-install/assets/agent/local.mjs';
+import {DIAGNOSTIC_IDLE_MS} from '../../../skills/notex-install/assets/agent/diagnostic-protocol.mjs';
 const fingerprint='a'.repeat(64),version='26.1201.41126';
 const hello={version,transport:'app-server-stdio',runningVersions:[version],builds:[fingerprint],capabilities:['controls-v1','questions-v1']};
 async function collect(extra={}){
@@ -29,14 +30,51 @@ test('timeout and stop close a connection and never create a late connection',as
  let release,connections=0;const pending=new Promise(resolve=>{release=resolve;});const q=await collectDiagnostic({isConfigured:()=>pending,clientFactory:()=>{connections++;throw Error('unexpected');},timeoutMs:10});assert.equal(q.code,'diagnostic_timeout');release(true);await new Promise(resolve=>setImmediate(resolve));assert.equal(connections,0);
  const abort=new AbortController();abort.abort();const s=await collectDiagnostic({signal:abort.signal,isConfigured:async()=>true,clientFactory:()=>{connections++;}});assert.equal(s.code,'diagnostic_timeout');assert.equal(connections,0);
 });
-test('reporter is nonblocking, throttled, restart-safe and independent of Site failures',async t=>{
- const root=await mkdtemp(join(tmpdir(),'notex-diagnostic-'));t.after(()=>rm(root,{recursive:true,force:true}));let now=1,release;const reports=[];
- const reporter=new DiagnosticReporter({root,now:()=>now,client:{post:async(p,b)=>{assert.equal(p,'/api/relay/device/diagnostics');reports.push(b);}},probe:()=>new Promise(resolve=>{release=resolve;})});
- assert.equal(reporter.kick(),undefined);const first=reporter.pending;reporter.kick();assert.equal(reporter.pending,first);
- while(!release)await new Promise(resolve=>setImmediate(resolve));release((await collect()).result);await first;assert.equal(reports[0].sequence,1);reporter.kick();assert.equal(reporter.pending,null);
- const restart=new DiagnosticReporter({root,now:()=>now,client:{post:async(p,b)=>{reports.push(b);throw Error('Site offline');}},probe:async()=>(await collect()).result});restart.kick();await restart.pending;assert.equal(reports[1].sequence,2);assert.equal((await readJson(join(root,'diagnostic-sequence.json'))).sequence,2);restart.stop();reporter.stop();
+async function reporterFixture(t,extra={}){
+ const root=await mkdtemp(join(tmpdir(),'notex-diagnostic-'));t.after(()=>rm(root,{recursive:true,force:true}));let now=1800000000000,probes=0;const reports=[];
+ const options={root,now:()=>now,client:{post:async(p,b)=>{assert.equal(p,'/api/relay/device/diagnostics');reports.push(b);}},probe:async()=>{probes++;return (await collect()).result;},...extra};
+ const reporter=new DiagnosticReporter(options);t.after(()=>reporter.stop());
+ return {root,reporter,reports,options,get probes(){return probes;},advance:ms=>{now+=ms;},send:async(key,error)=>{assert.equal(reporter.message(key,error),undefined);await reporter.pending;}};
+}
+test('no startup or idle diagnosis; first message and exactly seven idle days trigger checks',async t=>{
+ const f=await reporterFixture(t);assert.equal(DIAGNOSTIC_IDLE_MS,604800000);f.advance(DIAGNOSTIC_IDLE_MS*2);await new Promise(r=>setImmediate(r));assert.equal(f.probes,0);assert.equal(await readJson(join(f.root,'diagnostic-state.json'),null),null);
+ await f.send('first');assert.equal(f.probes,1);f.advance(DIAGNOSTIC_IDLE_MS-1);await f.send('second');assert.equal(f.probes,1);
+ f.advance(DIAGNOSTIC_IDLE_MS);assert.equal(f.probes,1);await f.send('third');assert.equal(f.probes,2);assert.deepEqual(f.reports.map(r=>r.sequence),[1,2]);
 });
-test('stopped reporter never posts a late result; invalid sequence is preserved',async t=>{
- const root=await mkdtemp(join(tmpdir(),'notex-diagnostic-'));t.after(()=>rm(root,{recursive:true,force:true}));let release,posts=0;const reporter=new DiagnosticReporter({root,client:{post:async()=>{posts++;}},probe:()=>new Promise(resolve=>{release=resolve;})});reporter.kick();const pending=reporter.pending;while(!release)await new Promise(resolve=>setImmediate(resolve));reporter.stop();release((await collect()).result);await pending;assert.equal(posts,0);
- await atomicJson(join(root,'diagnostic-sequence.json'),{version:1,sequence:'bad'});const bad=new DiagnosticReporter({root,client:{post:async()=>{posts++;}},probe:async()=>{throw Error('must not probe');}});bad.kick();await bad.pending;assert.equal(posts,0);assert.equal((await readJson(join(root,'diagnostic-sequence.json'))).sequence,'bad');bad.stop();
+test('regular messages reuse the result beyond a week; restart preserves activity and cache',async t=>{
+ const f=await reporterFixture(t);await f.send('first');
+ for(let n=0;n<4;n++){f.advance(6*86400000);await f.send('regular-'+n);}assert.equal(f.probes,1);
+ f.reporter.stop();const restarted=new DiagnosticReporter(f.options);t.after(()=>restarted.stop());f.advance(6*86400000);restarted.message('after-restart');await restarted.pending;assert.equal(f.probes,1);
+ f.advance(DIAGNOSTIC_IDLE_MS);restarted.message('after-long-idle');await restarted.pending;assert.equal(f.probes,2);
+});
+test('delivery retries are not new activity and never trigger idle rechecks',async t=>{
+ const f=await reporterFixture(t);await f.send('same-message');const before=await readJson(join(f.root,'diagnostic-state.json'));
+ f.advance(DIAGNOSTIC_IDLE_MS+1);await f.send('same-message');assert.equal(f.probes,1);assert.equal((await readJson(join(f.root,'diagnostic-state.json'))).lastMessageAt,before.lastMessageAt);
+ await f.send('new-message');assert.equal(f.probes,2);
+});
+test('message transport failures are reported without probe storms and recover on a later message',async t=>{
+ const f=await reporterFixture(t);await f.send('first');await f.send('first',{code:'IPC_RESPONSE_MISMATCH',message:'private detail'});
+ assert.equal(f.probes,1);assert.equal(f.reports.at(-1).code,'protocol_changed');assert.ok(!JSON.stringify(f.reports).includes('private'));
+ await f.send('first',{code:'IPC_RESPONSE_MISMATCH'});assert.equal(f.reports.length,2);
+ f.advance(60000);await f.send('recovery');assert.equal(f.probes,2);assert.equal(f.reports.at(-1).code,'ok');
+ f.advance(60000);await f.send('failed-message',{code:'IPC_DISCONNECTED'});assert.equal(f.probes,3);assert.equal(f.reports.at(-1).code,'connection_unavailable');
+});
+test('slow diagnosis never blocks callers and a concurrent failure supersedes hello success',async t=>{
+ let release;const f=await reporterFixture(t,{probe:()=>new Promise(r=>{release=r;})});
+ assert.equal(f.reporter.message('first'),undefined);while(!release)await new Promise(r=>setImmediate(r));
+ assert.equal(f.reporter.message('first',{code:'IPC_DISCONNECTED'}),undefined);const pending=f.reporter.pending;release((await collect()).result);await pending;
+ assert.equal(f.reports.at(-1).code,'connection_unavailable');assert.equal(f.reports.length,2);
+});
+test('upload failures wait for a later message and sequence survives retries and restart',async t=>{
+ let fail=true;const reports=[];const f=await reporterFixture(t,{client:{post:async(p,b)=>{reports.push(b);if(fail)throw Error('offline');}}});
+ await f.send('first');f.advance(60000);assert.equal(reports.length,1);fail=false;await f.send('second');assert.deepEqual(reports.map(r=>r.sequence),[1,2]);
+ f.reporter.stop();const restarted=new DiagnosticReporter(f.options);t.after(()=>restarted.stop());f.advance(60000);restarted.message('third');await restarted.pending;assert.equal(reports.length,2);
+});
+test('stop suppresses late publication; invalid cache and counter are preserved',async t=>{
+ let release;const f=await reporterFixture(t,{probe:()=>new Promise(r=>{release=r;})});f.reporter.message('first');const pending=f.reporter.pending;while(!release)await new Promise(r=>setImmediate(r));f.reporter.stop();release((await collect()).result);await pending;assert.equal(f.reports.length,0);
+ const g=await reporterFixture(t);await atomicJson(join(g.root,'diagnostic-sequence.json'),{version:1,sequence:'bad'});await g.send('first');assert.equal(g.reports.length,0);assert.equal((await readJson(join(g.root,'diagnostic-sequence.json'))).sequence,'bad');
+ const h=await reporterFixture(t);await atomicJson(join(h.root,'diagnostic-state.json'),{version:999});await h.send('first');assert.equal(h.probes,0);assert.equal((await readJson(join(h.root,'diagnostic-state.json'))).version,999);
+});
+test('clock rollback rechecks only when a new message arrives',async t=>{
+ const f=await reporterFixture(t);await f.send('first');f.advance(-60000);assert.equal(f.probes,1);await f.send('after-clock-change');assert.equal(f.probes,2);
 });

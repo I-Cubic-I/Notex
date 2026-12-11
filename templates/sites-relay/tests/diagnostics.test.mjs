@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from './harness.mjs';
-import {validDiagnostic,DIAGNOSTIC_TTL} from '../relay/diagnostic-protocol.mjs';
+import {validDiagnostic,DIAGNOSTIC_IDLE_MS} from '../relay/diagnostic-protocol.mjs';
 import {diagnosticView,REPOSITORY_URL,ISSUE_URL} from '../relay/diagnostic-view.mjs';
 const report=(extra={})=>({version:1,sequence:1,code:'ok',transport:'bridge',extensionVersion:'26.1201.41126',runningVersions:['26.1201.41126'],agentVersion:'diagnostics-1',...extra});
 test('diagnostic endpoint binds reports to authenticated PC and exposes no credentials in admin view',async t=>{
@@ -29,7 +29,9 @@ test('unknown, stale, warning and recovered health are distinct from the PC conn
  const now=1800000000000,base={paired:1,revoked:0,diagnostic_json:JSON.stringify(report()),diagnostic_checked_at:now};
  assert.equal(diagnosticView(base,now).tone,'healthy');assert.equal(diagnosticView({...base,paired:0},now),null);assert.equal(diagnosticView({...base,revoked:1},now),null);
  for(const json of [null,'not json','{}',JSON.stringify(report({code:'unrecognized'}))])assert.equal(diagnosticView({...base,diagnostic_json:json},now).tone,'neutral');
- const stale=diagnosticView(base,now+DIAGNOSTIC_TTL+1);assert.equal(stale.tone,'neutral');assert.equal(stale.stale,true);assert.match(stale.description,/현재/);
- const warning=diagnosticView({...base,diagnostic_json:JSON.stringify(report({code:'bridge_reload_required'}))},now+DIAGNOSTIC_TTL+1);assert.equal(warning.tone,'warning');assert.equal(warning.stale,true);assert.match(warning.description,/작업을 마친 뒤/);assert.match(warning.description,/마지막 진단/);
+ assert.equal(diagnosticView(base,now+180001).tone,'healthy');assert.match(diagnosticView(base,now).label,/마지막/);
+ assert.equal(diagnosticView(base,now+DIAGNOSTIC_IDLE_MS-1).stale,false);
+ const stale=diagnosticView(base,now+DIAGNOSTIC_IDLE_MS);assert.equal(stale.tone,'neutral');assert.equal(stale.stale,true);assert.match(stale.description,/현재/);assert.match(stale.description,/7일 이상 메시지/);
+ const warning=diagnosticView({...base,diagnostic_json:JSON.stringify(report({code:'bridge_reload_required'}))},now+DIAGNOSTIC_IDLE_MS);assert.equal(warning.tone,'warning');assert.equal(warning.stale,true);assert.match(warning.description,/작업을 마친 뒤/);assert.match(warning.description,/마지막 진단/);
  assert.equal(REPOSITORY_URL,'https://github.com/I-Cubic-I/Notex');assert.equal(ISSUE_URL,REPOSITORY_URL+'/issues/new');
 });

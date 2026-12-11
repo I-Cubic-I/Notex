@@ -30,7 +30,7 @@ Invoke helper files with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigne
 
 ## Compatibility diagnosis
 
-For a Site PC warning, read [Site compatibility status](references/diagnostics.md). A paired running agent reports basic diagnostics even before a conversation is registered.
+For a Site PC warning, read [Site compatibility status](references/diagnostics.md). Automatic diagnostics run only while handling Notex messages: first use, after at least seven idle days, or after actual Codex communication failures. Starting an agent alone does not run a diagnostic.
 
 Run `scripts/Manage.ps1 -Action Doctor` before the first conversation registration. It checks the local connection without sending a prompt. Older supported extensions use the legacy adapter; its version allowlist must not be widened during diagnosis.
 

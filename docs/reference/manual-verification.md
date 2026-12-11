@@ -21,7 +21,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Acti
 
 **정상:** `installed: true`, `paired: true`, `agent: running`이고, `Doctor`가 Codex 연결 가능을 표시합니다. 새 VS Code 브리지에서는 `Question replies: available.`도 확인합니다. 이 진단은 Slack 테스트 메시지나 Codex 작업을 보내지 않습니다.
 
-Site의 **내 PC** 카드에서도 진단 상태를 확인합니다. 경고 아이콘에 마우스를 올리고 클릭해 버전·원인·해결 링크가 보이는지 확인하세요. 모바일은 눌러서 펼칩니다. 아직 보고가 없거나 마지막 정상 진단이 오래됐으면 대기 상태여야 합니다. [경고별 조치](pc-diagnostics.md) 후 약 1분 뒤 새 진단에서 해제되는지 확인합니다. 오류 표시를 시험하려고 Codex 버전을 강제로 바꾸거나 현재 작업 중인 VS Code를 종료할 필요는 없습니다.
+Site의 **내 PC** 카드에서도 진단 상태를 확인합니다. 경고 아이콘에 마우스를 올리고 클릭해 버전·원인·해결 링크가 보이는지 확인하세요. 모바일은 눌러서 펼칩니다. 처음 설치했다면 아래 메시지 테스트 전에는 **첫 메시지 진단 대기**일 수 있습니다. 첫 메시지, 7일 이상 메시지가 없다가 다시 사용할 때, 실제 Codex 통신 오류가 발생한 메시지에서만 자동 진단합니다. 실행기를 켜 두거나 Site를 새로고침해도 검사하지 않습니다. [경고별 조치](pc-diagnostics.md) 후 즉시 상태를 확인하려면 로컬 `Doctor`를 사용하며, Site의 과거 경고는 다음 재진단까지 남을 수 있습니다. 오류 표시를 시험하려고 Codex 버전을 강제로 바꾸거나 현재 작업 중인 VS Code를 종료할 필요는 없습니다.
 
 `stopped`이면 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Action Start`로 한 번 시작합니다. 질문 기능을 위해 창 다시 로드가 필요하다고 나오면 **진행 중인 작업을 먼저 끝낸 뒤** `Developer: Reload Window`를 실행하고 진단을 다시 확인합니다. 잠금 오류나 인증 오류가 있으면 [문제 해결](../setup/05-operation.md)을 먼저 따릅니다.
 
