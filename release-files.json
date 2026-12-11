@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "a99ab8c11f1b10f2e3be5318c5a90671364f8739915c5a5e2268d63c74e78889"
+      "sha256": "7aa26f97a9090ae306942d1ee762339af8f4a4e21be5e81b03a090deee88f37f"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -26,10 +26,6 @@
       "sha256": "20bb3a7c3d1c1ba61690c2be1045d62f983d56e76a8b21eed36152dd5f924a66"
     },
     {
-      "path": "docs/reference/manual-verification.md",
-      "sha256": "dcc5d285bf23093fcb420ff888754bb0cfb03b256f8ce3b2227b36fb9e0dc5cd"
-    },
-    {
       "path": "docs/reference/message-formatting.md",
       "sha256": "e1b42310858230109dbf3ba0f1d1a94d30edaf984b6b7548ebb10ddd0f79fc83"
     },
@@ -39,7 +35,7 @@
     },
     {
       "path": "docs/reference/pc-diagnostics.md",
-      "sha256": "c207585cf8a2476091e4de39abfcecd3cadf78d33d339ba8124b864b9dd23ad0"
+      "sha256": "ee6a2785799b507218cb8f90bec20eac551b04ab07c92193658f1e0071c5240e"
     },
     {
       "path": "docs/reference/question-replies.md",
@@ -79,7 +75,7 @@
     },
     {
       "path": "docs/setup/05-operation.md",
-      "sha256": "a5b47e5cee3e9147b3269966c438fee8792488db2fa0b8cffccf0f636d200145"
+      "sha256": "b0b56d577ebc82ebcc7b5ead7f052ffb52da1e1b8c1e9ef51b49c190ad606ad5"
     },
     {
       "path": "docs/setup/README.md",
