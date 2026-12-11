@@ -23,8 +23,6 @@
 4. 수신기를 상시 실행할 Windows PC와 Node.js 24 이상.
 5. [Site 템플릿](../../templates/sites-relay/README.md)을 복사할 별도 작업 폴더.
 
-Sites 사용 가능 여부는 계정과 환경에서 확인하세요. 서비스 접근 토큰을 사용할 수 없다면, 공개 범위를 Public으로 바꿔 진행하는 대신 비공개 구성이 가능한지 먼저 확인합니다. [Sites 데이터와 서비스 연결 안내](https://learn.chatgpt.com/docs/sites/data-and-connections)
-
 ## 설치 순서
 
 1. [Slack 앱](01-slack.md)을 만들어 토큰 종류와 식별자를 준비합니다.
