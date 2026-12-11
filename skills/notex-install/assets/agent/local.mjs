@@ -2,6 +2,8 @@ import { readFile, mkdir, open, rename, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import {readCredentials} from './linux/credentials.mjs';
+import {readPrivateJson} from './linux/files.mjs';
 
 export const dataDir = fileURLToPath(new URL('../.agent-local/', import.meta.url));
 export async function readJson(path, fallback) {
@@ -38,7 +40,12 @@ export class RelayClient {
   }
 }
 export async function loadRuntime() {
-  const config=await readJson(join(dataDir,'config.json'));
+  const config=process.platform==='linux'?await readPrivateJson(join(dataDir,'config.json')):await readJson(join(dataDir,'config.json'));
+  if(process.platform==='linux') {
+    const secrets=await readCredentials(dataDir);
+    if(!config?.deviceId)throw new Error('Pair this work PC first.');
+    return {config,client:new RelayClient({origin:config.origin,token:secrets.deviceToken,siteAccessToken:secrets.siteAccessToken})};
+  }
   if(!config || !process.env.NOTEX_RELAY_DEVICE_TOKEN) throw new Error('Run agent/scripts/Start.ps1 after pairing this PC.');
   const client=new RelayClient({origin:config.origin,token:process.env.NOTEX_RELAY_DEVICE_TOKEN,siteAccessToken:process.env.NOTEX_RELAY_SITE_ACCESS_TOKEN});
   return {config,client};

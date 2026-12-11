@@ -1,6 +1,6 @@
 # Notex
 
-Slack에서 자신의 Windows PC에 열린 VS Code Codex 대화에 후속 작업을 요청하고, 결과를 같은 Slack 스레드에서 받는 개인용 도구입니다. 코딩 작업은 해당 PC에서 실행합니다.
+Slack에서 자신의 작업 PC에 열린 VS Code Codex 대화에 후속 작업을 요청하고, 결과를 같은 Slack 스레드에서 받는 개인용 도구입니다. 코딩 작업은 해당 PC에서 실행합니다. Windows 로컬 환경과 초기 지원 단계인 [Linux Remote SSH](docs/setup/04-linux.md)를 제공합니다.
 
 **처음 구성한다면 [전체 DIY 가이드](docs/setup/README.md)부터 읽으세요.** 자신의 Slack 앱, 비공개 Sites 중계기, 상시 실행할 Slack 수신기를 준비한 다음 작업 PC를 연결하는 순서입니다. 기존 Notex 운영자의 Site나 Slack 계정은 사용하지 않습니다.
 
@@ -38,12 +38,13 @@ flowchart LR
 
 ## 시작하기 전에 확인
 
-- 작업 PC: Windows, PowerShell 5.1 이상, Node.js 24 이상, **로컬 VS Code Codex 확장**이 필요합니다. 에이전트 설치에는 npm 의존성 설치가 필요하지 않습니다.
+- Windows 작업 PC: PowerShell 5.1 이상, Node.js 24 이상, **로컬 VS Code Codex 확장**이 필요합니다. 에이전트 설치에는 npm 의존성 설치가 필요하지 않습니다.
+- Linux 작업 PC: Node.js 24 이상과 원격 Linux에 설치된 **VS Code Remote SSH Codex 확장**을 사용합니다. 별도 설정 폴더를 사용하는 접속용 VS Code 창이 필요합니다. 설치·권한·소켓 테스트와 실제 Remote SSH/Slack 왕복 확인 범위는 [Linux 안내](docs/setup/04-linux.md)를 참고하세요.
 - 구형 확장 `26.908.40401`, `26.917.62051`, `26.1007.21434`는 기존 IPC 어댑터를 사용합니다. `26.1201.41126`은 그 통신 경로가 없어 **로컬 VS Code 브리지 설정과 창 다시 로드**가 필요합니다. [PC 설치 안내](docs/setup/04-work-pc.md)를 확인하세요. 버전 검사만 해제하지 마세요.
 - 브리지는 VS Code가 실행하는 Codex 프로세스를 공유해 **원래 대화**에 후속 요청을 전달합니다. 개발용 `chatgpt.cliExecutable` 설정을 사용하는 방식이며, 향후 확장 변경 시 호환성을 다시 확인해야 합니다. 현재 검증 범위와 원복 방법은 [호환성 안내](docs/reference/codex-compatibility.md)에 있습니다.
 - 수신기 PC: Windows와 Node.js 24 이상, 계속 실행할 환경이 필요합니다. 수신기만 실행하는 PC에는 Codex가 필요하지 않습니다.
 - 개인 Site: 자신의 계정에서 Sites 생성·배포·서버 DB·비밀 설정·서비스 접근 토큰을 사용할 수 있어야 합니다. 사용할 수 없다면 이 가이드의 비공개 Sites 구성은 진행할 수 없습니다.
-- 자신의 Slack 워크스페이스에 앱을 설치할 권한이 필요합니다. Codex Cloud, WSL, SSH 원격 대화는 이 에이전트의 지원 대상이 아닙니다.
+- 자신의 Slack 워크스페이스에 앱을 설치할 권한이 필요합니다. Codex Cloud, WSL, VS Code 없이 사용하는 SSH 터미널의 Codex CLI는 이 에이전트의 지원 대상이 아닙니다.
 
 ## 처음부터 만드는 순서
 
@@ -53,18 +54,18 @@ flowchart LR
 | 1 | [Slack 앱 만들기](docs/setup/01-slack.md) | 자신의 봇과 Socket Mode 앱 토큰 |
 | 2 | [개인 Site 만들기](docs/setup/02-sites.md) | 비공개 관리 화면·DB·서비스 인증 |
 | 3 | [Slack 수신기 만들고 실행하기](docs/setup/03-receiver.md) | Slack과 Site를 연결하는 상시 수신기 |
-| 4 | [작업 PC 설치와 대화 연결](docs/setup/04-work-pc.md) | PC별 채널과 Codex 대화 스레드 |
+| 4 | [Windows 작업 PC](docs/setup/04-work-pc.md) · [Linux Remote SSH 작업 PC](docs/setup/04-linux.md) | PC별 채널과 Codex 대화 스레드 |
 | 5 | [검증·재시작·문제 해결](docs/setup/05-operation.md) | 실제 왕복 확인과 운영 방법 |
 
 템플릿을 수정할 때는 [구조와 인증 규약](docs/reference/relay-protocol.md)을 함께 확인하세요. 자신의 계정에서 실제 동작하는지는 각 단계의 완료 조건으로 검증합니다.
 
 ## 이미 Site와 수신기가 있다면
 
-작업 PC의 로컬 VS Code Codex 대화에서 다음과 같이 요청하세요.
+작업 PC의 VS Code Codex 대화에서 다음과 같이 요청하세요. Linux에서는 Remote SSH로 열린 원격 대화에서 요청합니다.
 
 > https://github.com/I-Cubic-I/Notex 의 README와 skills/notex-install/SKILL.md를 읽고 이 PC에 Notex를 설치해줘. notex-install, notex, notex-connect 스킬도 사용자 범위에 함께 등록해줘.
 
-운영자의 Site 주소와 서비스 접근 토큰이 별도로 필요합니다. Site에 로그인해 **내 PC → 새 PC 연결** 코드를 만들고, 별도의 PowerShell 보안 입력창에 코드와 토큰을 입력합니다. 토큰을 Codex 채팅에 붙여 넣지 마세요. 스킬 자체가 토큰을 발급하거나 자동으로 가져오지는 않습니다. 자세한 [수동 설치 방법](docs/setup/04-work-pc.md)도 제공합니다.
+운영자의 Site 주소와 서비스 접근 토큰이 별도로 필요합니다. Site에 로그인해 **내 PC → 새 PC 연결** 코드를 만들고, Windows에서는 열린 PowerShell 창에, Linux에서는 SSH 터미널에 코드와 토큰을 입력합니다. 입력 내용은 가려집니다. 토큰을 Codex 채팅에 붙여 넣지 마세요. 스킬 자체가 토큰을 발급하거나 자동으로 가져오지는 않습니다. 자세한 [Windows 설치](docs/setup/04-work-pc.md)와 [Linux 설치](docs/setup/04-linux.md) 안내도 제공합니다.
 
 스킬을 인식하는 대화에서 목적에 맞게 호출합니다.
 
@@ -92,4 +93,4 @@ Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 �
 
 `.local`, `.agent-local`, `.receiver-local`, `.bridge-local`, `.env`, 인증 파일, 로그, 실행 DB는 공개 대상이 아닙니다. 가이드의 주소는 자리표시자이며 자신의 주소로 바꿉니다. Fork나 새 프로젝트를 공개할 때에도 자신의 실제 값은 비밀 설정과 로컬 보안 저장소에만 보관하세요.
 
-Slack에 사용자가 올린 첨부 파일을 PC로 가져오는 기능은 제공하지 않습니다. Windows 자동 시작 작업도 자동 등록하지 않습니다.
+Slack에 사용자가 올린 첨부 파일을 PC로 가져오는 기능은 제공하지 않습니다. 부팅·로그인 시 자동 시작 작업이나 서비스도 자동 등록하지 않습니다.

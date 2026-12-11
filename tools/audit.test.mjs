@@ -24,6 +24,7 @@ test('the one approved environment example permits only empty values and documen
   check('other/.env.example','SLACK_BOT_TOKEN=\n',/private file/);
 });
 test('publication rejects hosting identities, actual credentials, and private origins',()=>{
+  check('templates/sites-relay/.wrangler/cache/cf.json','{}',/Build cache/);
   check('hosting.json',JSON.stringify({project_id:'appgprj_'+'a'.repeat(32)}),/identity/);
   check('note.md','xoxb-'+'a'.repeat(24),/credential/);
   check('note.md','https://'+'private-example'+'.chatgpt.site',/Sites address/);

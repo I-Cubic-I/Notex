@@ -13,6 +13,7 @@ import {syncSessionModes} from './session-sync.mjs';
 import {QuestionAgent} from './questions.mjs';
 import {AttachmentSender} from './attachments.mjs';
 import {DiagnosticReporter} from './diagnostics.mjs';
+import {processIdentity} from './linux/process.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -21,7 +22,7 @@ async function main() {
   if(initial?.deviceId!==config.deviceId) throw new Error('Journal and device do not match. Re-pair this PC.');
   const lockPath=join(dataDir,'agent.lock');
   const lock=await open(lockPath,'wx',0o600);
-  await lock.writeFile(JSON.stringify({pid:process.pid,deviceId:config.deviceId,processStartedAt:Date.now()-Math.round(process.uptime()*1000)})); await lock.close();
+  await lock.writeFile(JSON.stringify({pid:process.pid,deviceId:config.deviceId,processStartedAt:Date.now()-Math.round(process.uptime()*1000),...(process.platform==='linux'?{linuxProcess:await processIdentity(process.pid)}:{})})); await lock.close();
   let stopped=false; const abort=new AbortController();
   const monitor=new ActivityMonitor();
   const sessionsRoot=process.env.CODEX_HOME?join(process.env.CODEX_HOME,'sessions'):undefined;

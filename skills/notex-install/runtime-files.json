@@ -19,19 +19,23 @@
     },
     {
       "path": "bridge/build.mjs",
-      "sha256": "3729877c92cd90042f887ef073ff177d442e92897f5fa3dbf2de590205d25c57"
+      "sha256": "0193f584f28a3f19f7a38f419dbdd2427f8948bb4725fbd41f238f80e3cece0c"
     },
     {
       "path": "bridge/client.mjs",
-      "sha256": "15a5afffc66ac1585ead67efdee091e245383768d22c1d706270c37d5ca53d6e"
+      "sha256": "b0ecbce04457f9577c9dcb3344b19e88610fd9e98e2b868fc4ed481ddebf2d90"
+    },
+    {
+      "path": "bridge/endpoint.mjs",
+      "sha256": "c95b7a8345ea70caf855c285f4b5b772ff2d6e9ce54413f62f4cc0e3cedebe23"
     },
     {
       "path": "bridge/entry.mjs",
-      "sha256": "786f50823a973db29436fdb07f98913943f7aff77baa60afb909d8bde5846cf6"
+      "sha256": "6b938cf781157b657a73b50681c787b15d0ecc8beba540195f7b53a456b7881e"
     },
     {
       "path": "bridge/environment.mjs",
-      "sha256": "d8eaca94f0ab380ad0c22e90de1ac8f7488be4b87e2269050dc9ee3db2fdf133"
+      "sha256": "5a4b959aae21f6ab4b90c94ffe6543a58027d0f79805e13f3f7d2bb42b1565f2"
     },
     {
       "path": "bridge/launcher.cs",
@@ -86,12 +90,48 @@
       "sha256": "d5090ea76671610083909f9ddfca682afd652f137aaa694e23a55929aee86a1c"
     },
     {
+      "path": "linux/bridge-launch.mjs",
+      "sha256": "7f8c6e8e8fabd0939dc4fbae65c6c6f8a5a042beccdc6168674419942f685001"
+    },
+    {
+      "path": "linux/bridge-setup.mjs",
+      "sha256": "0caedf4acfdee2462037b5ce0fe28c7f0ba72efc746275140e1f0310e56cc3ef"
+    },
+    {
+      "path": "linux/credentials.mjs",
+      "sha256": "c1ca53bdf69cfcaa0054bad061bc75cd1c18378ec243903682cc78961b3a2273"
+    },
+    {
+      "path": "linux/files.mjs",
+      "sha256": "bb7805db0bdc2418969a80239095a3b27821860e44e8d1801df2532e9109e63c"
+    },
+    {
+      "path": "linux/install.mjs",
+      "sha256": "3a9d9edaab7811388099d9764ff4a1c06c39c507726435dd6d59bb51f1b4437e"
+    },
+    {
+      "path": "linux/manage.mjs",
+      "sha256": "11186177ad96119c34b10fd57e3ca1d8231934a98867d6fc1d43dcc19ddecf84"
+    },
+    {
+      "path": "linux/pair.mjs",
+      "sha256": "fdcbdba7fce85e03a6943d0d5c1473897a54e871d63ac79ef66e299283512b4c"
+    },
+    {
+      "path": "linux/process.mjs",
+      "sha256": "9685740b73fde4e7d2de1a452b7a874abbb7a8b4ee64c8a2e468c8d67ea70e26"
+    },
+    {
+      "path": "linux/prompt.mjs",
+      "sha256": "19a24913f5a893b341ef167b05b4b46057c145014d337f7f3508cf16f7944fe9"
+    },
+    {
       "path": "local.mjs",
-      "sha256": "4cf62902d30bddca324daf38ee2e5af3e447a227ce8e3991aba07f75a39b8408"
+      "sha256": "3733ba468d1e18d8bd8a2bcf8872f345f3d0b0dcdc598460f7c0f8ea6e0ea04d"
     },
     {
       "path": "main.mjs",
-      "sha256": "7a5e1672c1e9c072788ca4f69fabb7a847e2cc428bf0a8839e6db33a34ee904b"
+      "sha256": "ec8182cd1f02899df66fe702ab270552867e9c0c301c4dfd93b545ff978a6ed5"
     },
     {
       "path": "polling.mjs",
@@ -139,7 +179,7 @@
     },
     {
       "path": "vendor/codex-client.mjs",
-      "sha256": "2390b389eb22e3b587e5d84c66209765ea4c70964177450b705202defead9010"
+      "sha256": "d83221d29fa51e1f010eae56f27df56b06d94086c9a72e39f8a821fe5febd796"
     },
     {
       "path": "vendor/codex-ipc.mjs",

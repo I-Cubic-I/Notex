@@ -2,13 +2,14 @@ import {EventEmitter} from 'node:events';
 import {createConnection} from 'node:net';
 import {randomUUID} from 'node:crypto';
 import {FrameDecoder,encodeFrame,CodexIpcError} from '../vendor/codex-ipc.mjs';
-import {discoverInstances,readBridgeToken,pipePattern} from './environment.mjs';
+import {discoverInstances,readBridgeToken} from './environment.mjs';
+import {bridgeRoot,checkEndpoint} from './endpoint.mjs';
 
 const fault=(code,message,unknown=false)=>new CodexIpcError(code,message,{outcomeUnknown:unknown});
 class Peer extends EventEmitter {
-  constructor(instance){super();this.instance=instance;this.pending=new Map();this.closed=false;}
+  constructor(instance,root){super();this.instance=instance;this.root=root;this.pending=new Map();this.closed=false;}
   async open(token) {
-    if(!pipePattern.test(this.instance.pipe))throw fault('IPC_INVALID_ENDPOINT','Invalid bridge endpoint.');
+    try{await checkEndpoint(this.instance.pipe,this.instance.id,this.root);}catch{throw fault('IPC_INVALID_ENDPOINT','Invalid bridge endpoint.');}
     await new Promise((resolve,reject)=>{
       const socket=this.socket=createConnection(this.instance.pipe),decoder=new FrameDecoder({maxFrameBytes:1024*1024});
       const timer=setTimeout(()=>{reject(fault('IPC_CONNECT_TIMEOUT','Bridge connection timed out.'));this.close();},1500);
@@ -50,8 +51,8 @@ class Peer extends EventEmitter {
 }
 
 export class BridgeClient extends EventEmitter {
-  constructor({instances=discoverInstances,token=readBridgeToken}={}) {
-    super();this.instances=instances;this.token=token;this.peers=new Map();this.followed=new Map();this.followAttempts=new Map();this.closed=false;this.revision=0;
+  constructor({root=bridgeRoot,instances=()=>discoverInstances(root),token=()=>readBridgeToken(root)}={}) {
+    super();this.root=root;this.instances=instances;this.token=token;this.peers=new Map();this.followed=new Map();this.followAttempts=new Map();this.closed=false;this.revision=0;
   }
   async connect() {
     if(this.closed)throw fault('IPC_CLOSED','Bridge client is closed.');
@@ -76,7 +77,7 @@ export class BridgeClient extends EventEmitter {
     // delay a working editor by one timeout per instance.
     await Promise.all(instances.filter(instance=>!this.peers.has(instance.id)).map(async instance=>{
       if(this.closed)return;
-      const peer=new Peer(instance);
+      const peer=new Peer(instance,this.root);
       try {
         await peer.open(this.credential);if(this.closed){peer.close();return;}
         this.peers.set(instance.id,peer);
@@ -87,7 +88,7 @@ export class BridgeClient extends EventEmitter {
     }));
   }
   async owner({conversationId,hostId='local'}) {
-    if(hostId!=='local')throw fault('IPC_UNSUPPORTED_HOST','Only the original local Windows conversation is supported.');
+    if(hostId!=='local')throw fault('IPC_UNSUPPORTED_HOST','Only the original conversation on this work PC is supported.');
     await this.connect();await this.refreshPeers();const owners=[];
     for(const peer of this.peers.values())if((await peer.request('owner',{conversationId})).owned===true)owners.push(peer);
     if(owners.length>1)throw fault('IPC_EXTENSION_AMBIGUOUS','This conversation is loaded in more than one VS Code process. Close its duplicate view.');

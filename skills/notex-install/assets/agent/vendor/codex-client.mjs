@@ -8,7 +8,9 @@ export class CodexClient extends EventEmitter {
   async getClient(){
     if(this.closed)throw Object.assign(new Error('Codex client is closed.'),{code:'IPC_CLOSED'});
     if(!this.pending)this.pending=(async()=>{
-      const client=await configured()?new BridgeClient():new CodexIpcClient(this.options);
+      const bridge=await configured();
+      if(!bridge&&process.platform==='linux')throw Object.assign(new Error('Set up the Notex Remote SSH bridge and reload the remote VS Code window after current work finishes.'),{code:'IPC_BRIDGE_NOT_RUNNING'});
+      const client=bridge?new BridgeClient():new CodexIpcClient(this.options);
       this.client=client;
       for(const name of ['threadState','streamReset','disconnected'])client.on(name,value=>this.emit(name,value));
       if(this.closed){client.close();throw Object.assign(new Error('Codex client is closed.'),{code:'IPC_CLOSED'});}

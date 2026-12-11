@@ -9,7 +9,7 @@ Use the new Sites Relay agent to notify once for the current request. This skill
 
 1. Read [the shared session workflow](../notex-install/references/session-workflow.md) and use its identity, setup and compatibility checks.
 2. An explicit `$notex`, including a bare invocation, selects `Once`. Register before the accompanying work. Do not enable `Watch` or send an extra synthetic report.
-3. Preserve an existing conversation title unless a rename was requested. Run the shared `Manage.ps1` with `-Action Once` and the verified parent conversation ID.
+3. Preserve an existing conversation title unless a rename was requested. Run the shared helper with `Once` on Windows or `once` on Linux, using the verified parent conversation ID.
 4. Complete the accompanying request before the final answer. An acknowledgement-only final answer can consume the pending notification. Report a setup/compatibility blocker accurately and continue any independent requested work.
 
 Read [the response-tag protocol](../notex-install/references/response-tags.md) for this final answer and later explicit Slack follow-ups. Use the marker only when the answer actually asks for the user's go-ahead.

@@ -1,12 +1,14 @@
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
-import {mkdir,readFile,writeFile,unlink} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,unlink,chmod} from 'node:fs/promises';
 import {join} from 'node:path';
 import {AppServerRouter,JsonLines} from './router.mjs';
 import {bridgeRoot,registrationFile,resolveCodex} from './environment.mjs';
 import {FrameDecoder,encodeFrame} from '../vendor/codex-ipc.mjs';
 import {bridgeBuild} from './build.mjs';
+import {endpointFor,prepareEndpoint} from './endpoint.mjs';
+import {privateDirectory} from '../linux/files.mjs';
 
 const args=process.argv.slice(2),position=args.indexOf('app-server');
 const isServer=position>=0&&(args[position+1]===undefined||args[position+1].startsWith('-'));
@@ -57,7 +59,8 @@ try {
     process.stdin.on('data',chunk=>{try{frontend.push(chunk);}catch{void shutdown(1);}});
     child.stdout.on('data',chunk=>{try{backend.push(chunk);}catch{void shutdown(1);}});
     process.stdin.once('end',()=>void shutdown());
-    const instanceId=randomUUID(),pipe='\\\\.\\pipe\\notex-codex-'+instanceId;
+    const instanceId=randomUUID(),pipe=endpointFor(instanceId);
+    await prepareEndpoint(pipe,instanceId);
     const send=(socket,value)=>{if(!socket.destroyed)socket.write(encodeFrame(value,1024*1024));};
     const refresh=async(socket,id)=>{
       if(socket.destroyed||!socket.followed.has(id)||socket.refreshing.has(id))return;
@@ -104,7 +107,10 @@ try {
     });
     server.on('error',()=>{console.error('Notex local bridge listener failed.');void shutdown(1);});
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(pipe,resolve);});
-    const directory=join(bridgeRoot,'instances');await mkdir(directory,{recursive:true});
+    if(process.platform==='linux')await chmod(pipe,0o600);
+    const directory=join(bridgeRoot,'instances');
+    if(process.platform==='linux')await privateDirectory(directory,{create:true});
+    else await mkdir(directory,{recursive:true});
     instanceFile=join(directory,instanceId+'.json');
     await writeFile(instanceFile,JSON.stringify({protocol:1,id:instanceId,pipe,pid:process.pid,version:codex.version}),{flag:'wx',mode:0o600});
     router.on('changed',id=>{for(const socket of sockets)void refresh(socket,id);});

@@ -1,6 +1,6 @@
 ---
 name: notex-connect
-description: Keep the current local Windows Codex conversation connected to Slack through Notex Relay, inspect its registration, mute its automatic notifications, or disconnect it. Use for $notex-connect, Notex 연결해줘, 이 대화 알림 계속 켜줘, or Notex 연결 끊어줘. One-time notifications use notex; PC installation uses notex-install. Questions about Notex or source edits alone do not request a connection.
+description: Keep the current Windows or Linux Remote SSH VS Code Codex conversation connected to Slack through Notex, inspect its registration, mute its automatic notifications, or disconnect it. Use for $notex-connect, Notex 연결해줘, 이 대화 알림 계속 켜줘, or Notex 연결 끊어줘. One-time notifications use notex; PC installation uses notex-install. Questions about Notex or source edits alone do not request a connection.
 ---
 
 # Notex Connect — ongoing conversation

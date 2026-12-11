@@ -1,5 +1,7 @@
 # Local VS Code bridge
 
+This procedure is Windows only. For Linux Remote SSH, use [Linux setup](linux.md), including the isolated desktop user-data directory required by the application-scoped Codex executable setting.
+
 Use for an authorized PC setup or compatibility repair when the installed extension no longer exposes the old named pipe. The bridge was checked with extension `26.1201.41126`: automated routing tests and a real, read-only App Server initialization check passed. Live Slack-to-editor round-trip validation is a separate user-requested check.
 
 1. Preserve the paired PC's `.agent-local` directory and journal. Do not re-enroll or change Site/Slack credentials. Upgrade the agent through a reviewed file replacement while the old agent is stopped; `Install.ps1` deliberately refuses to overwrite a different installation.

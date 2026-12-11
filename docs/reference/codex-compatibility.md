@@ -1,5 +1,7 @@
 # Codex 확장 호환성과 로컬 브리지
 
+Linux Remote SSH에는 Unix 소켓 브리지와 Linux 설치 도우미를 제공합니다. 아래 Windows 절차 대신 [Linux 안내](../setup/04-linux.md)를 사용합니다. Linux 런타임 테스트와 실제 원격 Codex·Slack 왕복 검증은 구분하며, x64 컨테이너 테스트만으로 모든 Linux 배포판이나 arm64 동작을 확인했다고 표시하지 않습니다.
+
 연결된 PC의 경고 아이콘과 버전·조치 안내는 [Site 호환성 진단](pc-diagnostics.md)에서 확인합니다. 진단 대기와 오래된 결과는 정상 연결로 취급하지 않습니다.
 
 기존 Notex 어댑터는 VS Code Codex 확장의 내부 `codex-ipc` named pipe를 사용했습니다. 설치된 `26.1201.41126`에서는 이 경로가 제거되어 버전 허용 목록만 바꾸어도 연결되지 않습니다. 이제 선택적으로 **VS Code가 사용하는 동일한 Codex App Server의 표준 입출력**을 중계하는 로컬 브리지를 제공합니다.

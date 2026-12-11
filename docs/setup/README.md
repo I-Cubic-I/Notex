@@ -28,7 +28,7 @@
 1. [Slack 앱](01-slack.md)을 만들어 토큰 종류와 식별자를 준비합니다.
 2. [개인 Site](02-sites.md)를 제작하고 본인 전용으로 배포합니다.
 3. [Slack 수신기](03-receiver.md)를 제작하고 Site에 등록한 뒤 실행합니다.
-4. [작업 PC](04-work-pc.md)를 연결하고 원하는 Codex 대화만 등록합니다.
+4. [Windows 작업 PC](04-work-pc.md) 또는 [Linux Remote SSH 작업 PC](04-linux.md)를 연결하고 원하는 Codex 대화만 등록합니다.
 5. [왕복 검증과 운영](05-operation.md)을 확인합니다.
 
 PC가 늘어날 때는 4단계를 반복합니다. Slack 앱이나 수신기를 PC마다 새로 만들 필요는 없습니다.
@@ -39,11 +39,11 @@ PC가 늘어날 때는 4단계를 반복합니다. Slack 앱이나 수신기를 
 | --- | --- | --- |
 | Slack Bot Token | 자신의 Slack 앱 | Site의 서버 전용 비밀 설정 |
 | Slack App-Level Token | 자신의 Slack 앱 | 수신기 PC의 암호화 저장소 |
-| Site 서비스 접근 토큰 | 자신의 Sites 관리 기능 | 수신기와 각 작업 PC의 암호화 저장소 |
+| Site 서비스 접근 토큰 | 자신의 Sites 관리 기능 | 수신기·Windows PC의 암호화 저장소, Linux PC의 사용자 전용 인증 파일 |
 | 수신기 연결 코드 | 자신의 Site 관리 화면 | 수신기 최초 연결 때 한 번 입력 |
 | PC 연결 코드 | 자신의 Site 관리 화면 | 해당 작업 PC 최초 연결 때 한 번 입력 |
 | Receiver Token | Site의 수신기 등록 API | 수신기가 자동으로 받아 암호화 저장 |
-| Device Token | Site의 PC 등록 API | PC 에이전트가 자동으로 받아 암호화 저장 |
+| Device Token | Site의 PC 등록 API | PC 에이전트가 자동 수신: Windows는 암호화, Linux는 사용자 전용 파일로 저장 |
 
 Site 서비스 접근 토큰은 비공개 Site의 서비스 요청을 통과시키는 인증입니다. Receiver Token과 Device Token은 그 안에서 어떤 수신기·PC인지 구분하는 별도의 인증입니다. 하나를 다른 하나로 대체할 수 없습니다. [Sites 서비스 인증](https://learn.chatgpt.com/docs/sites/data-and-connections)
 

@@ -5,11 +5,14 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {BridgeClient} from '../skills/notex-install/assets/agent/bridge/client.mjs';
 import {FrameDecoder,encodeFrame} from '../skills/notex-install/assets/agent/vendor/codex-ipc.mjs';
 import {readConversationStatus} from '../skills/notex-install/assets/agent/vendor/conversation-status.mjs';
+import {endpointFor,prepareEndpoint} from '../skills/notex-install/assets/agent/bridge/endpoint.mjs';
+import {chmod} from 'node:fs/promises';
 
-const windows={skip:process.platform!=='win32'};
+const windows={skip:!['win32','linux'].includes(process.platform)};
 const state={id:'conversation-001',turns:[{turnId:'turn-current-001',status:'inProgress'}],threadRuntimeStatus:{type:'active'},latestModel:'test-model'};
 async function endpoint(t,{owned=true,intercept,capabilities=[]}={}) {
-  const id=randomUUID(),token=randomBytes(32).toString('hex'),pipe='\\\\.\\pipe\\notex-codex-'+id;
+  const id=randomUUID(),token=randomBytes(32).toString('hex'),pipe=endpointFor(id);
+  await prepareEndpoint(pipe,id);
   const calls=[],sockets=new Set();
   const server=createServer(socket=>{
     sockets.add(socket);socket.on('error',()=>socket.destroy());socket.on('close',()=>sockets.delete(socket));
@@ -29,6 +32,7 @@ async function endpoint(t,{owned=true,intercept,capabilities=[]}={}) {
     })().catch(()=>socket.destroy());});
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(pipe,resolve);});
+  if(process.platform==='linux')await chmod(pipe,0o600);
   t.after(async()=>{for(const socket of sockets)socket.destroy();await new Promise(resolve=>server.close(resolve));});
   return {instance:{id,pipe,version:'test'},token,calls};
 }
@@ -36,7 +40,7 @@ function clientFor(t,endpoints,token=endpoints[0].token) {
   const client=new BridgeClient({instances:async()=>endpoints.map(e=>e.instance),token:async()=>token});
   t.after(()=>client.close());return client;
 }
-test('named-pipe authentication rejects a different credential before metadata or turns',windows,async t=>{
+test('local socket authentication rejects a different credential before metadata or turns',windows,async t=>{
   const e=await endpoint(t),client=clientFor(t,[e],randomBytes(32).toString('hex'));
   await assert.rejects(client.connect(),{code:'IPC_BRIDGE_NOT_RUNNING'});
   assert.deepEqual(e.calls,['hello']);

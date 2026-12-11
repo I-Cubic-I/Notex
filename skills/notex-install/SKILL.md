@@ -1,11 +1,13 @@
 ---
 name: notex-install
-description: Install or pair a Windows work PC with an existing Notex Relay, start its local agent, or diagnose PC setup. Use for Notex installation, PC pairing, agent startup and PC-level status requests. One-time completion notifications use notex; ongoing conversation connections use notex-connect. Installation alone does not subscribe a conversation or set up the Slack receiver.
+description: Install or pair a Windows work PC or Linux Remote SSH host with an existing Notex, start its agent, or diagnose PC setup. Use for Notex installation, PC pairing, agent startup and PC-level status requests. One-time completion notifications use notex; ongoing conversation connections use notex-connect. Installation alone does not subscribe a conversation or set up the Slack receiver.
 ---
 
 # Notex Install
 
-This is a Windows work-PC client for an existing private Notex Relay. A separate always-on receiver handles Slack Socket Mode. This PC agent polls the Site and dispatches work to the original local VS Code Codex conversation. It needs no Slack bot/app token. All installation resources are bundled with this skill; previous conversation history is unnecessary.
+This work-PC client connects an existing private Notex Site to the original VS Code Codex conversation on Windows or a Linux Remote SSH host. A separate always-on receiver handles Slack Socket Mode. No Slack bot/app token is needed on a work PC. Installation resources are bundled; previous conversation history is unnecessary.
+
+Determine where Codex actually runs. On Linux Remote SSH, read [Linux installation and management](references/linux.md) and use its Node helpers **on the Linux host**, including user-scope skills there. The PowerShell workflow below is Windows only. Linux support has isolated runtime tests; real Remote SSH/Slack delivery still needs verification on the user's host. WSL, standalone SSH Codex CLI, cloud sessions and headless resumption are outside this implementation.
 
 Resolve scripts relative to this SKILL.md, then invoke them by absolute path from any project. Default installation is `%LOCALAPPDATA%\NotexRelay`; keep a user-selected `-InstallRoot` consistent. Do not change the legacy Notex installation or its `notify` hook. This package does not register a login/startup task.
 
@@ -19,9 +21,9 @@ Invoke helper files with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigne
 - One-time completion notification: use the sibling [notex skill](../notex/SKILL.md).
 - Ongoing conversation connection, mute or disconnect: use the sibling [notex-connect skill](../notex-connect/SKILL.md).
 
-## First installation
+## First Windows installation
 
-1. Use local Windows PowerShell and Node.js 24+. WSL, SSH and cloud sessions are unsupported. Check Node first. If absent, help install Node from its official distribution using the user's normal software installation permissions.
+1. Use local Windows PowerShell and Node.js 24+. For Linux Remote SSH use the linked Linux workflow instead. Check Node first. If absent, help install Node from its official distribution using the user's normal software installation permissions.
 2. Run `scripts/Install.ps1`. It verifies the bundled runtime checksums and copies an explicit file list. Re-running the same version is safe; different existing files cause a stop without overwriting state. Do not bypass this check. For upgrades, preserve the journal and stop the old agent before a separately reviewed update.
 3. Install the three sibling directories `skills/notex-install`, `skills/notex`, and `skills/notex-connect` from the same repository revision into the local Codex user skill location. Use the available skill installer if present, with all three paths. Keep `notex-install/assets/agent`, `scripts`, `references`, and the manifest together. Do not install into an arbitrary work project's folder or silently overwrite a skill. If older local-server skills already use these names, identify them, retain a backup outside skill discovery, and replace them only within an authorized migration. These are new Relay skills; do not restore the old local server or its notify hook. The installed skills will be available on the next turn.
 4. Run `scripts/Manage.ps1 -Action Status`. If already paired, reuse that registration and its saved Site; never ask for credentials again. Otherwise obtain the user's HTTPS Site origin. Read only the origin from an existing Notex configuration if available; never dump credentials.

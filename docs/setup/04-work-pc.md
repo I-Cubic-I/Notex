@@ -1,5 +1,7 @@
 # 4. 작업 PC 설치와 대화 연결
 
+이 문서는 Windows용입니다. Linux에 VS Code Remote SSH로 접속한다면 [Linux 작업 PC 안내](04-linux.md)를 따르세요.
+
 이 단계는 코드를 실행할 Windows PC마다 진행합니다. 수신기만 실행하는 PC에는 필요하지 않습니다. Site와 수신기를 아직 만들지 않았다면 **로컬 설치·Doctor까지만** 먼저 확인할 수 있습니다.
 
 ## 저장소 받기
@@ -77,7 +79,7 @@ Codex가 현재 대화의 ID를 확인할 수 있으므로 대화 연결은 스�
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-install\scripts\Manage.ps1 -Action Watch -ConversationId your-conversation-id -Title 'My project'
 ```
 
-해당 PC의 Slack 채널에 대화 제목으로 루트 메시지가 생기면 그 **스레드 안에서 봇을 멘션**합니다. 예: `@Notex Relay 현재 프로젝트를 한 문장으로 설명해줘. 파일은 수정하지 마.` 첫 검증은 실제 작업을 허용해도 되는 대화에서 사용자가 직접 진행하세요.
+해당 PC의 Slack 채널에 대화 제목으로 루트 메시지가 생기면 그 **스레드 안에서 봇을 멘션**합니다. 예: `@Notex 현재 프로젝트를 한 문장으로 설명해줘. 파일은 수정하지 마.` 첫 검증은 실제 작업을 허용해도 되는 대화에서 사용자가 직접 진행하세요.
 
 스레드의 후속 요청은 연결된 **동일한 VS Code 대화**에서 실행됩니다. PC 채널에 일반 메시지를 쓰는 것만으로 새 Codex 대화를 만드는 기능은 제공하지 않습니다. 실행 승인은 VS Code에서 처리하며, 적용된 대화 설정을 따릅니다.
 

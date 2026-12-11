@@ -41,6 +41,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Acti
 
 사용자 지정 설치에는 같은 `-InstallRoot`를 전달합니다. `Doctor`는 설치 전 점검에도 쓸 수 있고 Site에 직접 결과를 전송하지 않습니다. 자동 보고는 등록된 PC 실행기가 담당합니다.
 
+Linux에서는 원격 터미널에서 `node ~/.codex/skills/notex-install/scripts/manage.mjs status`와 `doctor`를 사용합니다. 별도 설치 위치에는 `--install-root`를 전달합니다. 연결 설정은 [Linux 안내](../setup/04-linux.md)를 참고하세요.
+
 ## 업데이트와 Issue
 
 카드의 **최신 Notex 확인**은 [저장소](https://github.com/I-Cubic-I/Notex)를 엽니다. 최신 버전이 문제를 해결한다고 보장하거나 자동으로 설치하지 않습니다. 기존 설치에 새 `Install.ps1`을 덮어 실행하면 다른 버전 감지로 중단될 수 있습니다. 연결·인증·저널을 보존한 업데이트가 필요합니다.
