@@ -27,7 +27,7 @@
     },
     {
       "path": "docs/reference/manual-verification.md",
-      "sha256": "0f074e30fbe72fa5a902e464cbf6b6c9f0ffdaefc542a44cdb5596b051f22b73"
+      "sha256": "dcc5d285bf23093fcb420ff888754bb0cfb03b256f8ce3b2227b36fb9e0dc5cd"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/reference/question-replies.md",
-      "sha256": "ceb53f1b0bd086ad76a1d895e4908f73d96aad510df43262e651e2841c9aceff"
+      "sha256": "0a1d1be27fe0657673aa15698d2ca59f0b1ef1ad2306643c2e520e97904ea51c"
     },
     {
       "path": "docs/reference/relay-protocol.md",
@@ -135,7 +135,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/questions.mjs",
-      "sha256": "a0c10353f2645f46aae7521be76c87f49fb8d09f5f6c5d61ba87f29f8dbd3ddd"
+      "sha256": "dd41ca97310c2934eba4c09d7352587b6af8d2c29dbaf00b0cf56fb4229da793"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/read-token.ps1",
@@ -183,7 +183,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/main.mjs",
-      "sha256": "fac6f34b26e932dea63ef11b0da3d1954354fd0ae1b43bcb011d0e3b44f9b4c7"
+      "sha256": "7a5e1672c1e9c072788ca4f69fabb7a847e2cc428bf0a8839e6db33a34ee904b"
     },
     {
       "path": "skills/notex-install/assets/agent/polling.mjs",
@@ -279,7 +279,7 @@
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "0900f149e5d7eae14af40643363d2a925a143f8ff38ed493a0f8257c2d80e377"
+      "sha256": "bb32b135f5247d6d649f3b7486aedb0b623b7fe8eb834d9d5df2eb0366fa92ff"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -1035,7 +1035,7 @@
     },
     {
       "path": "templates/sites-relay/tests/questions-bridge.test.mjs",
-      "sha256": "471a583aedb97afa6a02614bf40197cf846f12bad8dd91aaad2993e37b54060f"
+      "sha256": "5da0ed0a98ae42dc2527e02a7f4d10e9020639b2c7ca524ea208c3ff1a21c8f2"
     },
     {
       "path": "templates/sites-relay/tests/questions.test.mjs",

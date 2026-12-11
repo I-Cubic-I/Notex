@@ -9,7 +9,20 @@ function replyIds(text){
   try{const rows=JSON.parse(match[1]);return (Array.isArray(rows)?rows:[rows]).filter(r=>typeof r.questionItemId==='string'&&typeof r.answer==='string').map(r=>r.questionItemId);}catch{return [];}
 }
 export class BridgeQuestions {
-  constructor(router){this.router=router;this.rpc=new Map();this.deliveries=new Map();this.frontendAsync=new Set();this.generation=0;}
+  constructor(router){this.router=router;this.rpc=new Map();this.deliveries=new Map();this.frontendAsync=new Map();this.latestTurns=new Map();this.generation=0;}
+  rememberTurn(id,turnId){
+    if(typeof id!=='string'||typeof turnId!=='string')return;
+    this.latestTurns.delete(id);this.latestTurns.set(id,turnId);
+    if(this.latestTurns.size>1000)this.latestTurns.delete(this.latestTurns.keys().next().value);
+  }
+  answered(id,turnId){return this.frontendAsync.get(JSON.stringify([id,turnId]));}
+  rememberAnswers(id,turnId,ids){
+    if(typeof id!=='string'||typeof turnId!=='string'||!ids.length)return;
+    const scope=JSON.stringify([id,turnId]),answered=this.answered(id,turnId)??new Set();
+    for(const questionId of ids)answered.add(questionId);
+    this.frontendAsync.delete(scope);this.frontendAsync.set(scope,answered);
+    if(this.frontendAsync.size>1000)this.frontendAsync.delete(this.frontendAsync.keys().next().value);
+  }
   changed(id){this.generation++;this.router.emit('changed',id);}
   backend(m){
     if(m.method==='item/tool/requestUserInput'){
@@ -26,6 +39,10 @@ export class BridgeQuestions {
     }
     if(['turn/started','turn/completed','thread/closed'].includes(m.method)){
       for(const [k,r] of this.rpc)if(r.threadId===m.params?.threadId){this.rpc.delete(k);this.changed(r.threadId);}
+      if(m.method==='thread/closed'){
+        this.latestTurns.delete(m.params?.threadId);
+        for(const scope of this.frontendAsync.keys())if(JSON.parse(scope)[0]===m.params?.threadId)this.frontendAsync.delete(scope);
+      }else this.rememberTurn(m.params?.threadId,m.params?.turn?.id);
     }
   }
   frontend(m){
@@ -38,7 +55,8 @@ export class BridgeQuestions {
     }
     if(['turn/start','turn/steer'].includes(m.method)){
       this.generation++;
-      for(const id of replyIds(replyText(m.params?.input)))this.frontendAsync.add(id);
+      const id=m.params?.threadId,turnId=m.params?.expectedTurnId??this.latestTurns.get(id);
+      this.rememberAnswers(id,turnId,replyIds(replyText(m.params?.input)));
     }
     return true;
   }
@@ -49,8 +67,14 @@ export class BridgeQuestions {
     if(!Array.isArray(page?.data)||page.data.length>1)throw fault('IPC_INVALID_FRAME');
     const turn=page.data[0],requests=[...this.rpc.values()].filter(x=>x.threadId===id).map(x=>x.request);
     if(turn&&Array.isArray(turn.items)&&turn.items.length<=10000){
-      const answered=new Set(this.frontendAsync);
-      for(const item of turn.items)if(item.type==='userMessage'||(item.type==='steeringUserMessage'&&(item.status==='accepted'||item.steerAcknowledged===true)))for(const q of replyIds(replyText(item.content??item.input)))answered.add(q);
+      this.rememberTurn(id,turn.id);
+      const answered=new Set(this.answered(id,turn.id)),seen=new Set();
+      // Snapshot item numbers repeat across turns and conversations. A reply
+      // starting this turn belongs to an earlier question, not a new one below it.
+      for(const item of turn.items){
+        if(item.type==='agentMessage'&&Array.isArray(item.questions))item.questions.forEach((_,i)=>seen.add(JSON.stringify(['request_user_input_async',item.id,i])));
+        if(item.type==='userMessage'||(item.type==='steeringUserMessage'&&(item.status==='accepted'||item.steerAcknowledged===true)))for(const q of replyIds(replyText(item.content??item.input)))if(seen.has(q))answered.add(q);
+      }
       for(const item of turn.items){
         if(item.type!=='agentMessage'||typeof item.id!=='string'||!Array.isArray(item.questions)||!item.questions.length)continue;
         const questions=item.questions.map((q,i)=>({id:JSON.stringify(['request_user_input_async',item.id,i]),question:q.title,options:q.options==null?[]:Array.isArray(q.options)?q.options.map(label=>({label,description:''})):null,allowFreeform:true,isSecret:q.isSecret,isMultiSelect:q.isMultiSelect}));
@@ -92,8 +116,8 @@ export class BridgeQuestions {
     if(!await r.isRegistered(id)||generation!==this.generation)throw fault('IPC_STALE_QUESTION');
     const text='<send_user_message_question_reply>\n'+JSON.stringify(request.questions.map((q,i)=>({questionItemId:q.id,question:q.question,answer:answers[i]})))+'\n</send_user_message_question_reply>';
     if(text.length>100000)throw fault('IPC_INVALID_ARGUMENT');
-    if(!['active','idle'].includes(status.threadRuntimeStatus.type)||request.questions.some(q=>this.frontendAsync.has(q.id)))throw fault('IPC_STALE_QUESTION');
-    request.questions.forEach(q=>this.frontendAsync.add(q.id));this.generation++;
+    if(!['active','idle'].includes(status.threadRuntimeStatus.type)||request.questions.some(q=>this.answered(id,request.turnId)?.has(q.id)))throw fault('IPC_STALE_QUESTION');
+    this.rememberAnswers(id,request.turnId,request.questions.map(q=>q.id));this.generation++;
     const input=[{type:'text',text,text_elements:[]}];let result;
     if(status.threadRuntimeStatus.type==='active')result=await r.request('turn/steer',{threadId:id,expectedTurnId:request.turnId,input},true);
     else if(status.threadRuntimeStatus.type==='idle')result=await r.request('turn/start',{threadId:id,input},true);
@@ -102,5 +126,5 @@ export class BridgeQuestions {
     if(typeof turnId!=='string')throw fault('IPC_OUTCOME_UNKNOWN',true);
     return {ok:true,turnId};
   }
-  close(){for(const p of this.deliveries.values()){clearTimeout(p.timer);p.reject(fault('IPC_OUTCOME_UNKNOWN',true));}this.deliveries.clear();this.rpc.clear();}
+  close(){for(const p of this.deliveries.values()){clearTimeout(p.timer);p.reject(fault('IPC_OUTCOME_UNKNOWN',true));}this.deliveries.clear();this.rpc.clear();this.frontendAsync.clear();this.latestTurns.clear();}
 }

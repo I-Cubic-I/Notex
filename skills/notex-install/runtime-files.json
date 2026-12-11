@@ -43,7 +43,7 @@
     },
     {
       "path": "bridge/questions.mjs",
-      "sha256": "a0c10353f2645f46aae7521be76c87f49fb8d09f5f6c5d61ba87f29f8dbd3ddd"
+      "sha256": "dd41ca97310c2934eba4c09d7352587b6af8d2c29dbaf00b0cf56fb4229da793"
     },
     {
       "path": "bridge/read-token.ps1",
@@ -91,7 +91,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "fac6f34b26e932dea63ef11b0da3d1954354fd0ae1b43bcb011d0e3b44f9b4c7"
+      "sha256": "7a5e1672c1e9c072788ca4f69fabb7a847e2cc428bf0a8839e6db33a34ee904b"
     },
     {
       "path": "polling.mjs",

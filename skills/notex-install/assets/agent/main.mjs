@@ -54,8 +54,9 @@ async function main() {
         const snapshot=await client.post('/api/relay/device/poll',{controlsVersion:2,questionsVersion:1});
         await syncSessionModes(snapshot,{registrations,saveRegistrations:s=>atomicJson(join(dataDir,'sessions.json'),s),readStatus:id=>readConversationStatus({id})});
         await controls.tick(snapshot.controls);
-        const result=await engine.tick(snapshot);
+        // Publish questions before a completion discovered in the same cycle.
         const questionState=await questions.tick(snapshot).catch(()=>{console.error('Question sync delayed; existing work remains enabled.');return {};});
+        const result=await engine.tick(snapshot);
         // A transient Slack indicator must never prevent completion recovery.
         await activity.tick(snapshot).catch(()=>console.error('Activity display update delayed; completion delivery remains enabled.'));
         const observed=await observeLocal();
