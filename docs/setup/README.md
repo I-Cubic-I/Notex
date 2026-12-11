@@ -21,7 +21,7 @@
 2. 자신의 Slack 워크스페이스와 앱 설치 권한.
 3. Sites를 사용할 수 있는 ChatGPT 계정.
 4. 수신기를 상시 실행할 Windows PC와 Node.js 24 이상.
-5. [Site 템플릿](../../templates/sites-relay/README.md)을 복사할 별도 작업 폴더. GitHub에서 받은 공개 배포용 폴더에 운영 데이터나 비밀 파일을 합치지 않습니다.
+5. [Site 템플릿](../../templates/sites-relay/README.md)을 복사할 별도 작업 폴더.
 
 Sites 사용 가능 여부는 계정과 환경에서 확인하세요. 서비스 접근 토큰을 사용할 수 없다면, 공개 범위를 Public으로 바꿔 진행하는 대신 비공개 구성이 가능한지 먼저 확인합니다. [Sites 데이터와 서비스 연결 안내](https://learn.chatgpt.com/docs/sites/data-and-connections)
 
