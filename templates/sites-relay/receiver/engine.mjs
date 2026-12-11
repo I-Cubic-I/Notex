@@ -1,4 +1,4 @@
-import { normalizeMention,normalizeReaction,normalizeCommand,validPolicy,allowedChannel } from '../relay/ingress.mjs';
+import { normalizeMention,normalizeReaction,normalizeCommand,validPolicy,allowedChannel,channelCommandHelp } from '../relay/ingress.mjs';
 
 export class ReceiverEngine {
   constructor({client,inbox,now=Date.now,onQueued=()=>{}}) {Object.assign(this,{client,inbox,now,onQueued});this.snapshot=null;this.snapshotAt=0;this.retryAt=0;this.failures=0;}
@@ -22,12 +22,12 @@ export class ReceiverEngine {
       if(p?.team_id===allowed.teamId && p.user_id===allowed.ownerUserId && allowedChannel(allowed,p.channel_id)) {
         const input=String(p.text||'').trim();
         if(p.command!==allowed.command)text='등록된 Notex 명령을 사용해 주세요.';
-        else if(['','status','pcs'].includes(input))text=this.now()-this.snapshotAt>90_000?'Sites 연결이 지연되어 최신 PC 상태를 확인할 수 없습니다.':this.snapshot.statusText;
-        else if(!/^(status|model|models|list|watch|once|mute|off|unlock)(\s|$)/.test(input))text=`${allowed.command} list로 연결된 대화를 확인하세요. status|model|models|watch|once|mute|off <대화 ID> · unlock <대화 ID> confirm`;
+        else if(input==='')text=this.now()-this.snapshotAt>90_000?'Sites 연결이 지연되어 최신 PC 상태를 확인할 수 없습니다.':this.snapshot.statusText;
+        else if(input!=='list')text=channelCommandHelp(allowed.command);
         else {
           const command=typeof envelope.envelope_id==='string'?normalizeCommand({...p,type:'notex_command',event_id:'command-'+envelope.envelope_id,text:input},allowed):null;
           if(!command)text='명령 형식을 확인해 주세요.';
-          else {if(this.inbox.enqueue(command))this.onQueued();text='관리 명령을 접수했습니다. 연결된 PC가 처리한 뒤 이 채널에 본인만 볼 수 있는 결과를 보냅니다.';}
+          else {if(this.inbox.enqueue(command))this.onQueued();text='대화 목록 조회를 접수했습니다. 이 채널에 본인만 볼 수 있는 결과를 보냅니다.';}
         }
       }
       return {response_type:'ephemeral',text};

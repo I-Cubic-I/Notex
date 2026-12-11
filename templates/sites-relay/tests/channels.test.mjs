@@ -164,7 +164,7 @@ test('a newly provisioned channel works before the receiver next refreshes its c
   assert.equal((await f.device(a,'completions',{sessionId:sa.id,jobId:job.id,claimToken:job.claim_token,turnId:'turn-pc-channel',text:'Done'})).status,200);await f.relay.flush();
   assert.equal(f.messages.at(-1).channel,session.channel_id);assert.equal(f.messages.at(-1).thread_ts,session.root_ts);
   await engine.heartbeat(true);
-  const slash={type:'slash_commands',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:f.row(b).channel_id,command:'/notex-relay',text:'status'}};
+  const slash={type:'slash_commands',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:f.row(b).channel_id,command:'/notex',text:''}};
   assert.match(engine.receive(slash).text,/Home: 연결됨/);assert.match(engine.receive(slash).text,/Laptop: 연결됨/);
   await f.admin('revoke',{id:b.id});await engine.heartbeat(true);assert.match(engine.receive(slash).text,/접근 권한/);assert.ok(sb.id);
 });

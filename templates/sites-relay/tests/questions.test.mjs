@@ -54,7 +54,7 @@ test('question cards and protocol exclude private fields, malformed requests and
  const r=cleanQuestionRequest({...request,analysis:'private'});assert.ok(!JSON.stringify(r).includes('private'));r.questions[0].question='<@UOTHER> <!channel>';const c=questionCard(r,0,'UTEST');assert.ok(c.text.includes('&lt;@UOTHER&gt;'));assert.equal(c.blocks[0].elements[0].elements[2].type,'text');
 });
 test('receiver normalization preserves only public mention timestamps and number actions',()=>{
- const p={teamId:'TTEST',ownerUserId:'UTEST',botUserId:'UBOT',channelId:'CTEST',command:'/notex-relay'},base={type:'event_callback',team_id:'TTEST',event_id:'Ev-ts'};
+ const p={teamId:'TTEST',ownerUserId:'UTEST',botUserId:'UBOT',channelId:'CTEST',command:'/notex'},base={type:'event_callback',team_id:'TTEST',event_id:'Ev-ts'};
  const m=normalizeMention({...base,event:{type:'app_mention',user:'UTEST',channel:'CTEST',thread_ts:'1800000000.1',ts:'1800000001.2',text:'<@UBOT> value',secret:'no'}},p);assert.equal(m.event.ts,'1800000001.2');assert.ok(!JSON.stringify(m).includes('secret'));
  assert.ok(normalizeReaction({...base,event:{type:'reaction_added',user:'UTEST',reaction:'keycap_ten',item:{type:'message',channel:'CTEST',ts:'1800000000.1'}}},p));
 });

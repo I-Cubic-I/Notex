@@ -10,7 +10,7 @@
 {
   "display_information": {
     "name": "Notex Relay",
-    "description": "Connect my local Codex conversations to Slack",
+    "description": "Route Codex requests to your registered PCs",
     "background_color": "#111827"
   },
   "features": {
@@ -18,12 +18,14 @@
       "display_name": "Notex Relay",
       "always_online": false
     },
-    "slash_commands": [{
-      "command": "/notex-relay",
-      "description": "Show registered PC status",
-      "usage_hint": "status",
-      "should_escape": false
-    }]
+    "slash_commands": [
+      {
+        "command": "/notex",
+        "description": "Show PC status and list conversations",
+        "usage_hint": "[list]",
+        "should_escape": false
+      }
+    ]
   },
   "oauth_config": {
     "scopes": {
@@ -42,7 +44,12 @@
   },
   "settings": {
     "socket_mode_enabled": true,
-    "event_subscriptions": { "bot_events": ["app_mention", "reaction_added"] },
+    "event_subscriptions": {
+      "bot_events": [
+        "app_mention",
+        "reaction_added"
+      ]
+    },
     "org_deploy_enabled": false,
     "token_rotation_enabled": false
   }
@@ -53,6 +60,8 @@ Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공�
 
 파일·이미지 첨부에는 `files:write`와 `files:read`가 필요합니다. 기존 앱에 권한을 추가하면 **Reinstall to Workspace**로 적용하세요.
 
+채널 명령은 `/notex`(PC 연결 상태)와 `/notex list`(대화 목록)입니다. 대화별 관리는 해당 스레드에서 봇을 멘션합니다. 기존 앱을 사용하는 경우 **Slash Commands → /notex**의 설명은 `Show PC status and list conversations`, Usage Hint는 `[list]`로 맞추세요.
+
 ## 두 종류의 Slack 토큰
 
 | 항목 | 만드는 곳 | 사용하는 곳 |
@@ -60,7 +69,7 @@ Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공�
 | Bot User OAuth Token (`xoxb-` 형식) | 앱 설치 후 OAuth & Permissions | 개인 Site의 서버 전용 비밀 설정 |
 | App-Level Token (`xapp-` 형식) | Basic Information의 App-Level Tokens, `connections:write` 권한 | 상시 켜둘 수신기 PC |
 
-앱을 워크스페이스에 설치합니다. 권한을 나중에 추가했다면 재설치해야 반영됩니다. Bot Token Scopes에 위 일곱 권한이 있는지 확인하세요. `channels:manage`는 PC별 공개 채널 생성에, `channels:read`는 생성된 채널 확인에 사용합니다. [채널 생성 API](https://docs.slack.dev/reference/methods/conversations.create/)
+앱을 워크스페이스에 설치합니다. 권한을 나중에 추가했다면 재설치해야 반영됩니다. Bot Token Scopes에 위 권한이 있는지 확인하세요. `channels:manage`는 PC별 공개 채널 생성에, `channels:read`는 생성된 채널 확인에 사용합니다. [채널 생성 API](https://docs.slack.dev/reference/methods/conversations.create/)
 
 발급한 토큰은 운영자의 비밀 저장소에 보관하세요. GitHub 파일, Codex 채팅, 명령 인수, URL, 화면 캡처에 넣지 않습니다. 수신기에 필요한 토큰과 Site에 필요한 토큰을 구분해서 전달합니다.
 

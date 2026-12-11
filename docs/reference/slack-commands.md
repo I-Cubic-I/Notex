@@ -18,27 +18,20 @@
 
 `astra`, `sol`, `terra`, `luna` 축약어는 현재 모델 목록에 하나만 일치할 때 사용할 수 있습니다. 예: `@Notex /model sol high`. 여러 버전에 일치하면 전체 모델 ID를 사용합니다. 추론 강도를 생략하면 이전 강도가 지원될 경우 유지하고, 그렇지 않으면 해당 모델의 기본값을 사용합니다.
 
-채널에서는 기존에 설치한 명령을 사용합니다.
+채널에서는 PC 연결 상태와 대화 목록을 확인합니다.
 
 ```text
-/notex-relay status
-/notex-relay status <대화 ID 앞부분>
-/notex-relay models <대화 ID 앞부분>
-/notex-relay model <대화 ID 앞부분> <모델 ID> [추론 강도]
-/notex-relay model <대화 ID 앞부분> default
-/notex-relay list
-/notex-relay watch <대화 ID 앞부분>
-/notex-relay once <대화 ID 앞부분>
-/notex-relay mute <대화 ID 앞부분>
-/notex-relay off <대화 ID 앞부분>
-/notex-relay unlock <대화 ID 앞부분> confirm
+/notex
+/notex list
 ```
 
-`status`만 입력하면 기존처럼 PC 연결 상태를 표시합니다. 대화 ID를 붙이면 해당 대화를 조회합니다. 대화 선택은 명령을 보낸 채널 안에서만 이루어지며 접두사가 여러 대화와 일치하면 선택 안내를 표시합니다. 명령 이름을 바꿔 설치했다면 자신의 명령 이름을 사용합니다.
+`/notex`는 PC 연결 상태를, `/notex list`는 명령을 보낸 채널의 대화 목록을 표시합니다. 상태 조회·모델 변경·알림 설정·연결 해제·중계 대기 해제는 위 표처럼 해당 대화의 스레드에서 봇을 멘션해 실행합니다. 대화 ID를 입력할 필요는 없습니다. 명령 이름을 바꿔 설치했다면 자신의 명령 이름을 사용합니다.
+
+채널에서 이전 관리 명령이나 `status`, `pcs`를 입력하면 새 사용법을 안내하며 작업이나 설정 변경은 실행하지 않습니다.
 
 ## 적용 범위
 
-`watch/once/mute/off`는 Site에서 즉시 반영하고 작업 PC가 다음 조회 때 기존 로컬 등록에 동기화합니다. `off`인 대화도 같은 스레드나 채널의 `watch`로 다시 켤 수 있습니다. Slack 명령만으로 PC에 새로운 Codex 대화를 등록하지는 않습니다. `off`와 `unlock`은 이미 실행 중인 Codex 작업을 중단하지 않습니다. 특히 `unlock confirm`은 원래 작업이 중단되었는지 PC에서 확인한 뒤 사용하며 이전 지시를 재전송하지 않습니다.
+`watch/once/mute/off`는 Site에서 즉시 반영하고 작업 PC가 다음 조회 때 기존 로컬 등록에 동기화합니다. `off`인 대화도 같은 스레드의 `@Notex /watch`로 다시 켤 수 있습니다. Slack 명령만으로 PC에 새로운 Codex 대화를 등록하지는 않습니다. `off`와 `unlock`은 이미 실행 중인 Codex 작업을 중단하지 않습니다. 특히 `unlock confirm`은 원래 작업이 중단되었는지 PC에서 확인한 뒤 사용하며 이전 지시를 재전송하지 않습니다.
 
 - 관리 명령은 코딩 작업과 별도로 처리하므로 새 Codex 대화·작업·최종 답변 알림을 만들지 않습니다. 실행 중에도 상태 조회와 다음 Slack 모델 설정이 가능합니다.
 - 결과는 명령을 보낸 채널 또는 스레드에 **본인만 보이는 임시 메시지**로 전송합니다. Slack 임시 메시지는 영구 기록이 아니며 실제 표시 여부는 Slack 클라이언트 상태의 영향을 받습니다.

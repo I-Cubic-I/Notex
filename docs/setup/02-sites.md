@@ -37,7 +37,7 @@ Codex는 템플릿을 별도 폴더로 가져오고 Sites 도구로 **새 Site**
 | `SLACK_CHANNEL_ID` | 봇을 초대한 기본 공개 채널 ID |
 | `SLACK_TRANSPORT` | `socket` |
 | `SLACK_CHANNEL_MODE` | `per-pc` |
-| `SLACK_COMMAND` | `/notex-relay` — Slack manifest와 같은 값 |
+| `SLACK_COMMAND` | `/notex` — Slack manifest와 같은 값 |
 
 기본 구성은 **한 운영자·한 Slack 워크스페이스**용입니다. 등록된 Slack 사용자만 작업 요청을 보낼 수 있습니다. PC별 채널은 공개 채널로 만들어지므로 워크스페이스의 다른 멤버도 열람할 수 있습니다. 비공개 채널 구성은 별도의 코드·권한 검토가 필요합니다.
 

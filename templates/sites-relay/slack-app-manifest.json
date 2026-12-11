@@ -11,9 +11,9 @@
     },
     "slash_commands": [
       {
-        "command": "/notex-relay",
-        "description": "Manage registered Codex conversations",
-        "usage_hint": "list | status | watch|once|mute|off <conversation> | model <conversation> [model] [effort]",
+        "command": "/notex",
+        "description": "Show PC status and list conversations",
+        "usage_hint": "[list]",
         "should_escape": false
       }
     ]

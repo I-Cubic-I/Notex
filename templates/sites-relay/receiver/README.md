@@ -2,6 +2,8 @@
 
 Windows와 Node.js 24 이상이 필요합니다. [전체 수신기 설치 안내](../../../docs/setup/03-receiver.md)에서 자신의 Slack 앱·Site와 연결하는 순서를 확인하세요. PC별 Codex 에이전트와는 별개의 프로그램입니다.
 
+채널에서는 `/notex`로 PC 연결 상태를, `/notex list`로 대화 목록을 확인합니다. 대화별 관리는 해당 스레드에서 봇을 멘션합니다.
+
 템플릿을 별도 폴더로 복사한 뒤 그 폴더에서 실행합니다. 아래 주소는 자신의 Site origin으로 바꿉니다.
 
 ```powershell

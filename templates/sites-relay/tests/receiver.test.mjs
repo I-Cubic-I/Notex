@@ -10,7 +10,7 @@ import { Inbox } from '../receiver/journal.mjs';
 import { SocketReceiver } from '../receiver/socket.mjs';
 import { AgentEngine } from './work-pc/engine.mjs';
 
-const policy={teamId:'TTEST',ownerUserId:'UTEST',channelId:'CTEST',botUserId:'UBOT',command:'/notex-relay'};
+const policy={teamId:'TTEST',ownerUserId:'UTEST',channelId:'CTEST',botUserId:'UBOT',command:'/notex'};
 const mention=(extra={})=>({type:'event_callback',event_id:'Ev-socket-0001',team_id:'TTEST',event:{type:'app_mention',user:'UTEST',channel:'CTEST',thread_ts:'1800000000.000001',text:'<@UBOT> fix the bug',...extra}});
 const envelope=payload=>({type:'events_api',envelope_id:'envelope-0001',accepts_response_payload:false,payload});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -120,7 +120,7 @@ test('Socket ACK follows a durable commit and is withheld if storage fails',asyn
 
 test('cached status commands ACK synchronously, authorize the sender and reject stale status',async()=>{
   let now=0;const engine=new ReceiverEngine({now:()=>now,inbox:{stats:()=>({pending:0,failed:0})},client:{post:async()=>({policy,statusText:'Home: 연결됨'})}});await engine.heartbeat(true);
-  const request={type:'slash_commands',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text:'status'}};
+  const request={type:'slash_commands',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex',text:''}};
   assert.equal(engine.receive(request).text,'Home: 연결됨');
   assert.match(engine.receive({...request,payload:{...request.payload,user_id:'UOTHER'}}).text,/접근 권한/);
   assert.match(engine.receive({...request,payload:{...request.payload,text:'run shell'}}).text,/status/);

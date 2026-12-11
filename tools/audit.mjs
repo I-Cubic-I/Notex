@@ -38,7 +38,7 @@ export function inspect(files,base=root) {
     if(bytes.includes(0))throw new Error('Unexpected binary file: '+file);
     const text=bytes.toString('utf8');
     if(environmentExample) {
-      const defaults={SLACK_TRANSPORT:'socket',SLACK_CHANNEL_MODE:'per-pc',SLACK_COMMAND:'/notex-relay'};
+      const defaults={SLACK_TRANSPORT:'socket',SLACK_CHANNEL_MODE:'per-pc',SLACK_COMMAND:'/notex'};
       for(const line of text.split(/\r?\n/).filter(Boolean)) {
         const match=line.match(/^([A-Z_]+)=(.*)$/);
         if(!match||match[2]!==String(defaults[match[1]]??''))throw new Error('Environment example contains a configured value');

@@ -5,6 +5,9 @@ import {ControlEngine} from './work-pc/controls.mjs';
 import {parseCommand} from '../relay/commands.mjs';
 import {ReceiverEngine} from '../receiver/engine.mjs';
 import {Inbox} from '../receiver/journal.mjs';
+import {signSlack} from '../relay/security.mjs';
+
+const removed=['status','pcs','status conversation-0001','model conversation-0001 sol high','models conversation-0001',...['watch','once','mute','off'].map(mode=>mode+' conversation-0001'),'unlock conversation-0001 confirm','list extra','/list'];
 
 async function setup(t){const f=fixture();t.after(f.close);const a=await f.pair('PC A'),b=await f.pair('PC B'),s=await f.session(a);await f.relay.flush();return {...f,a,b,s};}
 test('management and unknown slash mentions never enter the coding job queue',async t=>{
@@ -34,22 +37,59 @@ test('expired and revoked commands cannot update a conversation or send a result
  assert.equal((await f.device(f.a,'poll',{controlsVersion:1})).data.controls.length,0);assert.equal(f.database.prepare('SELECT state FROM controls').get().state,'expired');
  await f.event(f.s,'Ev-revoke',{text:'<@UBOT> /status'});await f.admin('revoke',{id:f.a.id});const before=f.messages.length;await f.relay.flush();assert.equal(f.messages.length,before);
 });
-test('channel commands select only a unique conversation in their authorized channel',async t=>{
+test('channel list stays in its authorized channel and old receiver controls cannot mutate a conversation',async t=>{
  const f=await setup(t);await f.session(f.b,'conversation-0002');await f.relay.flush();
- const payload={type:'notex_command',event_id:'command-one',team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text:'status conversation-0001'};
+ f.database.prepare('UPDATE sessions SET channel_id=? WHERE conversation_id=?').run('COTHER','conversation-0002');
+ const before=f.database.prepare('SELECT mode,registration_key,mode_revision FROM sessions WHERE id=?').get(f.s.id);
+ const payload={type:'notex_command',event_id:'command-one',team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex',text:'list'};
  assert.equal((await f.relay.acceptCommand({...payload,user_id:'UOTHER'})).status,403);
- assert.equal((await f.relay.acceptCommand({...payload,channel_id:'COTHER'})).status,403);
+ assert.equal((await f.relay.acceptCommand({...payload,channel_id:'CNO'})).status,403);
  assert.equal((await f.relay.acceptCommand(payload)).status,200);
- assert.equal((await f.device(f.a,'poll',{controlsVersion:1})).data.controls.length,1);
- await f.relay.acceptCommand({...payload,event_id:'command-ambiguous',text:'model conversation'});
- const ambiguous=f.database.prepare("SELECT * FROM controls WHERE event_id='command-ambiguous'").get();assert.equal(ambiguous.device_id,null);assert.match(ambiguous.result_text,/선택/);
+ await f.relay.acceptCommand(payload);
+ const list=f.database.prepare("SELECT * FROM controls WHERE event_id='command-one'").get();assert.equal(list.kind,'list');assert.match(list.result_text,/conversation-0001/);assert.doesNotMatch(list.result_text,/conversation-0002/);
+ for(const [i,text] of removed.entries()){
+  assert.equal((await f.relay.acceptCommand({...payload,event_id:'command-retired-'+i,text})).status,200);
+  const row=f.database.prepare('SELECT * FROM controls WHERE event_id=?').get('command-retired-'+i);
+  assert.equal(row.kind,'help');assert.equal(row.device_id,null);assert.equal(row.state,'completed');assert.match(row.result_text,/스레드/);assert.doesNotMatch(row.result_text,/대화 ID/);
+ }
+ assert.equal((await f.device(f.a,'poll',{controlsVersion:1})).data.controls.length,0);
+ assert.equal(f.database.prepare('SELECT COUNT(*) n FROM jobs').get().n,0);
+ assert.deepEqual(f.database.prepare('SELECT mode,registration_key,mode_revision FROM sessions WHERE id=?').get(f.s.id),before);
+ assert.equal(f.database.prepare("SELECT COUNT(*) n FROM controls WHERE event_id='command-one'").get().n,1);
 });
 test('Socket slash commands persist only sanitized values before ACK and reuse the envelope ID',()=>{
  const inbox=new Inbox(':memory:');try{
- const engine=new ReceiverEngine({inbox,client:{}});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',channelId:'CTEST',botUserId:'UBOT',command:'/notex-relay'},statusText:'online'};
- const e={type:'slash_commands',envelope_id:'envelope-command-1',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text:'model conversation-0001 sol high',response_url:'private-callback',token:'private-credential'}};
+ const engine=new ReceiverEngine({inbox,client:{}});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',channelId:'CTEST',botUserId:'UBOT',command:'/notex'},statusText:'online'};
+ const e={type:'slash_commands',envelope_id:'envelope-command-1',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex',text:'list',response_url:'private-callback',token:'private-credential'}};
  assert.match(engine.receive(e).text,/접수/);engine.receive(e);assert.equal(inbox.stats().pending,1);assert.equal(JSON.stringify(inbox.next()).includes('private'),false);
  }finally{inbox.close();}
+});
+
+test('Socket receiver answers retired channel commands with guidance without queuing them',()=>{
+ const inbox=new Inbox(':memory:');try{
+  const engine=new ReceiverEngine({inbox,client:{},now:()=>1});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',channelId:'CTEST',botUserId:'UBOT',command:'/custom-notex'},statusText:'online'};
+  const e={type:'slash_commands',envelope_id:'envelope-command-1',accepts_response_payload:true,payload:{team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/custom-notex',text:''}};
+  assert.equal(engine.receive(e).text,'online');
+  for(const text of removed){const r=engine.receive({...e,payload:{...e.payload,text}});assert.equal(r.response_type,'ephemeral');assert.match(r.text,/\/custom-notex list/);assert.match(r.text,/스레드/);}
+  assert.equal(inbox.stats().pending,0);
+  assert.match(engine.receive({...e,payload:{...e.payload,command:'/notex'}}).text,/등록된 Notex 명령/);
+ }finally{inbox.close();}
+});
+
+test('signed HTTP channel commands support only PC overview and list while retaining authorization',async t=>{
+ const f=await setup(t),call=async(text,extra={})=>{
+  const body=new URLSearchParams({team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex',text,...extra}).toString(),timestamp='1800000000';
+  return f.relay.handle(new Request('https://relay.test/slack/commands',{method:'POST',body,headers:{'x-slack-request-timestamp':timestamp,'x-slack-signature':await signSlack(f.env.SLACK_SIGNING_SECRET,timestamp,body)}}));
+ };
+ assert.match((await (await call('')).json()).text,/PC A/);
+ for(const text of removed)assert.match((await (await call(text)).json()).text,/스레드/);
+ assert.equal(f.database.prepare('SELECT COUNT(*) n FROM controls').get().n,0);
+ assert.match((await (await call('list',{user_id:'UOTHER'})).json()).text,/접근 권한/);
+ assert.equal((await call('list',{command:'/notex-relay'})).status,400);
+ assert.match((await (await call('list')).json()).text,/목록 조회/);
+ assert.equal(f.database.prepare('SELECT kind FROM controls').get().kind,'list');
+ assert.equal((await f.device(f.a,'poll',{controlsVersion:1})).data.controls.length,0);
+ assert.equal(f.database.prepare('SELECT COUNT(*) n FROM jobs').get().n,0);
 });
 test('model preferences and cached command results survive restart without starting a turn',async t=>{
  const f=await setup(t);let state={version:1,jobs:{},watches:{}},reads=0;

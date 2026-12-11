@@ -1,26 +1,27 @@
 import {randomToken,equal} from './security.mjs';
 import {renderProgressReport} from './progress.mjs';
+import {channelCommandHelp} from './ingress.mjs';
 
 const sql=(db,q,...p)=>db.prepare(q).bind(...p);
 const all=async q=>(await q.all()).results;
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const selector=/^[a-zA-Z0-9_-]{4,160}$/;
 const model=/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/;
 export function parseCommand(text,{slash=false}={}) {
   const value=String(text??'').trim();
-  if(!slash&&!value.startsWith('/'))return null;
+  // Channel slash commands are navigation only. In-flight events from an older
+  // receiver must not dispatch conversation controls after an upgrade.
+  if(slash)return {kind:value==='list'?'list':'help',args:[]};
+  if(!value.startsWith('/'))return null;
   const [verb,...parts]=value.replace(/^\//,'').split(/\s+/);
   if(!['status','model','models','list','watch','once','mute','off','unlock'].includes(verb))return {kind:'help',args:[]};
   if(verb==='list')return {kind:parts.length?'help':'list',args:[]};
-  const target=slash?parts.shift():undefined;
-  if(target&&!selector.test(target))return {kind:'help',args:[]};
-  if(verb==='unlock')return parts.length===1&&parts[0]==='confirm'?{kind:verb,args:parts,...(target?{selector:target}:{})}:{kind:'help',args:[]};
+  if(verb==='unlock')return parts.length===1&&parts[0]==='confirm'?{kind:verb,args:parts}:{kind:'help',args:[]};
   if((verb!=='model'&&parts.length)||parts.length>2||parts.some(x=>!model.test(x)))return {kind:'help',args:[]};
-  return {kind:verb,args:parts,...(target?{selector:target}:{})};
+  return {kind:verb,args:parts};
 }
 export class ControlQueue {
   constructor({db,env,now,fetch}){Object.assign(this,{db,env,now,fetch});}
-  help(){return `스레드: @봇 /status · /model · /models · /watch · /once · /mute · /off\n채널: ${this.env.SLACK_COMMAND||'/notex-relay'} list 또는 status|model|models|watch|once|mute|off <대화 ID 앞부분>\n/model <모델> [추론 강도] · /model default\nunlock <대화 ID> confirm: PC의 실행 상태 확인 후 중계 대기만 해제\n모델 설정은 다음 Slack 작업부터 적용됩니다.`;}
+  help(){return `${channelCommandHelp(this.env.SLACK_COMMAND||'/notex')}\n스레드: @봇 /status · /model · /models · /list · /watch · /once · /mute · /off · /unlock confirm\n/model <모델> [추론 강도] · /model default\n/unlock confirm: PC의 실행 상태 확인 후 중계 대기만 해제\n모델 설정은 다음 Slack 작업부터 적용됩니다.`;}
   async enqueue({eventId,channel,user,thread,command,session,turnId,deliveryId}) {
     let result;
     if(command.kind==='help')result=this.help();
@@ -30,10 +31,7 @@ export class ControlQueue {
       result=rows.length?rows.map(s=>`${s.conversation_id} · ${s.title} · ${s.mode}`).join('\n'):'이 채널에 등록된 대화가 없습니다.';session=undefined;
     }
     if(!result&&!session){
-      const rows=await all(sql(this.db,`SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND (s.mode!='off' OR ?=1) AND d.revoked=0 ORDER BY s.created_at`,channel,Number(local)));
-      const matches=command.selector?rows.filter(s=>s.conversation_id.startsWith(command.selector)||s.id===command.selector):rows;
-      if(matches.length===1)session=matches[0];
-      else result=(rows.length?'대화를 하나 선택해 주세요.\n'+rows.slice(0,15).map(s=>`${s.conversation_id} · ${s.title}`).join('\n'):'이 채널에 연결된 대화가 없습니다. PC에서 notex-connect로 먼저 연결해 주세요.')+'\n'+this.help();
+      result='관리할 대화의 스레드에서 봇을 멘션해 주세요.\n'+this.help();
     }
     const now=this.now();
     await sql(this.db,`INSERT OR IGNORE INTO controls(id,event_id,session_id,device_id,channel_id,user_id,thread_ts,kind,args,state,result_text,created_at,updated_at,expires_at,registration_key,turn_id,delivery_id)

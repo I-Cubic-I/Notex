@@ -1,6 +1,6 @@
 import { boundedText, isAdmin, sameOrigin, sha256, randomToken, verifySlack, equal } from './security.mjs';
 import { hasRecentHeartbeat } from './presence.mjs';
-import { slackTransport, slackReady as ready, slackPolicy, normalizeMention, allowedChannel } from './ingress.mjs';
+import { slackTransport, slackReady as ready, slackPolicy, normalizeMention, allowedChannel,channelCommandHelp } from './ingress.mjs';
 import { DeviceChannels, perPcChannels } from './channels.mjs';
 import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
@@ -249,10 +249,12 @@ export class Relay {
       const policy=await this.policy();
       if (p.get('team_id')!==policy.teamId || p.get('user_id')!==policy.ownerUserId || !allowedChannel(policy,p.get('channel_id'))) return response({ response_type:'ephemeral',text:'이 계정 또는 채널에는 접근 권한이 없습니다.' });
       if(p.get('command')!==policy.command) return failure('unknown_command');
-      if(!['','status','pcs'].includes(String(p.get('text')||'').trim())) {
+      const input=String(p.get('text')||'').trim();
+      if(input!==''&&input!=='list')return response({response_type:'ephemeral',text:channelCommandHelp(policy.command)});
+      if(input==='list') {
         const accepted=await this.acceptCommand({type:'notex_command',event_id:'command-'+await sha256(body),team_id:p.get('team_id'),user_id:p.get('user_id'),channel_id:p.get('channel_id'),command:p.get('command'),text:p.get('text')||''});
         if(!accepted.ok)return response({response_type:'ephemeral',text:'명령 형식을 확인해 주세요.'});
-        return response({response_type:'ephemeral',text:'관리 명령을 접수했습니다. 연결된 PC에서 처리한 뒤 결과를 보냅니다.'});
+        return response({response_type:'ephemeral',text:'대화 목록 조회를 접수했습니다. 이 채널에 본인만 볼 수 있는 결과를 보냅니다.'});
       }
       const devices=await all(sql(this.db,'SELECT name,last_seen FROM devices WHERE revoked=0 AND token_hash IS NOT NULL'));
       return response({response_type:'ephemeral', text: devices.length ? devices.map(d=>`${d.name}: ${hasRecentHeartbeat(d.last_seen,this.now())?'연결됨':'오프라인'}`).join('\n') : '등록된 PC가 없습니다. Notex Relay 관리 화면에서 PC를 등록해 주세요.'});

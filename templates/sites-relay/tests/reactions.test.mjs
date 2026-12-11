@@ -16,8 +16,9 @@ async function setup(t){
  const report=async(turn='turn-complete-01',text=confirmation('진행할까요?'))=>{f.advance(1);assert.equal((await f.device(pc,'completions',{sessionId:session.id,turnId:turn,text})).status,200);await f.relay.flush(100);return f.database.prepare("SELECT * FROM deliveries WHERE completion_id=? ORDER BY id").all(session.id+':'+turn);};
  const payload=(message,kind,eventId='Ev-reaction-1')=>({type:'event_callback',team_id:'TTEST',event_id:eventId,event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:kind,item:{type:'message',channel:'CTEST',ts:message.slack_ts}}});
  const react=(m,k,eventId)=>f.relay.acceptSlackEvent(payload(m,k,eventId));
- const command=(text,eventId='command-'+crypto.randomUUID())=>f.relay.acceptCommand({type:'notex_command',event_id:eventId,team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay',text});
- return {...f,registerSession:f.session,pc,session,row,root,report,payload,react,command};
+ const channelCommand=(text,eventId='command-'+crypto.randomUUID())=>f.relay.acceptCommand({type:'notex_command',event_id:eventId,team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex',text});
+ const command=(text,eventId='Ev-control-'+crypto.randomUUID())=>f.event(session,eventId,{text:'<@UBOT> /'+text});
+ return {...f,registerSession:f.session,pc,session,row,root,report,payload,react,command,channelCommand};
 }
 test('reaction ingress rejects wrong owner, workspace, message author, channel, unknown timestamps, and bot self-reactions',async t=>{
  const f=await setup(t),[m]=await f.report(),base=f.payload(m,'ok');
@@ -27,7 +28,7 @@ test('reaction ingress rejects wrong owner, workspace, message author, channel, 
 });
 test('Socket receiver persists sanitized reaction events before ACK, including a new PC channel before heartbeat',()=>{
  const inbox=new Inbox(':memory:');try{
-  const engine=new ReceiverEngine({inbox,client:{}});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',botUserId:'UBOT',channelId:'CTEST',command:'/notex-relay'}};
+  const engine=new ReceiverEngine({inbox,client:{}});engine.snapshot={policy:{teamId:'TTEST',ownerUserId:'UTEST',botUserId:'UBOT',channelId:'CTEST',command:'/notex'}};
   const envelope={type:'events_api',payload:{type:'event_callback',team_id:'TTEST',event_id:'Ev-socket-reaction',secret:'never retain',event:{type:'reaction_added',user:'UTEST',item_user:'UBOT',reaction:'mag_right',private:'never retain',item:{type:'message',channel:'CNEW',ts:'1800000000.000001'}}}};
   assert.equal(engine.receive(envelope),undefined);engine.receive(envelope);assert.equal(inbox.stats().pending,1);assert.doesNotMatch(JSON.stringify(inbox.next()),/never retain/);
  }finally{inbox.close();}
@@ -44,7 +45,7 @@ test('partially delivered, disconnected and busy reports do not create a follow-
  const f=await setup(t),[fresh]=await f.report('turn-new-0002');
  f.database.prepare("UPDATE deliveries SET state='pending',available_at=? WHERE id=?").run(9999999999999,fresh.id);await f.react(fresh,'ok','Ev-pending');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
  f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'ok','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
- await f.command('off conversation-0001');await f.react(fresh,'ok','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
+ await f.command('off');await f.react(fresh,'ok','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
 });
 test('trash only deletes the requested confirmed Notex child message, once, and protects the root',async t=>{
  const f=await setup(t),parts=await f.report('turn-trash-01','many pieces '.repeat(600));
@@ -67,23 +68,23 @@ test('mute root reaction changes only automatic notification mode; an accepted j
  await f.react(f.root(),'no_bell');await f.relay.flush();assert.equal(f.row().mode_revision,1);
  const remove=f.apiCalls.find(c=>c.method==='reactions.remove'&&c.body.name==='no_bell');assert.ok(remove);
 });
-test('list and mode commands stay in the channel and never become a coding prompt; off can be re-enabled',async t=>{
+test('channel list and thread mode commands never become a coding prompt; off can be re-enabled',async t=>{
  const f=await setup(t);const foreign=await f.pair('Other PC');const other=await f.registerSession(foreign,'conversation-9999');f.database.prepare('UPDATE sessions SET channel_id=? WHERE id=?').run('COTHER',other.id);
- await f.command('list','command-list');const list=f.database.prepare("SELECT result_text FROM controls WHERE event_id='command-list'").get().result_text;assert.match(list,/conversation-0001/);assert.doesNotMatch(list,/9999/);
- await f.command('off conversation-0001','command-off');assert.equal(f.row().mode,'off');await f.command('off conversation-0001','command-off');assert.equal(f.row().mode_revision,1);
+ await f.channelCommand('list','command-list');const list=f.database.prepare("SELECT result_text FROM controls WHERE event_id='command-list'").get().result_text;assert.match(list,/conversation-0001/);assert.doesNotMatch(list,/9999/);
+ await f.command('off','command-off');assert.equal(f.row().mode,'off');await f.command('off','command-off');assert.equal(f.row().mode_revision,1);
  await f.relay.flush();assert.ok(f.messages.some(m=>m.user==='UTEST'&&m.text.includes('연결 해제')));
  await f.event(f.session,'Ev-watch',{text:'<@UBOT> /watch'});assert.equal(f.row().mode,'watch');
- for(const mode of ['once','mute','watch']){await f.command(mode+' conversation-0001');assert.equal(f.row().mode,mode);}
+ for(const mode of ['once','mute','watch']){await f.command(mode);assert.equal(f.row().mode,mode);}
  assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
  await f.command('mute conversation-9999');assert.equal(f.database.prepare('SELECT mode FROM sessions WHERE id=?').get(other.id).mode,'watch');
 });
 test('unlock requires literal confirm and only releases jobs in the selected conversation',async t=>{
  const f=await setup(t);await f.event(f.session);await f.device(f.pc,'poll');
- await f.command('unlock conversation-0001');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'claimed');
- await f.command('unlock conversation-0001 confirm');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'cancelled');assert.equal(f.row().mode,'watch');
+ await f.command('unlock');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'claimed');
+ await f.command('unlock confirm');assert.equal(f.database.prepare('SELECT state FROM jobs').get().state,'cancelled');assert.equal(f.row().mode,'watch');
 });
 test('a queued reaction cannot act under a different registration grant after disconnect/reconnect',async t=>{
- const f=await setup(t),[m]=await f.report();await f.react(m,'ok');await f.command('off conversation-0001');await f.command('watch conversation-0001');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
+ const f=await setup(t),[m]=await f.report();await f.react(m,'ok');await f.command('off');await f.command('watch');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
 });
 test('progress is scoped to the report turn and requesting PC, cached once, chunked with no owner ping or private fields',async t=>{
  const f=await setup(t),[m]=await f.report('turn-progress-01');await f.react(m,'mag_right');await f.relay.reactions.flush();
@@ -110,8 +111,8 @@ test('root magnifiers are retired while report progress remains scoped and stops
  await f.react(report,'mag_right','Ev-report-progress');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-previous-01');
  const data={id:c.id,claimToken:c.claim_token,progress:{id:'conversation-0001',turnId:c.turn_id,entries:[{text:'public'}]}};
  assert.equal((await f.device(f.pc,'control',{...data,progress:{...data.progress,turnId:'wrong-turn-001'}})).status,403);
- assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off conversation-0001');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
- await f.command('watch conversation-0001');await f.react(report,'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
+ assert.equal((await f.device(f.pc,'control',data)).status,200);await f.command('off');await f.relay.flush();assert.equal(f.messages.filter(m=>m.text?.includes('공개 진행 기록')).length,0);
+ await f.command('watch');await f.react(report,'mag_right','Ev-progress-previous');await f.relay.reactions.flush();const [next]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(next.turn_id,'turn-previous-01');
 });
 test('shortcuts are idempotent, keep historical OK and user reactions, and tolerate missing scope',async t=>{
  const f=await setup(t),[old]=await f.report('turn-shortcut-01');const first=f.apiCalls.filter(c=>c.method==='reactions.add').length;await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='reactions.add').length,first);
@@ -128,11 +129,11 @@ test('remote mode synchronization never enrolls an unknown conversation or overw
 });
 test('once pins a fresh active turn, never a completed status, and consumes one completion',async t=>{
  const f=await setup(t);await f.device(f.pc,'activity',{sequence:1,items:[{sessionId:f.session.id,registrationKey:f.session.registrationKey,turnId:'turn-once-active',source:'auto',status:'working'}]});
- await f.command('once conversation-0001');assert.equal(f.row().once_turn_id,'turn-once-active');
+ await f.command('once');assert.equal(f.row().once_turn_id,'turn-once-active');
  assert.equal((await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-unrelated',text:'wrong'})).data.suppressed,true);
  await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-once-active',text:'done'});assert.equal(f.row().mode,'mute');
- await f.command('watch conversation-0001');const s=f.row();await f.device(f.pc,'activity',{sequence:2,items:[{sessionId:s.id,registrationKey:s.registration_key,turnId:'turn-once-active',source:'auto',status:'stale'}]});
- await f.command('once conversation-0001');assert.equal(f.row().once_turn_id,null);
+ await f.command('watch');const s=f.row();await f.device(f.pc,'activity',{sequence:2,items:[{sessionId:s.id,registrationKey:s.registration_key,turnId:'turn-once-active',source:'auto',status:'stale'}]});
+ await f.command('once');assert.equal(f.row().once_turn_id,null);
 });
 test('deleting the source cancels a queued progress request and late PC result without blocking other reports',async t=>{
  const f=await setup(t),[m]=await f.report();await f.react(m,'mag_right','Ev-expand');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;
@@ -181,7 +182,7 @@ test('a final confirmation tag is removed from every persisted and posted report
 });
 test('untagged wording no longer creates an OK action and a tag alone cannot consume a one-time report',async t=>{
  const f=await setup(t),[m]=await f.report('turn-no-tag','이대로 적용할까요?');await f.react(m,'ok');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,0);
- await f.command('once conversation-0001');const count=f.database.prepare('SELECT count(*) n FROM completions').get().n;
+ await f.command('once');const count=f.database.prepare('SELECT count(*) n FROM completions').get().n;
  assert.equal((await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-tag-only',text:CONFIRMATION_TAG})).status,400);
  assert.equal(f.row().mode,'once');assert.equal(f.database.prepare('SELECT count(*) n FROM completions').get().n,count);
 });

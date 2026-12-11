@@ -45,7 +45,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "$receiverHome\rec
 
 이 명령은 수신기가 동작하는 동안 반환하지 않습니다. 창을 유지하세요. 같은 앱의 기존 수신기가 있다면 먼저 정상 종료하여 한 수신기만 실행합니다. 자동 재연결은 포함하지만 Windows 재부팅 뒤 시작하는 작업은 등록하지 않습니다.
 
-Site의 수신기 상태가 최근 연결로 갱신되고 **Socket 연결됨**으로 표시되는지 확인합니다. 상태 갱신에는 약 30초가 걸릴 수 있습니다. 봇이 참여한 기본 채널에서 `/notex-relay status`를 실행하면 아직 PC가 없다는 응답 또는 연결된 PC 목록이 나와야 합니다.
+Site의 수신기 상태가 최근 연결로 갱신되고 **Socket 연결됨**으로 표시되는지 확인합니다. 상태 갱신에는 약 30초가 걸릴 수 있습니다. 봇이 참여한 기본 채널에서 `/notex`를 실행하면 아직 PC가 없다는 응답 또는 연결된 PC 목록이 나와야 합니다.
 
 Socket Mode에서는 이 수신기가 Slack 쪽으로 연결하므로 Caddy 설정, 공개 Request URL, 공유기 포트 전달을 추가할 필요가 없습니다. 회사 네트워크가 외부 HTTPS·WebSocket을 제한한다면 그 연결은 허용되어야 합니다. [Slack 통신 방식](https://docs.slack.dev/apis/events-api/using-socket-mode/)
 

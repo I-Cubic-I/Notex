@@ -130,7 +130,7 @@ test('a Slack request received while the PC is idle is claimed at its next poll 
 
 test('signed Slack status reports idle PCs online through the sixty-second interval and offline after two minutes',async t=>{
  const f=fixture();t.after(f.close);const d=await f.pair('Idle PC');await f.device(d,'poll');
- const body=new URLSearchParams({team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex-relay'}).toString();
+ const body=new URLSearchParams({team_id:'TTEST',user_id:'UTEST',channel_id:'CTEST',command:'/notex'}).toString();
  const check=async elapsed=>{
   const timestamp=String((1800000000000+elapsed)/1000);
   const r=await f.relay.handle(new Request('https://relay.test/slack/commands',{method:'POST',body,headers:{

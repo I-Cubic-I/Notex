@@ -7,7 +7,7 @@
 | 확인할 단계 | 정상 상태 | 이것만으로는 확인되지 않는 것 |
 | --- | --- | --- |
 | Site | 본인 로그인 후 관리 화면이 열림 | 수신기와 PC의 실제 실행 |
-| 수신기 | 최근 heartbeat, Socket 연결됨, `/notex-relay status` 응답 | 작업 PC의 Codex 호환성 |
+| 수신기 | 최근 heartbeat, Socket 연결됨, `/notex` 응답 | 작업 PC의 Codex 호환성 |
 | PC 등록 | Site에 PC와 `ready` 채널 표시, Slack 초대 확인 | 특정 대화 연결 |
 | PC 실행기 | `Manage.ps1 -Action Status`의 실행 상태와 Site의 최근 연결 | 실제 Codex 요청 성공 |
 | 로컬 Codex | `Manage.ps1 -Action Doctor` 통과 | Slack 왕복 전체 |
