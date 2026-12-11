@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "14482f8ece7936f224fc9872f2e75622f7999321c3cfde34dbf76dc922b3c49a"
+      "sha256": "c81313b7859b11970154eb6da4db3326322ab5948491b358a824488b379754fa"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -24,6 +24,10 @@
     {
       "path": "docs/reference/codex-compatibility.md",
       "sha256": "7a885c542462c3f3f76b2236c496355f410c342ff2ba365e82248d23b789bc66"
+    },
+    {
+      "path": "docs/reference/manual-verification.md",
+      "sha256": "7fe9383fc6c844eda4b24adea8aaa2a04a6a945fbec4b6ae218385d4861ad14b"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -71,7 +75,7 @@
     },
     {
       "path": "docs/setup/05-operation.md",
-      "sha256": "26c856e88d3e31dfc2d3832f460280ca921b405bae6444eaab4ae1e63f7121f2"
+      "sha256": "d42c1e4ed0485679de67d88942b6f80fb93e0655dc7a8eee810467620d574bc5"
     },
     {
       "path": "docs/setup/README.md",

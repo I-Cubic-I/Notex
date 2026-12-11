@@ -4,6 +4,8 @@ Slack에서 자신의 Windows PC에 열린 VS Code Codex 대화에 후속 작업
 
 **처음 구성한다면 [전체 DIY 가이드](docs/setup/README.md)부터 읽으세요.** 자신의 Slack 앱, 비공개 Sites 중계기, 상시 실행할 Slack 수신기를 준비한 다음 작업 PC를 연결하는 순서입니다. 기존 Notex 운영자의 Site나 Slack 계정은 사용하지 않습니다.
 
+설치한 기능을 직접 확인하려면 [단계별 수동 점검 지침서](docs/reference/manual-verification.md)를 따라가세요. 복사해서 보낼 요청, 기대 결과, 알림·모델 설정 복구 절차와 결과 기록표가 있습니다.
+
 ## 제공 범위
 
 | 구성 요소 | 이 저장소에서 제공하는 것 |
