@@ -12,6 +12,7 @@ import {ActivityReporter} from './activity.mjs';
 import {syncSessionModes} from './session-sync.mjs';
 import {QuestionAgent} from './questions.mjs';
 import {AttachmentSender} from './attachments.mjs';
+import {DiagnosticReporter} from './diagnostics.mjs';
 
 async function main() {
   const {config,client}=await loadRuntime();
@@ -27,6 +28,7 @@ async function main() {
   const reader=new CompletionReader(sessionsRoot?{sessionsRoot}:{});
   const registrations=()=>readJson(join(dataDir,'sessions.json'),[]);
   const attachments=new AttachmentSender({root:dataDir,client,registrations});
+  const diagnostics=new DiagnosticReporter({root:dataDir,client});
   const controls=new ControlEngine({client,registrations,readState:()=>readJson(statePath),saveState:s=>atomicJson(statePath,s),readProgress:request=>reader.readProgress(request),
     inspect:async request=>{const ipc=new CodexIpcClient();try{return await ipc.inspectConversation(request);}finally{ipc.close();}}});
   const polling=new AdaptivePolling();
@@ -38,9 +40,10 @@ async function main() {
     startTurn:async request=>{const settings=(await readJson(statePath)).modelOverrides?.[request.conversationId];const ipc=new CodexIpcClient();try{return await ipc.startTurn({...request,...(settings?{settings}:{})});}finally{ipc.close();}},
     readCompletion:request=>reader.read(request),readStatus:id=>readConversationStatus({id}),
     observeStatus:async id=>{const activity=monitor.current(id);return {available:activity.known,activity};}});
-  const stop=()=>{stopped=true;abort.abort();monitor.stop();};
+  const stop=()=>{stopped=true;abort.abort();monitor.stop();diagnostics.stop();};
   process.once('SIGINT',stop);process.once('SIGTERM',stop);
   try {
+    diagnostics.start();
     console.log('Notex Relay PC agent running. Local sessions execute on this PC.');
     while(!stopped) {
       let wait=10_000;
@@ -73,6 +76,6 @@ async function main() {
         }
       }
     }
-  } finally { monitor.stop();await unlink(lockPath); }
+  } finally { diagnostics.stop();monitor.stop();await unlink(lockPath); }
 }
 main().catch(error=>{console.error(error.code==='EEXIST'?'An agent lock already exists. Check the recorded process before recovery.':error.message);process.exitCode=1;});

@@ -35,6 +35,7 @@
 | `attachments` | `action,sessionId,turnId,registrationKey,jobId?,claimToken?,file?,id?` | `begin` 업로드 주소 발급, `complete` 같은 스레드에 공유, `status` 읽기 전용 복구 |
 | `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |
 | `activity` | `sequence,items` | 작업 중 임시 상태. 세션별 최신 관측으로 교체하며 완료 보고서와 분리 |
+| `diagnostics` | `version,sequence,code,transport,extensionVersion,runningVersions,agentVersion` | PC 호환성 진단. 인증된 PC의 최신 증가 번호만 저장 |
 
 조회 세션의 ID 필드는 `id`, `conversation_id`입니다. 작업에는 `id`, `session_id`, `prompt`, `state`, `claim_token`, `turn_id` 등이 포함됩니다. 클라이언트가 보내는 camelCase와 응답의 snake_case를 임의로 통일하지 마세요.
 
@@ -45,6 +46,12 @@
 `activity.items`는 최대 100개이며 각각 `sessionId,registrationKey,status`와 표시할 경우 `turnId,source`를 보냅니다. `source=job`은 수락한 Slack 작업의 `jobId,claimToken`도 필요합니다. `status=''`는 해제이며 채널과 스레드는 서버가 등록에서 찾습니다. `sequence`는 PC 저널에 먼저 저장하는 증가 번호로, 늦게 도착한 관측이 최신 상태를 덮어쓰지 못하게 합니다. 문자열은 이스케이프 후 최대 50자로 제한하고 전체 진행 기록은 전송하지 않습니다. [작업 중 표시](activity-status.md)를 참고하세요.
 
 에이전트는 **로컬에서도 등록된 정확한 대화**만 실행합니다. IPC 호출 전에 저널을 기록하고, 전송 여부가 불확실한 작업은 `uncertain`으로 남깁니다. 서버 재전송이나 프로그램 재시작을 이유로 같은 프롬프트를 자동 실행하지 않습니다. 후속 실행은 원래 대화와 확인된 turn ID에 묶입니다.
+
+## PC 호환성 진단
+
+`device_diagnostics`는 PC별 최신 보고서와 서버 수신 시각을 저장합니다. 보고서는 위 7개 필드만 허용하며 오류 원문·경로·토큰·대화 내용은 받지 않습니다. `sequence`는 전송 전에 로컬에 저장하고 더 높은 번호만 반영합니다. 중복·역순 전송은 마지막 확인 시각도 갱신하지 않습니다. 관리자가 보는 스냅샷에 `diagnostic_json`, `diagnostic_checked_at`을 제공합니다.
+
+실행기는 대화를 등록하지 않아도 약 1분 간격으로 읽기 전용 연결 검사를 수행합니다. 진단 실패나 업로드 실패는 작업 조회를 중단하지 않습니다. Site는 3분이 지난 정상 결과를 현재 정상으로 표시하지 않습니다. 브리지 코드 지문은 PC 안에서만 비교하며 Site에 보내지 않습니다. [진단 안내](pc-diagnostics.md)를 참고하세요.
 
 ## 첨부 파일 전송
 

@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c81313b7859b11970154eb6da4db3326322ab5948491b358a824488b379754fa"
+      "sha256": "706719b39657fd0f09d1639950e8739012ecd4b0b3cdf0d7326deadcf1186879"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -23,11 +23,11 @@
     },
     {
       "path": "docs/reference/codex-compatibility.md",
-      "sha256": "7a885c542462c3f3f76b2236c496355f410c342ff2ba365e82248d23b789bc66"
+      "sha256": "20bb3a7c3d1c1ba61690c2be1045d62f983d56e76a8b21eed36152dd5f924a66"
     },
     {
       "path": "docs/reference/manual-verification.md",
-      "sha256": "baea5cecff9e020c8ae92f12a349e80b4e5524b724dc91d5e16d440b15e78f2b"
+      "sha256": "f78c0cca55d2ca9e06b4cb265a005a5bfe499d34b375a7c14c90d006d791aa8a"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -38,12 +38,16 @@
       "sha256": "34c3ebf9faf12a6876fa65ce8ddd7fab0cd99ae0679675f4d80fc8d0676dda00"
     },
     {
+      "path": "docs/reference/pc-diagnostics.md",
+      "sha256": "742a3aa6f1932a002a5f109b66c2b33983ecfd0919657f4d64fbaa115650fdfa"
+    },
+    {
       "path": "docs/reference/question-replies.md",
       "sha256": "d2a2b9f4260315dea1498b351ebb8968d1d9f5da520d1bcc537ae8c69c33b46f"
     },
     {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "304bea45b423737d7ace2dcf2dcd360d80499af65d639df3fa8f4fc82f21f42f"
+      "sha256": "fd4958898a79c74a231973f7b056cf284480824335b22267b13c5cba99167482"
     },
     {
       "path": "docs/reference/slack-actions.md",
@@ -75,7 +79,7 @@
     },
     {
       "path": "docs/setup/05-operation.md",
-      "sha256": "d42c1e4ed0485679de67d88942b6f80fb93e0655dc7a8eee810467620d574bc5"
+      "sha256": "a5b47e5cee3e9147b3269966c438fee8792488db2fa0b8cffccf0f636d200145"
     },
     {
       "path": "docs/setup/README.md",
@@ -87,7 +91,7 @@
     },
     {
       "path": "skills/notex-install/SKILL.md",
-      "sha256": "e2f9022d27fcf0f96737a0b4c7b801f9363be3d80814e7593637c5def687d832"
+      "sha256": "bd2cf43ff3d8ee0fa505c87e06391949f4e0215eddceb41af1fca8b9af078613"
     },
     {
       "path": "skills/notex-install/assets/agent/activity.mjs",
@@ -106,12 +110,16 @@
       "sha256": "e7ab4e9e2c09435b9b85d6650ca1d22bc190e586e60a05dcc934d18b7c726a9c"
     },
     {
+      "path": "skills/notex-install/assets/agent/bridge/build.mjs",
+      "sha256": "3729877c92cd90042f887ef073ff177d442e92897f5fa3dbf2de590205d25c57"
+    },
+    {
       "path": "skills/notex-install/assets/agent/bridge/client.mjs",
-      "sha256": "a4b68bbbdf55125b861bd1bbf5be8604c3bb4adc312e68c6c6097cd317bdcdd8"
+      "sha256": "15a5afffc66ac1585ead67efdee091e245383768d22c1d706270c37d5ca53d6e"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/entry.mjs",
-      "sha256": "635016d09d94d0477e362fa649ffcec6d6d2f10cbdd6c486902f868c36708a61"
+      "sha256": "786f50823a973db29436fdb07f98913943f7aff77baa60afb909d8bde5846cf6"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/environment.mjs",
@@ -147,7 +155,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/cli.mjs",
-      "sha256": "607716ee16945ee96c9cb5be05fbed5a059bb33bbd33d0df0745dc16978ac389"
+      "sha256": "a65073727d5ba79896e1be09764aff94b76095dbcf0b8f31a8ce5fbafff196ae"
     },
     {
       "path": "skills/notex-install/assets/agent/config.example.json",
@@ -156,6 +164,14 @@
     {
       "path": "skills/notex-install/assets/agent/controls.mjs",
       "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
+    },
+    {
+      "path": "skills/notex-install/assets/agent/diagnostic-protocol.mjs",
+      "sha256": "507784f6a60f94c2ec84c4b7c79bfa899742fd3f2d1dc3dcd4acfce900774e7e"
+    },
+    {
+      "path": "skills/notex-install/assets/agent/diagnostics.mjs",
+      "sha256": "0f53dbab2535175f5d46983853c25e0e5dbb2746b9867f9822eac5d909d14f8d"
     },
     {
       "path": "skills/notex-install/assets/agent/engine.mjs",
@@ -167,7 +183,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/main.mjs",
-      "sha256": "e720beb5ab4af8aabf41f3212d2bcc50941f6409dcbe86c2ff303f866205af9e"
+      "sha256": "3e9c0aa7dc5199c5bfaba721cbe98f0eabb447aa2cc32401f7d701ad77345cc9"
     },
     {
       "path": "skills/notex-install/assets/agent/polling.mjs",
@@ -242,6 +258,10 @@
       "sha256": "fb8c5042291a18c922f5dbd28b440ce63b4dc9c5312235ab895289df3cb1899b"
     },
     {
+      "path": "skills/notex-install/references/diagnostics.md",
+      "sha256": "0cd09fc48026e542e75bc4cb6217fdcd0ed41c84c11e2ad14e96aee1dcc04731"
+    },
+    {
       "path": "skills/notex-install/references/response-tags.md",
       "sha256": "413d3fcf557b850d3dabda811bb1cab6dc42cd0f9e849dc09ecc2b2685530aa9"
     },
@@ -255,7 +275,7 @@
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "2d1891da63a119d2a68863ce8d6f0dec15dfbb8eb65c2dfa6f7549e6ad00de77"
+      "sha256": "1165cd4c23375ba1d75499b072e2da7690008c7773f3f97dd7b3bec9512d2022"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -298,8 +318,12 @@
       "sha256": "4265a2e7c2dcb3a6f4b7026f762bf5b6e4caec76cc13c0a45987ee9a9f2e42cc"
     },
     {
+      "path": "templates/sites-relay/app/device-diagnostic.tsx",
+      "sha256": "bd7e909146bd02c0fb2fe470ccd2ae003efc15194df874349e0b1b831fd8ee2e"
+    },
+    {
       "path": "templates/sites-relay/app/globals.css",
-      "sha256": "81c3eb078c0572a7adb4d6ba89c7e87c5089adc452b332fedebb1c20d3c832eb"
+      "sha256": "1ef007ea78c7d79df0b775225dacef914d77cd8683d3907f218ed2bb94c9d17c"
     },
     {
       "path": "templates/sites-relay/app/layout.tsx",
@@ -311,7 +335,7 @@
     },
     {
       "path": "templates/sites-relay/app/relay-dashboard.tsx",
-      "sha256": "9a93ca71e4af5c03677a13c1c279c336829d923d64a30b254137f9235907a2ce"
+      "sha256": "cbbca989601d095a2ec5f3da848d6f091ee0ad3fbf5591a9a27feff11fa7bd9d"
     },
     {
       "path": "templates/sites-relay/cloudflare-env.d.ts",
@@ -575,7 +599,7 @@
     },
     {
       "path": "templates/sites-relay/db/schema.ts",
-      "sha256": "6a998a0a7c3f6c96a9f8adaa640ef3c464521124823deca1a0c44a858c8bb86e"
+      "sha256": "33971fa7894d46f5153c39ce101e17c6e4e5d01afc75fc197717aacda0adc488"
     },
     {
       "path": "templates/sites-relay/drizzle.config.ts",
@@ -630,6 +654,10 @@
       "sha256": "4795731dfdeccb830b944aad0508e0426ccbeeebc2be605e3463a3756eb5233b"
     },
     {
+      "path": "templates/sites-relay/drizzle/0012_device_diagnostics.sql",
+      "sha256": "96d4cb544054da0a30c99122b332fddf1d14bccaf6d8aeeca25607be7b5b1a9b"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/0000_snapshot.json",
       "sha256": "1ef43e8fbb2155e41d063c43bc8e7a06528fbef6963664d722cb0c9d001fcd9d"
     },
@@ -678,8 +706,12 @@
       "sha256": "6bf3fb80047e518fb725831e2dc181c563ba1ef791ca5e710723199f54cc4ebb"
     },
     {
+      "path": "templates/sites-relay/drizzle/meta/0012_snapshot.json",
+      "sha256": "5f7c94e631655b56164f3a1dcbef40862b2e4bda6a8007a4aa62ffa3361b805c"
+    },
+    {
       "path": "templates/sites-relay/drizzle/meta/_journal.json",
-      "sha256": "9a567ad0812b2ccf55beb0924019d2c3ec32d7c0d035cf3f4bd8d7851c9a30cf"
+      "sha256": "fd366beffb544a3a1fd0fe0ea6bfbfcfe4882ff3791c1e1c15c1a099af866b7d"
     },
     {
       "path": "templates/sites-relay/eslint.config.mjs",
@@ -794,6 +826,18 @@
       "sha256": "57b3cd253443fd0d0e408f845c55556f627c6bf1afc829561386cafe6377e972"
     },
     {
+      "path": "templates/sites-relay/relay/diagnostic-protocol.mjs",
+      "sha256": "507784f6a60f94c2ec84c4b7c79bfa899742fd3f2d1dc3dcd4acfce900774e7e"
+    },
+    {
+      "path": "templates/sites-relay/relay/diagnostic-view.mjs",
+      "sha256": "a2d3c37151ae124fcdba7497b2ec375d13a20dc5ae0846e3f95c8a5a5c837b85"
+    },
+    {
+      "path": "templates/sites-relay/relay/diagnostics.mjs",
+      "sha256": "e9825c10d05d5bf644855b4e20a3ba5b1976aa2eaf4a967ebc5c2eb99f0c0911"
+    },
+    {
       "path": "templates/sites-relay/relay/ingress.mjs",
       "sha256": "7a60342212f8bcabe94362f59cd82b2e0ff247e27af17ecffef9a7455c116bb0"
     },
@@ -835,7 +879,7 @@
     },
     {
       "path": "templates/sites-relay/relay/server.mjs",
-      "sha256": "85b2be9573f5176dbb84090fe3a7ec9e592a5221b0da192daa6a7f74beff8649"
+      "sha256": "397792736f5ae2a91511a073fbb292db2af3141618e3d3c19b7011d706094cd4"
     },
     {
       "path": "templates/sites-relay/relay/thread-navigation.mjs",
@@ -954,6 +998,14 @@
       "sha256": "3fd58b0d0c6149ae746bd6a239251bd2cb80d2cbf3a4eeae7b96a54c26fb0d17"
     },
     {
+      "path": "templates/sites-relay/tests/diagnostic-agent.test.mjs",
+      "sha256": "07d3977ae0bc040a937213b129f22b6936f9cb6b460fe1d3e7c15806d642d096"
+    },
+    {
+      "path": "templates/sites-relay/tests/diagnostics.test.mjs",
+      "sha256": "ebc04ef8c67ab2cd98ce5ef87754a2311c238201430b1a8392ac7d9404e21144"
+    },
+    {
       "path": "templates/sites-relay/tests/formatting.test.mjs",
       "sha256": "71aebbb68e7692358d968685b516cd45ca9242a65c72082cb64ac7862e519705"
     },
@@ -1063,7 +1115,7 @@
     },
     {
       "path": "tools/audit.mjs",
-      "sha256": "a9bc15610b60a5cf6f1b76e7f33ca86a66ea332ddb6b8093005f30ada541b7e6"
+      "sha256": "58f0649e96adabefe71e2cf1fe7add3a37b8289c7193a7eaeb683fb72fb6d661"
     },
     {
       "path": "tools/audit.test.mjs",

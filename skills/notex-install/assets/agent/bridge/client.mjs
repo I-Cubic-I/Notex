@@ -30,6 +30,7 @@ class Peer extends EventEmitter {
     const hello=await this.request('hello',{token});
     if(hello?.protocol!==1||hello.id!==this.instance.id||hello.ready!==true) {this.close();throw fault('IPC_BRIDGE_NOT_RUNNING','Reload the VS Code window to activate the Notex bridge.');}
     this.capabilities=Array.isArray(hello.capabilities)?hello.capabilities:[];
+    this.build=typeof hello.build==='string'&&/^[a-f0-9]{64}$/.test(hello.build)?hello.build:null;
     return this;
   }
   request(method,params,mutation=false) {
@@ -62,7 +63,7 @@ export class BridgeClient extends EventEmitter {
     await this.refreshPeers();
     const first=this.peers.values().next().value;
     if(!first)throw fault('IPC_BRIDGE_NOT_RUNNING','The Notex bridge is installed but no ready VS Code process is connected. Reload the VS Code window.');
-    return {clientId:'notex-local-bridge',version:first.instance.version,transport:'app-server-stdio',capabilities:first.capabilities.filter(c=>[...this.peers.values()].every(p=>p.capabilities.includes(c)))};
+    return {clientId:'notex-local-bridge',version:first.instance.version,transport:'app-server-stdio',capabilities:first.capabilities.filter(c=>[...this.peers.values()].every(p=>p.capabilities.includes(c))),runningVersions:[...new Set([...this.peers.values()].map(p=>p.instance.version))],builds:[...new Set([...this.peers.values()].map(p=>p.build))]};
   }
   async refreshPeers() {
     if(this.refreshing)return this.refreshing;

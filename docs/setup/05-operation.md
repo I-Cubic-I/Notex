@@ -36,6 +36,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 
 ## 자주 막히는 지점
 
+등록된 PC에서 실행기가 동작한다면 Site의 **내 PC → 진단 상태**도 확인하세요. 경고를 펼치면 버전·원인과 업데이트·Issue 링크가 나옵니다. [진단 표시와 제한](../reference/pc-diagnostics.md)을 참고하세요.
+
 | 증상 | 확인할 것 |
 | --- | --- |
 | 로그인 HTML이 돌아오거나 JSON 응답이 아님 | 올바른 Site origin인지, Site 서비스 토큰이 있는지·교체됐는지 확인. Public 전환으로 우회하지 않음 |

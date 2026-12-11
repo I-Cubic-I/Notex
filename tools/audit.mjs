@@ -67,6 +67,7 @@ export function audit(base=root) {
   }
   if(hash(readFileSync(join(skill,'assets/agent/question-protocol.mjs')))!==hash(readFileSync(join(base,'templates/sites-relay/relay/question-protocol.mjs'))))throw new Error('Question protocol differs between Site and PC');
   if(hash(readFileSync(join(skill,'assets/agent/attachment-protocol.mjs')))!==hash(readFileSync(join(base,'templates/sites-relay/relay/attachment-protocol.mjs'))))throw new Error('Attachment protocol differs between Site and PC');
+  if(hash(readFileSync(join(skill,'assets/agent/diagnostic-protocol.mjs')))!==hash(readFileSync(join(base,'templates/sites-relay/relay/diagnostic-protocol.mjs'))))throw new Error('Diagnostic protocol differs between Site and PC');
   return {files:expected.length+1,runtimeFiles:runtimeFiles.length,knownSecretPatternsFound:0};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

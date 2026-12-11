@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { hasRecentHeartbeat } from "../relay/presence.mjs";
 import { Laptop, Network, Link2, RefreshCw, Plus, ShieldCheck, Radio, Copy, Check, ArrowUpRight } from "lucide-react";
+import {DeviceDiagnostic,type DiagnosticDevice} from './device-diagnostic';
+import {diagnosticView} from '../relay/diagnostic-view.mjs';
 
-type Device={id:string;name:string;last_seen:number|null;revoked:number;paired:number;channel_name?:string;channel_id?:string;channel_state?:string;channel_error?:string};
+type Device=DiagnosticDevice&{id:string;name:string;last_seen:number|null;revoked:number;paired:number;channel_name?:string;channel_id?:string;channel_state?:string;channel_error?:string};
 type Receiver=Device&{socket_connected:number;pending_count:number;failed_count:number};
 type Session={id:string;device_id:string;title:string;mode:string;channel_id:string;root_ts:string|null};
 type Job={id:string;device_id:string;session_id:string;state:string;error:string|null;updated_at:number};
@@ -32,14 +34,16 @@ async function api<T>(path:string, body?:unknown):Promise<T> {
 export default function Dashboard() {
   const [identity,setIdentity]=useState<Identity|null>(null),[snapshot,setSnapshot]=useState<Snapshot|null>(null);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[name,setName]=useState('');
+  const [clock,setClock]=useState(0),[receivedAt,setReceivedAt]=useState(0);
   const [receiverName,setReceiverName]=useState(''),[receiverPairing,setReceiverPairing]=useState<{code:string;expiresAt:number}|null>(null);
   const [pairing,setPairing]=useState<{code:string;expiresAt:number}|null>(null),[copied,setCopied]=useState(false);
-  const refresh=useCallback(async()=>{try{const who=await api<Identity>('identity');setIdentity(who);if(who.admin)setSnapshot(await api<Snapshot>('admin/snapshot'));setError('');}catch(e){setError((e as Error).message);}},[]);
+  const refresh=useCallback(async()=>{setClock(Date.now());try{const who=await api<Identity>('identity');setIdentity(who);if(who.admin){setSnapshot(await api<Snapshot>('admin/snapshot'));const received=Date.now();setReceivedAt(received);setClock(received);}setError('');}catch(e){setError((e as Error).message);}},[]);
   useEffect(()=>{void refresh();const timer=setInterval(()=>void refresh(),15000);return()=>clearInterval(timer);},[refresh]);
   async function mutate<T=unknown>(action:string,body:unknown){setBusy(true);try{const value=await api<T>('admin/'+action,body);await refresh();return value;}catch(e){setError((e as Error).message);return null;}finally{setBusy(false);}}
   const devices=snapshot?.devices.filter(d=>!d.revoked)||[], online=devices.filter(d=>d.paired && hasRecentHeartbeat(d.last_seen,snapshot!.now)).length;
   const active=snapshot?.jobs.filter(j=>['queued','claimed','running'].includes(j.state)).length||0;
-  const concerns=(snapshot?.jobs.filter(j=>j.state==='uncertain').length||0)+(snapshot?.deliveries.filter(d=>['failed','uncertain'].includes(d.state)).length||0)+devices.filter(d=>['failed','uncertain'].includes(d.channel_state||'')).length;
+  const diagnosticNow=snapshot?snapshot.now+Math.max(0,clock-receivedAt):clock;
+  const concerns=(snapshot?.jobs.filter(j=>j.state==='uncertain').length||0)+(snapshot?.deliveries.filter(d=>['failed','uncertain'].includes(d.state)).length||0)+devices.filter(d=>['failed','uncertain'].includes(d.channel_state||'')).length+devices.filter(d=>diagnosticView(d,diagnosticNow)?.tone==='warning').length;
   return <div className="shell">
     <aside className="rail"><a className="brand" href="/"><span className="brand-icon"><Network size={23}/></span>Notex<span className="edition">RELAY</span></a>
       <div className="rail-label">WORKSPACE</div><a className="nav active" href="#devices"><Laptop size={18}/>내 PC</a><a className="nav" href="#sessions"><Link2 size={18}/>연결된 대화</a><a className="nav" href="#activity"><Radio size={18}/>최근 작업</a>
@@ -57,7 +61,7 @@ export default function Dashboard() {
       {receiverPairing&&<div className="pairing panel"><div><h3>수신기 연결 코드</h3><p>receiver/scripts/Pair.ps1의 보안 입력창에 붙여 넣으세요. {date(receiverPairing.expiresAt)} KST에 만료됩니다.</p></div><code>{receiverPairing.code}</code><button className="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(receiverPairing.code);}catch{setError('코드를 직접 선택해 복사해 주세요.');}}}><Copy size={16}/>코드 복사</button><button className="text-button" onClick={()=>setReceiverPairing(null)}>닫기</button></div>}
       </section>
       <section id="devices" className="section"><div className="section-heading"><div><h2>내 PC</h2><p>PC를 연결하면 PC 이름의 공개 Slack 채널이 만들어집니다. 대화마다 그 안에 스레드가 연결됩니다.</p></div><span className="count">{devices.length}</span></div>
-      <div className="device-grid">{devices.map(d=>{const live=Boolean(d.paired&&hasRecentHeartbeat(d.last_seen,snapshot!.now));return <article className="device panel" key={d.id}><div className="device-top"><span className="computer"><Laptop size={25}/></span><span className={'status '+(live?'online':'')}>{live?'연결됨':d.paired?'오프라인':'등록 대기'}</span></div><h3>{d.name}</h3><p>{snapshot?.sessions.filter(s=>s.device_id===d.id&&s.mode!=='off').length||0}개 대화 연결</p><ChannelStatus device={d} busy={busy} mutate={mutate}/><footer><span>{d.last_seen?date(d.last_seen)+' KST':'PC 실행기를 연결해 주세요.'}</span><button className="text-button" disabled={busy} onClick={()=>{if(confirm('이 PC의 연결을 해제할까요? 이미 실행 중인 Codex 작업은 중단되지 않습니다.'))void mutate('revoke',{id:d.id});}}>연결 해제</button></footer></article>})}
+      <div className="device-grid">{devices.map(d=>{const live=Boolean(d.paired&&hasRecentHeartbeat(d.last_seen,snapshot!.now));return <article className="device panel" key={d.id}><div className="device-top"><span className="computer"><Laptop size={25}/></span><span className={'status '+(live?'online':'')}>{live?'연결됨':d.paired?'오프라인':'등록 대기'}</span></div><h3>{d.name}</h3><p>{snapshot?.sessions.filter(s=>s.device_id===d.id&&s.mode!=='off').length||0}개 대화 연결</p><DeviceDiagnostic device={d} now={diagnosticNow}/><ChannelStatus device={d} busy={busy} mutate={mutate}/><footer><span>{d.last_seen?date(d.last_seen)+' KST':'PC 실행기를 연결해 주세요.'}</span><button className="text-button" disabled={busy} onClick={()=>{if(confirm('이 PC의 연결을 해제할까요? 이미 실행 중인 Codex 작업은 중단되지 않습니다.'))void mutate('revoke',{id:d.id});}}>연결 해제</button></footer></article>})}
       <form className="pair-card panel" onSubmit={async e=>{e.preventDefault();const value=await mutate<{code:string;expiresAt:number}>('pair',{name});if(value){setPairing(value);setCopied(false);setName('');}}}><span className="computer add"><Plus size={25}/></span><h3>새 PC 연결</h3><p>구분하기 쉬운 이름을 입력해 주세요.</p><label className="sr-only" htmlFor="pc-name">PC 이름</label><input id="pc-name" placeholder="예: 집 데스크톱" maxLength={80} value={name} onChange={e=>setName(e.target.value)} required/><button className="primary" disabled={busy||!name.trim()}>연결 코드 만들기</button></form></div>
       {pairing&&<div className="pairing panel"><div><h3>PC에서 연결 코드를 입력하세요.</h3><p>Pair.ps1의 보안 입력창에 붙여 넣으세요. {date(pairing.expiresAt)} KST에 만료되며 한 번만 사용할 수 있습니다.</p></div><code>{pairing.code}</code><button className="secondary" onClick={async()=>{try{await navigator.clipboard.writeText(pairing.code);setCopied(true);}catch{setError('코드를 직접 선택해 복사해 주세요.');}}}>{copied?<Check size={16}/>:<Copy size={16}/>} {copied?'복사됨':'코드 복사'}</button><button className="text-button" onClick={()=>setPairing(null)}>닫기</button></div>}
       </section>

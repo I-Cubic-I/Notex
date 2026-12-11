@@ -30,6 +30,8 @@ Invoke helper files with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigne
 
 ## Compatibility diagnosis
 
+For a Site PC warning, read [Site compatibility status](references/diagnostics.md). A paired running agent reports basic diagnostics even before a conversation is registered.
+
 Run `scripts/Manage.ps1 -Action Doctor` before the first conversation registration. It checks the local connection without sending a prompt. Older supported extensions use the legacy adapter; its version allowlist must not be widened during diagnosis.
 
 For an extension that removed the old transport (`IPC_TRANSPORT_UNAVAILABLE`), use [the local VS Code bridge procedure](references/vscode-bridge.md) within an authorized installation or compatibility repair. The bridge delivers follow-ups to the same loaded conversation. It does not create, resume or fork a separate conversation. Enabling it changes the development-only `chatgpt.cliExecutable` setting and requires an editor reload after current work finishes; do not interrupt an active user conversation to reload automatically. `IPC_BRIDGE_NOT_RUNNING` means no ready bridged VS Code process is connected, not that PC pairing needs to be repeated.

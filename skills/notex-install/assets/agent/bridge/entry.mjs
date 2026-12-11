@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {AppServerRouter,JsonLines} from './router.mjs';
 import {bridgeRoot,registrationFile,resolveCodex} from './environment.mjs';
 import {FrameDecoder,encodeFrame} from '../vendor/codex-ipc.mjs';
+import {bridgeBuild} from './build.mjs';
 
 const args=process.argv.slice(2),position=args.indexOf('app-server');
 const isServer=position>=0&&(args[position+1]===undefined||args[position+1].startsWith('-'));
@@ -40,6 +41,7 @@ try {
     const listen=args.indexOf('--listen');
     if(listen>=0&&args[listen+1]!=='stdio://')throw new Error('Only the VS Code stdio transport is supported.');
     const credential=Buffer.from(token,'hex');
+    const build=await bridgeBuild();
     const registered=async id=>{
       try {const entries=JSON.parse(await readFile(registrationFile,'utf8'));return Array.isArray(entries)&&entries.some(s=>s.conversationId===id&&['watch','once','mute'].includes(s.mode));}
       catch{return false;}
@@ -80,7 +82,7 @@ try {
               const candidate=message.params?.token;
               if(message.method!=='hello'||!/^[a-f0-9]{64}$/.test(candidate??'')||!timingSafeEqual(credential,Buffer.from(candidate,'hex')))throw new Error('Not authorized');
               authenticated=true;clearTimeout(authTimer);
-              send(socket,{type:'response',id:message.id,result:{protocol:1,id:instanceId,version:codex.version,ready:router.initialized,capabilities:['controls-v1','questions-v1']}});return;
+              send(socket,{type:'response',id:message.id,result:{protocol:1,id:instanceId,version:codex.version,ready:router.initialized,capabilities:['controls-v1','questions-v1'],build}});return;
             }
             const id=message.params?.conversationId;
             try {

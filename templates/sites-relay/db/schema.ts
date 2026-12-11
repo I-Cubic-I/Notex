@@ -16,6 +16,9 @@ export const sessions = sqliteTable("sessions", {
   registrationKey:text("registration_key").notNull().default(""),onceTurnId:text("once_turn_id"),
   modeRevision:integer("mode_revision").notNull().default(0),
 }, t => [uniqueIndex("device_conversation").on(t.deviceId, t.conversationId), uniqueIndex("slack_thread").on(t.channelId, t.rootTs)]);
+export const deviceDiagnostics=sqliteTable("device_diagnostics",{
+ deviceId:text("device_id").primaryKey().references(()=>devices.id),sequence:integer("sequence").notNull(),reportJson:text("report_json").notNull(),checkedAt:integer("checked_at").notNull(),
+});
 export const deviceChannels = sqliteTable("device_channels", {
   deviceId:text("device_id").primaryKey().references(()=>devices.id),name:text("name").notNull(),channelId:text("channel_id"),
   state:text("state").notNull().default("pending"),nameAttempt:integer("name_attempt").notNull().default(0),error:text("error"),

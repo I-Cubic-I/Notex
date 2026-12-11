@@ -10,6 +10,7 @@ import {ReactionQueue} from './reactions.mjs';
 import {QuestionQueue} from './questions.mjs';
 import {ThreadNavigation} from './thread-navigation.mjs';
 import {AttachmentQueue} from './attachments.mjs';
+import {recordDiagnostic} from './diagnostics.mjs';
 import {parseConfirmation} from './confirmation.mjs';
 import {MessageReferences,referencedRequest,MAX_PROMPT} from './message-references.mjs';
 
@@ -79,6 +80,7 @@ export class Relay {
           ? response({ ok: true }) : failure('channel_not_verified', 409);
       }
       if (path === '/api/relay/device/poll') return await this.poll(device,data);
+      if (path === '/api/relay/device/diagnostics') return await recordDiagnostic(this.db,device,data,this.now())?response({ok:true}):failure('invalid_diagnostic');
       if (path === '/api/relay/device/attachments') {const result=await this.attachments.handle(device,data);return result?response(result):failure('invalid_attachment',403);}
       if (path === '/api/relay/device/questions') return await this.questions.sync(device,data)?response({ok:true}):failure('invalid_questions');
       if (path === '/api/relay/device/answer') return await this.questions.result(device,data)?response({ok:true}):failure('invalid_answer',403);
@@ -99,7 +101,7 @@ export class Relay {
       return response({ now: this.now(), slackConfigured: ready(this.env), slackTransport:slackTransport(this.env),
         receivers: await all(sql(this.db, 'SELECT id,name,created_at,last_seen,revoked,socket_connected,pending_count,failed_count,token_hash IS NOT NULL AS paired FROM receivers ORDER BY created_at DESC')),
         devices: await all(sql(this.db, `SELECT d.id,d.name,d.created_at,d.last_seen,d.revoked,d.token_hash IS NOT NULL AS paired,
-          c.name AS channel_name,c.channel_id,c.state AS channel_state,c.error AS channel_error FROM devices d LEFT JOIN device_channels c ON c.device_id=d.id ORDER BY d.created_at DESC`)),
+          c.name AS channel_name,c.channel_id,c.state AS channel_state,c.error AS channel_error,h.report_json AS diagnostic_json,h.checked_at AS diagnostic_checked_at FROM devices d LEFT JOIN device_channels c ON c.device_id=d.id LEFT JOIN device_diagnostics h ON h.device_id=d.id ORDER BY d.created_at DESC`)),
         sessions: await all(sql(this.db, 'SELECT * FROM sessions ORDER BY created_at DESC LIMIT 200')),
         jobs: await all(sql(this.db, 'SELECT id, session_id, device_id, state, turn_id, error, created_at, updated_at FROM jobs ORDER BY created_at DESC LIMIT 100')),
         deliveries: await all(sql(this.db, 'SELECT id, session_id, kind, state, error, updated_at FROM deliveries WHERE state != ? ORDER BY created_at DESC LIMIT 100', 'sent')) });

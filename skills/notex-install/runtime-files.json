@@ -18,12 +18,16 @@
       "sha256": "e7ab4e9e2c09435b9b85d6650ca1d22bc190e586e60a05dcc934d18b7c726a9c"
     },
     {
+      "path": "bridge/build.mjs",
+      "sha256": "3729877c92cd90042f887ef073ff177d442e92897f5fa3dbf2de590205d25c57"
+    },
+    {
       "path": "bridge/client.mjs",
-      "sha256": "a4b68bbbdf55125b861bd1bbf5be8604c3bb4adc312e68c6c6097cd317bdcdd8"
+      "sha256": "15a5afffc66ac1585ead67efdee091e245383768d22c1d706270c37d5ca53d6e"
     },
     {
       "path": "bridge/entry.mjs",
-      "sha256": "635016d09d94d0477e362fa649ffcec6d6d2f10cbdd6c486902f868c36708a61"
+      "sha256": "786f50823a973db29436fdb07f98913943f7aff77baa60afb909d8bde5846cf6"
     },
     {
       "path": "bridge/environment.mjs",
@@ -59,7 +63,7 @@
     },
     {
       "path": "cli.mjs",
-      "sha256": "607716ee16945ee96c9cb5be05fbed5a059bb33bbd33d0df0745dc16978ac389"
+      "sha256": "a65073727d5ba79896e1be09764aff94b76095dbcf0b8f31a8ce5fbafff196ae"
     },
     {
       "path": "config.example.json",
@@ -68,6 +72,14 @@
     {
       "path": "controls.mjs",
       "sha256": "c9b172ca30257954fd033ca3f9fe38fd9d755cdda9e4d1e14ea597c536740124"
+    },
+    {
+      "path": "diagnostic-protocol.mjs",
+      "sha256": "507784f6a60f94c2ec84c4b7c79bfa899742fd3f2d1dc3dcd4acfce900774e7e"
+    },
+    {
+      "path": "diagnostics.mjs",
+      "sha256": "0f53dbab2535175f5d46983853c25e0e5dbb2746b9867f9822eac5d909d14f8d"
     },
     {
       "path": "engine.mjs",
@@ -79,7 +91,7 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "e720beb5ab4af8aabf41f3212d2bcc50941f6409dcbe86c2ff303f866205af9e"
+      "sha256": "3e9c0aa7dc5199c5bfaba721cbe98f0eabb447aa2cc32401f7d701ad77345cc9"
     },
     {
       "path": "polling.mjs",
