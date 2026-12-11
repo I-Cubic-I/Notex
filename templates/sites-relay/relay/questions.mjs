@@ -1,5 +1,6 @@
 import {sha256,randomToken,equal} from './security.mjs';
-import {cleanQuestionRequest,requestKey,questionCard,NUMBER_REACTIONS} from './question-protocol.mjs';
+import {cleanQuestionRequest,questionCard,NUMBER_REACTIONS} from './question-protocol.mjs';
+import {questionIdentity,syntheticAsync,sameQuestion} from './question-identity.mjs';
 const sql=(db,q,...p)=>db.prepare(q).bind(...p),all=async q=>(await q.all()).results;
 const open="('pending','answering','uncertain')";
 export class QuestionQueue {
@@ -17,8 +18,20 @@ export class QuestionQueue {
       const frame=await sql(this.db,`INSERT INTO question_frames(session_id,registration_key,sequence,updated_at) VALUES(?,?,?,?)
         ON CONFLICT(session_id) DO UPDATE SET registration_key=excluded.registration_key,sequence=excluded.sequence,updated_at=excluded.updated_at
         WHERE excluded.sequence>question_frames.sequence RETURNING sequence`,s.id,s.registration_key,data.sequence,now).first();if(!frame||!item.known)continue;
-      const requests=item.requests.map(cleanQuestionRequest),keys=[];
-      for(const request of requests)keys.push(await sha256(JSON.stringify([s.id,s.registration_key,requestKey(request)])));
+      const keyed=new Map(),priorByTurn=new Map();
+      for(const request of item.requests.map(cleanQuestionRequest)){
+        let id=await sha256(JSON.stringify([s.id,s.registration_key,questionIdentity(request)]));
+        if(syntheticAsync(request)){
+          // Reuse pre-fix rows as well: a new fingerprint must not resurrect an
+          // already answered question when an existing Site is upgraded.
+          if(!priorByTurn.has(request.turnId))priorByTurn.set(request.turnId,await all(sql(this.db,"SELECT id,request_json,state,created_at FROM questions WHERE session_id=? AND registration_key=? AND json_extract(request_json,'$.turnId')=? ORDER BY created_at,id",s.id,s.registration_key,request.turnId)));
+          const priority={submitted:0,uncertain:1,answering:2,pending:3,closed:4};
+          const previous=priorByTurn.get(request.turnId).filter(q=>{try{return sameQuestion(JSON.parse(q.request_json),request);}catch{return false;}}).sort((a,b)=>(priority[a.state]??5)-(priority[b.state]??5));
+          if(previous.length)id=previous[0].id;
+        }
+        if(!keyed.has(id))keyed.set(id,request);
+      }
+      const keys=[...keyed.keys()];
       const guard=`EXISTS(SELECT 1 FROM question_frames f JOIN sessions s ON s.id=f.session_id WHERE f.session_id=? AND f.sequence=? AND s.registration_key=? AND s.mode!='off')`;
       for(const q of await all(sql(this.db,`SELECT id FROM questions WHERE session_id=? AND state IN ${open}`,s.id))){
         if(!keys.includes(q.id))await this.db.batch([
@@ -26,9 +39,12 @@ export class QuestionQueue {
           sql(this.db,"UPDATE question_replies SET state='rejected',result='stale',updated_at=? WHERE question_id=? AND state='queued' AND EXISTS(SELECT 1 FROM questions WHERE id=? AND state='closed')",now,q.id,q.id),
         ]);
       }
-      for(let i=0;i<requests.length;i++){
+      for(const [id,request] of keyed){
         await sql(this.db,`INSERT OR IGNORE INTO questions(id,session_id,device_id,registration_key,request_json,created_at,updated_at)
-          SELECT ?,?,?,?,?,?,? WHERE ${guard}`,keys[i],s.id,device.id,s.registration_key,JSON.stringify(requests[i]),now,now,s.id,data.sequence,s.registration_key).run();
+          SELECT ?,?,?,?,?,?,? WHERE ${guard}`,id,s.id,device.id,s.registration_key,JSON.stringify(request),now,now,s.id,data.sequence,s.registration_key).run();
+        // Keep current transport IDs for unanswered cards without changing the
+        // card identity, selected answer, or terminal state.
+        await sql(this.db,`UPDATE questions SET request_json=? WHERE id=? AND state='pending' AND ${guard}`,JSON.stringify(request),id,s.id,data.sequence,s.registration_key).run();
       }
     }return true;
   }

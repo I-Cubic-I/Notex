@@ -27,7 +27,7 @@
     },
     {
       "path": "docs/reference/manual-verification.md",
-      "sha256": "510422ee97f3d65c5b5b1889811adbab7b853d2fd26933fab38d6c69b007e6f8"
+      "sha256": "0f074e30fbe72fa5a902e464cbf6b6c9f0ffdaefc542a44cdb5596b051f22b73"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -43,11 +43,11 @@
     },
     {
       "path": "docs/reference/question-replies.md",
-      "sha256": "d2a2b9f4260315dea1498b351ebb8968d1d9f5da520d1bcc537ae8c69c33b46f"
+      "sha256": "ceb53f1b0bd086ad76a1d895e4908f73d96aad510df43262e651e2841c9aceff"
     },
     {
       "path": "docs/reference/relay-protocol.md",
-      "sha256": "2001f05079bc34ee851fef1a5cfa5076e56200d1c99abc76539bf14ab2566ff8"
+      "sha256": "96e4594661838080aa74c4443640c5483f2099ca5bae4437909601858a17d364"
     },
     {
       "path": "docs/reference/slack-actions.md",
@@ -194,12 +194,16 @@
       "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
     },
     {
+      "path": "skills/notex-install/assets/agent/question-identity.mjs",
+      "sha256": "3f00d2073c6900b04ea25999a7df52a67892871caca345687bf7fd3dfb781cd6"
+    },
+    {
       "path": "skills/notex-install/assets/agent/question-protocol.mjs",
       "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
     },
     {
       "path": "skills/notex-install/assets/agent/questions.mjs",
-      "sha256": "a55c8459eba097b9399ceb77f1aa31e30dae240ce9713c353e91dd5cd77fcfeb"
+      "sha256": "bedf8ff340c92d1ccf0a5c55901f9a8ffca579c89d90e56d4205bb6a62cb617c"
     },
     {
       "path": "skills/notex-install/assets/agent/scripts/Pair.ps1",
@@ -275,7 +279,7 @@
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "cb409d40620625ec6cf26cd97421dc0b19fc47ed2718676de9fe68a04802483e"
+      "sha256": "0900f149e5d7eae14af40643363d2a925a143f8ff38ed493a0f8257c2d80e377"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -854,12 +858,16 @@
       "sha256": "303661d14acdeef22e7bb331890fb57798b6b55c95390132d3c28fa517c5f935"
     },
     {
+      "path": "templates/sites-relay/relay/question-identity.mjs",
+      "sha256": "3f00d2073c6900b04ea25999a7df52a67892871caca345687bf7fd3dfb781cd6"
+    },
+    {
       "path": "templates/sites-relay/relay/question-protocol.mjs",
       "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
     },
     {
       "path": "templates/sites-relay/relay/questions.mjs",
-      "sha256": "2e113d291f7ab636819291e33e850e145d6e740e8af948ae5fcbf57268138e26"
+      "sha256": "5b9e9c7d3e5e0754064c9a28574a67b9c817274693b3405c8b745d2fabb07f7a"
     },
     {
       "path": "templates/sites-relay/relay/reactions.mjs",
@@ -1022,6 +1030,10 @@
       "sha256": "a72074f6c674f139df8bea286568eb625628afcc4f959a6043d68917c599728a"
     },
     {
+      "path": "templates/sites-relay/tests/question-identity.test.mjs",
+      "sha256": "97afa8e28f38ee6b1cee1df5b513f2c1d6f86add43dbb7e335a7c79616e0c2a7"
+    },
+    {
       "path": "templates/sites-relay/tests/questions-bridge.test.mjs",
       "sha256": "471a583aedb97afa6a02614bf40197cf846f12bad8dd91aaad2993e37b54060f"
     },
@@ -1078,12 +1090,16 @@
       "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
     },
     {
+      "path": "templates/sites-relay/tests/work-pc/question-identity.mjs",
+      "sha256": "3f00d2073c6900b04ea25999a7df52a67892871caca345687bf7fd3dfb781cd6"
+    },
+    {
       "path": "templates/sites-relay/tests/work-pc/question-protocol.mjs",
       "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
     },
     {
       "path": "templates/sites-relay/tests/work-pc/questions.mjs",
-      "sha256": "a55c8459eba097b9399ceb77f1aa31e30dae240ce9713c353e91dd5cd77fcfeb"
+      "sha256": "bedf8ff340c92d1ccf0a5c55901f9a8ffca579c89d90e56d4205bb6a62cb617c"
     },
     {
       "path": "templates/sites-relay/tests/work-pc/session-sync.mjs",
@@ -1115,7 +1131,7 @@
     },
     {
       "path": "tools/audit.mjs",
-      "sha256": "58f0649e96adabefe71e2cf1fe7add3a37b8289c7193a7eaeb683fb72fb6d661"
+      "sha256": "dea000302de87b364c4cd8f1c10b0359cd9ad79b09a9da1aa87f5a22fae8de35"
     },
     {
       "path": "tools/audit.test.mjs",
