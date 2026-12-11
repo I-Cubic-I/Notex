@@ -13,13 +13,17 @@
 
 ```powershell
 $notexManage = Join-Path $env:USERPROFILE '.codex\skills\notex-install\scripts\Manage.ps1'
-& $notexManage -Action Status
-& $notexManage -Action Doctor
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Action Status
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Action Doctor
 ```
+
+`& $notexManage ...`로 직접 호출하면 Windows의 기본 실행 정책 때문에 `PSSecurityException`이 날 수 있습니다. 위 명령은 새 PowerShell 프로세스에만 `RemoteSigned`를 적용하므로 PC나 사용자 계정의 영구 실행 정책을 바꾸지 않습니다. 관리자 창도 필요하지 않습니다. [PowerShell 실행 정책 설명](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies?view=powershell-5.1#set-a-different-policy-for-one-session)
 
 **정상:** `installed: true`, `paired: true`, `agent: running`이고, `Doctor`가 Codex 연결 가능을 표시합니다. 새 VS Code 브리지에서는 `Question replies: available.`도 확인합니다. 이 진단은 Slack 테스트 메시지나 Codex 작업을 보내지 않습니다.
 
-`stopped`이면 같은 관리 스크립트의 `-Action Start`로 한 번 시작합니다. 질문 기능을 위해 창 다시 로드가 필요하다고 나오면 **진행 중인 작업을 먼저 끝낸 뒤** `Developer: Reload Window`를 실행하고 진단을 다시 확인합니다. 잠금 오류나 인증 오류가 있으면 [문제 해결](../setup/05-operation.md)을 먼저 따릅니다.
+`stopped`이면 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $notexManage -Action Start`로 한 번 시작합니다. 질문 기능을 위해 창 다시 로드가 필요하다고 나오면 **진행 중인 작업을 먼저 끝낸 뒤** `Developer: Reload Window`를 실행하고 진단을 다시 확인합니다. 잠금 오류나 인증 오류가 있으면 [문제 해결](../setup/05-operation.md)을 먼저 따릅니다.
+
+위 명령도 실행 정책 때문에 막히면 `Get-ExecutionPolicy -List`로 `MachinePolicy`·`UserPolicy`를 확인합니다. 조직에서 강제한 정책은 이 명령으로 덮어쓰지 않으며, `Bypass`나 시스템 전체 정책 변경으로 우회하지 않습니다. 인터넷에서 받은 파일의 서명 오류라면 내용을 검토한 해당 파일의 차단 해제 여부를 확인하세요.
 
 **기다리는 시간:** PC가 활동 중이면 보통 약 10초마다 조회합니다. 오래 쉬었다면 요청 접수까지 최대 약 60초와 통신 시간이 추가될 수 있습니다. 한 번 보낸 요청은 약 90초 정도 기다려 보고, 바로 여러 번 보내지 마세요. 작업 자체가 오래 걸리면 완료까지는 더 기다려야 합니다.
 
