@@ -19,7 +19,7 @@
 
 1. [README의 지원 조건](../../README.md)을 만족하는 작업 PC.
 2. 자신의 Slack 워크스페이스와 앱 설치 권한.
-3. Sites를 생성·배포하고 DB, 서버 비밀 설정, 서비스 접근 토큰을 관리할 수 있는 자신의 계정.
+3. Sites를 사용할 수 있는 ChatGPT 계정.
 4. 수신기를 상시 실행할 Windows PC와 Node.js 24 이상.
 5. [Site 템플릿](../../templates/sites-relay/README.md)을 복사할 별도 작업 폴더. GitHub에서 받은 공개 배포용 폴더에 운영 데이터나 비밀 파일을 합치지 않습니다.
 
