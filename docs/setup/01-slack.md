@@ -9,13 +9,13 @@
 ```json
 {
   "display_information": {
-    "name": "Notex Relay",
+    "name": "Notex",
     "description": "Route Codex requests to your registered PCs",
     "background_color": "#111827"
   },
   "features": {
     "bot_user": {
-      "display_name": "Notex Relay",
+      "display_name": "Notex",
       "always_online": false
     },
     "slash_commands": [

@@ -59,7 +59,7 @@
     },
     {
       "path": "docs/setup/01-slack.md",
-      "sha256": "f9d859891b5dcae7f76abe5dc430c7ad2bfa23b6c40d2d5d2feb1ef6f552028c"
+      "sha256": "0421108141bcd18e280905a92e0d36f387ba57054c0065bf346cec02a6ca31a1"
     },
     {
       "path": "docs/setup/02-sites.md",
@@ -971,7 +971,7 @@
     },
     {
       "path": "templates/sites-relay/slack-app-manifest.json",
-      "sha256": "aee8dba83be458628fe08ce7a759a678145970e00e8d6b20cc3e62222e65ae09"
+      "sha256": "194b994fc90f6bc15461610f7fec4d1dd7f67816c2dce365bbd1b098b4b2a560"
     },
     {
       "path": "templates/sites-relay/tests/activity.test.mjs",
