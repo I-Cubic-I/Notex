@@ -37,8 +37,11 @@ export async function run(argv) {
     console.log(JSON.stringify(await startAgent(root)));return;
   }
   if(action==='bridge'||action==='bridge-disable') {
-    console.log(JSON.stringify(await setupBridge(root,{disable:action==='bridge-disable',serverRoot:options['server-root']})));
-    console.log(action==='bridge'?'On the desktop, prepare the isolated Remote SSH window with remote-window.mjs and the launcher path above. Then run doctor inside that window.':'After current work finishes, reload the remote VS Code window. The launcher will use the bundled Codex without the bridge.');return;
+    const result=await setupBridge(root,{disable:action==='bridge-disable',serverRoot:options['server-root']});
+    console.log(JSON.stringify(result));
+    if(result.enabled&&!result.pathReady)console.log('Add ~/.local/bin to the SSH login PATH and restart the remote VS Code Server after work finishes.');
+    console.log(result.enabled?'On the desktop, set chatgpt.cliExecutable to codex and exclude it from Settings Sync. Reconnect normally, then run doctor.':'Reconnect after work finishes. Pairing and journal retained.');
+    return;
   }
   if(action==='doctor'){await runtimeCommand(root,['doctor']);return;}
   if(action==='list'){await runtimeCommand(root,['list',...(options['conversation-id']?[options['conversation-id']]:[])]);return;}

@@ -27,15 +27,12 @@ Linux state uses owner-only directories (0700) and files (0600). Token storage r
 
 ## Bridge and desktop window
 
-1. Confirm Codex is installed in the SSH host's extension group. Run `manage.mjs bridge`. Default server root is `~/.vscode-server` (or `VSCODE_AGENT_FOLDER`); use `--server-root /absolute/server/root` for a nonstandard stable server location. Insiders and custom extension registries are not auto-selected.
-2. Save the returned non-secret `launcher` path. `chatgpt.cliExecutable` is **application-scoped** in the reviewed extension. Remote Machine settings and ordinary VS Code profiles cannot isolate this override. The Linux helper therefore does not edit those settings.
-3. On the desktop, use `node` with the bundled `scripts/remote-window.mjs --ssh-host <existing-alias> --remote-folder <absolute-linux-folder> --bridge-launcher <returned-path>`. It prepares a separate VS Code user-data directory under `~/.notex-remote-ssh` and returns `extensionArgs` and `codeArgs`. Pass those argument arrays to the installed VS Code `code` command to install Remote SSH for that directory and open its remote window. In PowerShell, parse its JSON into `$notexRemoteWindow` with `ConvertFrom-Json`, then run `& code @($notexRemoteWindow.extensionArgs)` followed by `& code @($notexRemoteWindow.codeArgs)`, checking each exit status. See the [desktop command example](https://github.com/I-Cubic-I/Notex/blob/main/docs/setup/04-linux.md). Do not change the desktop's normal Codex executable setting or SSH authentication.
-4. Creating a separate window must not close/reload an active conversation. After current work finishes, the user should open the original remote conversation in the new window and close its duplicate old remote view. For later bridge upgrades, reload only that remote window after current work finishes.
-5. In the remote terminal run `manage.mjs doctor`. Confirm the local connection, then register only the verified parent conversation. Do not send synthetic prompts to prove installation.
+1. Verify the stable Codex extension runs on the SSH host. Run `manage.mjs bridge` there. Use `--server-root /absolute/server/root` for a nonstandard VS Code Server root.
+2. The helper creates `~/.local/bin/codex` without replacing a separate CLI. Stop on a conflict. If `pathReady` is false, ensure the SSH login PATH includes `$HOME/.local/bin`. Do not change shell startup files automatically. Reconnect after active work finishes. If necessary, restart the remote VS Code Server after checking for active sessions.
+3. On the desktop, a Windows Notex bridge already using `"codex"` needs no extra setup. Migrate an old Windows bridge via its own Bridge action. Otherwise run `node ./skills/notex-install/scripts/remote-window.mjs --use-path` once from the desktop checkout. It sets the application-scoped `chatgpt.cliExecutable` to `"codex"` and leaves Settings Sync preferences unchanged. No desktop agent, separate profile or SSH changes are needed. If you cannot access the desktop, give the user that step.
+4. After current work finishes, fully restart desktop VS Code, connect through normal Remote SSH and open the original conversation. Do not interrupt active work. Run `manage.mjs doctor` in the remote terminal and verify the exact conversation. Do not send a synthetic prompt.
 
-The desktop helper needs a checkout or installed copy of this skill on the desktop, but that alone does not require a desktop work-PC agent. If the remote Codex agent cannot operate the desktop, provide that one desktop step to the user and continue independent setup; do not pretend it has been completed. The separate window has separate VS Code preferences, so do not copy the user's entire settings or secrets automatically.
-
-`manage.mjs bridge-disable` retains pairing and disables the bridge. After reloading the remote window, the prepared launcher passes through to the bundled Codex. It does not restore a removed legacy transport.
+`manage.mjs bridge-disable` retains pairing and removes the verified Notex launcher from the command directory. Reload the remote window afterward.
 
 ## Manage and connect a conversation
 

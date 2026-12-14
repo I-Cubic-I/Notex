@@ -26,6 +26,10 @@
       "sha256": "b0ecbce04457f9577c9dcb3344b19e88610fd9e98e2b868fc4ed481ddebf2d90"
     },
     {
+      "path": "bridge/command-path.ps1",
+      "sha256": "88ec599d59165ec93ffc126efa94e1af06502bcc455ed585fe72dcb7387e961c"
+    },
+    {
       "path": "bridge/endpoint.mjs",
       "sha256": "c95b7a8345ea70caf855c285f4b5b772ff2d6e9ce54413f62f4cc0e3cedebe23"
     },
@@ -35,15 +39,19 @@
     },
     {
       "path": "bridge/environment.mjs",
-      "sha256": "5a4b959aae21f6ab4b90c94ffe6543a58027d0f79805e13f3f7d2bb42b1565f2"
+      "sha256": "d6bcb66c7c3fa73775814e8aa77ffdb7e25ff864ecaebffc3744a5c1cec3c08e"
     },
     {
       "path": "bridge/launcher.cs",
-      "sha256": "bf6153b735a2e6508a6a1ee31d30e302e7b16ad205666ec456cd6405886f68aa"
+      "sha256": "405df68c84fcdef8df8603fd0bfa5b3c2da503babfd569f79383f31502c0b26f"
     },
     {
       "path": "bridge/metadata.mjs",
       "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
+    },
+    {
+      "path": "bridge/plain.mjs",
+      "sha256": "2fd9f385937b76277d6ba8a4720951148e80c1d8b480080b88d002f8c7a88a02"
     },
     {
       "path": "bridge/questions.mjs",
@@ -59,11 +67,11 @@
     },
     {
       "path": "bridge/settings.mjs",
-      "sha256": "285fb71cc7f39f638348baf2e37c93024081b1e0b15ab85c40bdd23ecf0ad359"
+      "sha256": "1c543c4e790588f0d51421ee0815120e81a1acdd3667b52f518e1f22bb9ba738"
     },
     {
       "path": "bridge/setup.ps1",
-      "sha256": "3a98b863cf668ce5c008472d7f9ba676f868d11f3507a526d37c207f38cd42de"
+      "sha256": "977a15f052fd465230a6baf9979c24774802d751e82423b8d2e1a3a157115b6b"
     },
     {
       "path": "cli.mjs",
@@ -91,11 +99,11 @@
     },
     {
       "path": "linux/bridge-launch.mjs",
-      "sha256": "7f8c6e8e8fabd0939dc4fbae65c6c6f8a5a042beccdc6168674419942f685001"
+      "sha256": "8fc781093ad41e7f7f843598096ea57a307d207341ad0b44a083c3723ae54e58"
     },
     {
       "path": "linux/bridge-setup.mjs",
-      "sha256": "0caedf4acfdee2462037b5ce0fe28c7f0ba72efc746275140e1f0310e56cc3ef"
+      "sha256": "3944adefa52791655118f5b411bf91bfcf90566d461653c07de7819ef39f779a"
     },
     {
       "path": "linux/credentials.mjs",
@@ -111,7 +119,7 @@
     },
     {
       "path": "linux/manage.mjs",
-      "sha256": "11186177ad96119c34b10fd57e3ca1d8231934a98867d6fc1d43dcc19ddecf84"
+      "sha256": "e8293631362044bb1e7acadcfd94d6cb02bbacdb3e6aebfc5187bd139b7308c3"
     },
     {
       "path": "linux/pair.mjs",

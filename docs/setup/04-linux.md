@@ -41,34 +41,27 @@ Codex 확장이 VS Code의 **SSH 호스트 확장 목록**에 설치되어 있�
 node skills/notex-install/scripts/manage.mjs bridge
 ```
 
-출력된 `launcher` 경로를 다음 단계에서 사용합니다. 기본 경로는 `/home/YOU/.local/share/notex/.bridge-local/notex-codex`입니다. VS Code Server 위치를 변경했다면 `bridge --server-root /서버/경로`로 지정합니다.
+이 명령은 원격 PC에 `~/.local/bin/codex`를 만듭니다. 기존 `codex` 명령과 충돌하면 설치를 멈춥니다. VS Code Server 위치를 변경했다면 `bridge --server-root /서버/경로`로 지정하세요.
 
-현재 Codex 확장의 `chatgpt.cliExecutable`은 VS Code 전체에 적용되는 설정입니다. 원격 설정이나 일반 프로필로 구분할 수 없으므로, **설정 폴더가 분리된 Remote SSH 창**을 사용합니다. 이 방식은 접속용 PC의 기존 Windows Codex 연결 설정을 보존합니다. [VS Code 설정 범위](https://code.visualstudio.com/api/references/contribution-points#contributes.configuration), [별도 사용자 데이터 디렉터리](https://code.visualstudio.com/docs/configure/command-line#_advanced-cli-options)
+결과에 `pathReady: false`가 보이면 SSH 로그인 환경의 PATH에 `$HOME/.local/bin`을 추가하세요. 셸 시작 파일은 자동으로 변경되지 않습니다. 작업을 마친 뒤 다시 연결하고, VS Code Server가 이전 환경을 계속 쓰면 해당 호스트의 서버를 재시작한 뒤 접속하세요.
 
-## 4. 접속용 PC에서 전용 VS Code 창 열기
+## 4. 접속용 PC에서 한 번 설정하기
 
-이 단계는 **Linux 터미널이 아니라 VS Code 화면을 띄우는 컴퓨터**에서 진행합니다. 이 컴퓨터에도 저장소를 받되, 작업 PC 에이전트까지 설치할 필요는 없습니다.
+VS Code 화면을 띄우는 PC에서 진행합니다. Windows용 Notex 브리지가 이미 `"codex"`를 사용한다면 이 단계의 명령은 생략하세요. 기존 Windows용 Notex 경로가 설정돼 있으면 [Windows 브리지 설정](04-work-pc.md)으로 먼저 전환합니다.
 
-Windows PowerShell에서 저장소 폴더를 열고 실행합니다. `my-linux`는 기존 SSH 별칭, 두 Linux 경로는 자신의 값으로 바꿉니다.
+그 외에는 접속용 PC에서 저장소 폴더를 열고 다음 명령을 한 번 실행합니다. 이 PC에 작업 에이전트를 설치할 필요는 없습니다.
 
-```powershell
-$notexRemoteWindow = node .\skills\notex-install\scripts\remote-window.mjs `
-  --ssh-host my-linux `
-  --remote-folder /home/YOU/project `
-  --bridge-launcher /home/YOU/.local/share/notex/.bridge-local/notex-codex | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0) { throw 'Remote window preparation failed.' }
-& code @($notexRemoteWindow.extensionArgs)
-if ($LASTEXITCODE -ne 0) { throw 'Remote SSH extension installation failed.' }
-& code @($notexRemoteWindow.codeArgs)
+```sh
+node ./skills/notex-install/scripts/remote-window.mjs --use-path
 ```
 
-`code` 명령은 VS Code의 명령줄 실행 기능입니다. 다른 데스크톱 운영체제에서는 같은 Node 도우미가 반환하는 `extensionArgs`와 `codeArgs` 배열을 `code` 명령에 전달합니다. 도우미 자체는 SSH 인증을 변경하거나 창을 자동으로 닫지 않습니다.
+도우미가 VS Code 사용자 설정의 `chatgpt.cliExecutable`을 `"codex"`로 지정합니다. [현재 확장의 동작과 제한](../reference/codex-compatibility.md)을 확인하세요.
 
-기존 원격 대화에서 작업 중이라면 먼저 마칩니다. 새 창에서 **원래 Codex 대화**를 열고, 같은 대화를 열어 둔 이전 원격 창은 닫습니다. 동시에 두 프로세스가 같은 대화를 제어하도록 두지 않습니다. 이후에도 위 명령으로 전용 창을 열면 됩니다.
+작업을 마친 뒤 VS Code 창을 모두 닫았다가 다시 열고 평소처럼 Remote SSH로 접속합니다. 원격 PC에서 원래 사용하던 Codex 대화를 여세요.
 
 ## 5. 대화 연결
 
-새 창의 원격 터미널에서 확인합니다.
+일반 Remote SSH 창의 원격 터미널에서 확인합니다.
 
 ```sh
 node ~/.codex/skills/notex-install/scripts/manage.mjs doctor
@@ -93,4 +86,4 @@ node ~/.codex/skills/notex-install/scripts/manage.mjs run
 
 연결 도중 `Enrollment was not confirmed`가 나오면 Site에서 PC가 생성됐는지 먼저 확인합니다. `.agent-local/enrollment.json`이 남아 있는 동안 자동 재등록하지 않습니다. 등록을 취소하고 다시 연결해야 할 경우 기존 부분 상태를 보관한 뒤 복구 절차를 진행합니다.
 
-브리지만 끄려면 `bridge-disable`을 실행하고 작업 종료 후 원격 창을 다시 로드합니다. 준비된 실행 파일은 기본 Codex로 전달하며 PC 등록과 대화 기록은 남습니다.
+브리지만 끄려면 `bridge-disable`을 실행하고 작업 종료 후 원격 창을 다시 로드합니다. Notex가 만든 실행 파일만 확인 후 삭제합니다. PC 등록과 대화 기록은 유지합니다.

@@ -16,11 +16,19 @@ Linux Remote SSH에는 Unix 소켓 브리지와 Linux 설치 도우미를 제공
 
 ## 설치와 원복
 
-[작업 PC 설치](../setup/04-work-pc.md)에서 `Manage.ps1 -Action Bridge`를 실행하고, 현재 작업을 마친 뒤 VS Code의 **Developer: Reload Window**를 실행합니다. `Doctor`가 통과하는지 확인합니다. 기존 PC 등록·저널·Site 인증은 유지합니다.
+[Windows 작업 PC](../setup/04-work-pc.md)에서 `Manage.ps1 -Action Bridge`를 실행합니다. Notex는 사용자 PATH 끝에 전용 폴더를 추가하고 VS Code의 **개발용 설정** `chatgpt.cliExecutable`에 `"codex"`를 지정합니다. 현재 작업을 마친 뒤 모든 VS Code 창을 닫고 시작 메뉴에서 다시 열어 `Doctor`로 확인하세요. [Linux 작업 PC](../setup/04-linux.md)는 원격 사용자의 `~/.local/bin/codex`를 사용합니다.
 
-이 방식은 확장의 **개발용 `chatgpt.cliExecutable` 설정**을 사용합니다. App Server의 표준 입출력 규약은 [공식 문서](https://learn.chatgpt.com/docs/app-server)에 설명되어 있지만, 이 설정을 통한 IDE 자동화는 공식적으로 보장된 외부 연동 방식이 아닙니다. 향후 확장 변경으로 다시 수정이 필요할 수 있습니다. 기존 사용자 지정 실행 파일은 자동으로 덮어쓰지 않습니다. 기본 Windows VS Code 설치와 기본 사용자 설정만 자동 구성합니다.
+이 설정은 [VS Code 전체에 적용](https://code.visualstudio.com/api/references/contribution-points#contributes.configuration)되므로 Remote SSH에서도 같은 이름을 사용합니다. 실제 실행 파일은 Codex가 실행되는 PC에서 찾습니다. 확인한 확장은 자식 프로세스의 PATH 끝에 자체 실행 파일 폴더를 추가합니다. 따라서 Notex나 다른 Codex 명령이 없는 PC에서는 확장에 포함된 Codex가 실행됩니다. 일반 터미널의 PATH에 Codex가 등록된다는 보장은 없습니다.
 
-원복은 같은 설치 경로로 `Manage.ps1 -Action BridgeDisable`을 실행하고 VS Code 창을 다시 로드합니다. 설정을 `null`로 되돌리며 PC 등록과 기록을 보존합니다. 원복해도 최신 확장에 제거된 구형 IPC 기능이 다시 생기지는 않습니다.
+다른 Codex 실행 파일이 먼저 검색되면 그 버전이 선택될 수 있습니다. 설치 도우미는 충돌을 발견하면 중단합니다. [App Server 표준 입출력](https://learn.chatgpt.com/docs/app-server)과 별개로 확장의 실행 방식은 향후 변경될 수 있습니다.
+
+Windows에서 원복하려면 `Manage.ps1 -Action BridgeDisable`을 실행하고 VS Code를 완전히 종료한 뒤 다시 엽니다. Notex가 추가한 PATH 항목만 제거하고 설정을 기본값(`null`)으로 복원합니다. 원래 값이 `"codex"`였다면 유지합니다. PC 등록·저널·Site 인증은 보존됩니다. 접속용 PC에서 이 설정을 해제하면 원격 브리지에도 연결되지 않을 수 있습니다.
+
+## 다른 PC에서 Codex가 열리지 않을 때
+
+1. VS Code 명령 팔레트의 **Preferences: Open User Settings (JSON)**에서 `chatgpt.cliExecutable`을 확인합니다. Remote SSH 문제라면 접속용 PC의 사용자 설정을 확인합니다.
+2. 이 PC에 없는 예전 Notex 경로가 [설정 동기화](https://code.visualstudio.com/docs/configure/settings-sync#_exclude-settings-and-extensions)로 복사됐다면 해당 설정만 삭제합니다. 이 PC에서 기존 Notex 브리지를 사용 중이라면 최신 브리지 설정으로 전환합니다.
+3. 작업을 마친 뒤 VS Code를 완전히 종료하고 다시 엽니다. 설치 도우미는 설정 동기화 제외 목록을 변경하지 않습니다. 다른 PC에서 별도의 실행 경로를 지정해야 한다면 해당 PC에서만 동기화 제외 여부를 확인하세요.
 
 ## 통신과 실행 범위
 

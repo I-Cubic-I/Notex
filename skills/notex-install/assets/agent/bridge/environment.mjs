@@ -1,6 +1,6 @@
 import {readFile,readdir,access,lstat} from 'node:fs/promises';
 import {constants} from 'node:fs';
-import {join,dirname,isAbsolute} from 'node:path';
+import {join,dirname,isAbsolute,win32} from 'node:path';
 import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
@@ -45,20 +45,35 @@ export async function remoteServerRoot() {
   if(!isAbsolute(root))throw new Error('VS Code Server root must be an absolute path.');
   return root;
 }
+// VS Code appends its own bin directory to the child's PATH. Use it only to
+// select one of the two known registries, never as an executable to trust.
+export function windowsRegistry(home,path) {
+  const local=win32.join(home,'.vscode','extensions'),remote=win32.join(home,'.vscode-server','extensions');
+  const tail=win32.normalize((path??'').split(';').at(-1));
+  const root=win32.dirname(win32.dirname(win32.dirname(tail)));
+  return root.toLowerCase()===remote.toLowerCase()?remote:local;
+}
 export async function resolveCodex(extensionsDir, {platform=process.platform,arch=process.arch}={}) {
   if(!['win32','linux'].includes(platform)||!['x64','arm64'].includes(arch))throw new Error('Only x64 and arm64 Windows/Linux Codex installations are supported.');
-  extensionsDir??=platform==='linux'?join(await remoteServerRoot(),'extensions'):join(homedir(),'.vscode/extensions');
+  if(!extensionsDir&&platform==='win32'){
+    extensionsDir=windowsRegistry(homedir(),process.env.PATH);
+    try{await access(join(extensionsDir,'extensions.json'));}
+    catch(error){if(error.code!=='ENOENT')throw error;extensionsDir=join(homedir(),'.vscode-server/extensions');}
+  }
+  extensionsDir??=join(await remoteServerRoot(),'extensions');
   const registry=JSON.parse(await readFile(join(extensionsDir,'extensions.json'),'utf8'));
   if(!Array.isArray(registry))throw new Error('Invalid Codex extension registry.');
   const matches=registry.filter(x=>x.identifier?.id?.toLowerCase()==='openai.chatgpt');
   const location=platform==='linux'?/^openai\.chatgpt-[0-9.]+-linux-(x64|arm64)$/:/^openai\.chatgpt-[0-9.]+-win32-(x64|arm64)$/;
   if(matches.length!==1||!location.test(matches[0].relativeLocation??''))throw new Error('Cannot identify the active '+platform+' Codex extension.');
   const entry=matches[0],root=join(extensionsDir,entry.relativeLocation);
+  if(platform==='win32'&&entry.relativeLocation!=='openai.chatgpt-'+entry.version+'-win32-'+arch)throw new Error('Codex extension architecture or version mismatch.');
   if(platform==='linux'&&(!entry.relativeLocation.endsWith('-'+arch)||entry.relativeLocation!==`openai.chatgpt-${entry.version}-linux-${arch}`))throw new Error('Codex extension architecture or version mismatch.');
   const manifest=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
   if(manifest.name!=='chatgpt'||manifest.publisher!=='openai'||manifest.version!==entry.version)throw new Error('Codex installation metadata mismatch.');
   const architecture=(platform==='linux'?'linux-':'windows-')+(entry.relativeLocation.endsWith('-arm64')?'aarch64':'x86_64');
   const executable=join(root,'bin',architecture,platform==='linux'?'codex':'codex.exe');
+  if(platform==='win32'&&!(await lstat(executable)).isFile())throw new Error('The Windows Codex executable is missing.');
   if(platform==='linux') {
     await noLinks(executable);
     if(!(await lstat(executable)).isFile())throw new Error('The remote Codex executable is missing.');

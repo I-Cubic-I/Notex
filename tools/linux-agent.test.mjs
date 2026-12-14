@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,chmod,stat,symlink,rm,lstat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join,resolve,sep} from 'node:path';
+import {join,resolve,sep,dirname} from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {PassThrough} from 'node:stream';
@@ -91,12 +91,19 @@ test('Linux bridge prepares an authenticated launcher without writing ineffectiv
   const root=await fixture(t),remote=join(root,'server'),runtime=join(root,'runtime');await extension(remote);
   await mkdir(join(remote,'data/Machine'),{recursive:true});const original='{"unrelated":true,"chatgpt.cliExecutable":"custom-remote-value"}';
   await writeFile(join(remote,'data/Machine/settings.json'),original);
-  const result=await setupBridge(runtime,{serverRoot:remote});assert.equal(result.desktopSetupRequired,true);
+  const commandDir=join(root,'bin'),options={serverRoot:remote,commandDir,searchPath:commandDir};
+  const result=await setupBridge(runtime,options);assert.equal(result.desktopSetupRequired,true);
+  assert.equal(result.pathReady,true);assert.equal(result.launcher,join(commandDir,'codex'));
   assert.equal(await readFile(join(remote,'data/Machine/settings.json'),'utf8'),original);
   const config=await readPrivateJson(join(runtime,'.bridge-local/config.json'));assert.match(config.token,/^[a-f0-9]{64}$/);assert.equal(config.enabled,true);
   const launcher=await readFile(result.launcher,'utf8');assert.ok(launcher.includes('"$@"'));assert.ok(!launcher.includes(config.token));assert.equal((await stat(result.launcher)).mode&0o777,0o700);
-  await setupBridge(runtime,{serverRoot:remote});assert.equal((await readPrivateJson(join(runtime,'.bridge-local/config.json'))).token,config.token);
-  await setupBridge(runtime,{serverRoot:remote,disable:true});assert.equal((await readPrivateJson(join(runtime,'.bridge-local/config.json'))).enabled,false);
+  await setupBridge(runtime,options);assert.equal((await readPrivateJson(join(runtime,'.bridge-local/config.json'))).token,config.token);
+  await setupBridge(runtime,{...options,disable:true});assert.equal((await readPrivateJson(join(runtime,'.bridge-local/config.json'))).enabled,false);
+  await assert.rejects(lstat(result.launcher),{code:'ENOENT'});
+  await writeFile(result.launcher,'user command',{mode:0o700});
+  await assert.rejects(setupBridge(runtime,options),/different codex/);
+  await assert.rejects(setupBridge(runtime,{...options,commandDir:join(root,'elsewhere')}),/different codex/);
+  assert.equal(await readFile(result.launcher,'utf8'),'user command');
 });
 test('Linux extension discovery rejects wrong architectures and ambiguous active installations',linux,async t=>{
   const root=await fixture(t),{extensions}=await extension(root);
@@ -105,13 +112,19 @@ test('Linux extension discovery rejects wrong architectures and ambiguous active
   const entry=JSON.parse(await readFile(join(extensions,'extensions.json'),'utf8'))[0];await writeFile(join(extensions,'extensions.json'),JSON.stringify([entry,entry]));
   await assert.rejects(resolveCodex(extensions),/identify/);
 });
-test('desktop preparation isolates application settings and passes remote paths as CLI arguments',async t=>{
-  const base=await fixture(t),options={base,sshHost:'linux-box',remoteFolder:'/work/project with spaces',launcher:'/home/test/notex/.bridge-local/notex-codex'};
-  const result=await prepareRemoteWindow(options);
-  assert.equal(JSON.parse(await readFile(join(result.userDataDir,'User/settings.json'),'utf8'))['chatgpt.cliExecutable'],options.launcher);
-  assert.ok(result.codeArgs.includes('--user-data-dir'));assert.ok(result.codeArgs.at(-1).endsWith('/work/project%20with%20spaces'));
-  await assert.rejects(prepareRemoteWindow({...options,launcher:'/different/launcher'}),/custom Codex/);
-  await assert.rejects(prepareRemoteWindow({...options,sshHost:'host; command'}),/SSH host alias/);
+test('desktop uses its normal user settings and preserves unrelated exclusions',async t=>{
+  const base=await fixture(t),settingsPath=join(base,'User','settings.json');
+  await mkdir(dirname(settingsPath));await writeFile(settingsPath,JSON.stringify({'settingsSync.ignoredSettings':['editor.fontSize'],other:1}));
+  assert.equal((await prepareRemoteWindow({settingsPath})).changed,true);
+  const settings=JSON.parse(await readFile(settingsPath,'utf8'));
+  assert.deepEqual(settings,{'chatgpt.cliExecutable':'codex','settingsSync.ignoredSettings':['editor.fontSize'],other:1});
+  assert.equal((await prepareRemoteWindow({settingsPath})).changed,false);
+  await writeFile(settingsPath,'{}');
+  await prepareRemoteWindow({settingsPath});
+  assert.deepEqual(JSON.parse(await readFile(settingsPath,'utf8')),{'chatgpt.cliExecutable':'codex'});
+  await writeFile(settingsPath,'{"chatgpt.cliExecutable":"custom.exe"}');
+  await assert.rejects(prepareRemoteWindow({settingsPath}),/custom Codex/);
+  assert.equal(await readFile(settingsPath,'utf8'),'{"chatgpt.cliExecutable":"custom.exe"}');
 });
 test('Linux management refuses unrelated processes and stops only its verified agent',linux,async t=>{
   const root=await fixture(t),state=join(root,'.agent-local');await privateDirectory(state,{create:true});await mkdir(join(root,'agent'));
@@ -150,9 +163,11 @@ for await(const line of lines) {
 }
 `;
   await writeFile(join(bin,'codex'),fake);await chmod(join(bin,'codex'),0o700);
-  const setup=await setupBridge(root,{serverRoot:server}),state=join(root,'.agent-local');await privateDirectory(state,{create:true});
+  const commandDir=join(base,'bin');
+  const setup=await setupBridge(root,{serverRoot:server,commandDir,searchPath:commandDir}),state=join(root,'.agent-local');await privateDirectory(state,{create:true});
   await writePrivateJson(join(state,'sessions.json'),[{conversationId:'conversation-fixture-001',mode:'watch'}]);
-  const child=spawn(setup.launcher,['app-server'],{stdio:['pipe','pipe','pipe']});let errors='';child.stderr.on('data',chunk=>{errors+=chunk;});
+  assert.equal(setup.command,'codex');
+  const child=spawn(setup.command,['app-server'],{env:{...process.env,CODEX_INTERNAL_ORIGINATOR_OVERRIDE:'codex_vscode',PATH:commandDir+':'+process.env.PATH},stdio:['pipe','pipe','pipe']});let errors='';child.stderr.on('data',chunk=>{errors+=chunk;});
   const exited=new Promise(resolve=>child.once('exit',resolve));t.after(async()=>{child.stdin.end();await Promise.race([exited,delay(1500).then(()=>{if(child.exitCode===null)child.kill();})]);});
   const initialization=new Promise((resolve,reject)=>{
     let text='';const timer=setTimeout(()=>reject(new Error('Fixture initialization failed: '+errors)),5000);

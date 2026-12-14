@@ -102,3 +102,36 @@ test('VS Code settings preserve JSONC and unrelated values and refuse an existin
   assert.throws(()=>patchSetting('{"chatgpt.cliExecutable":"custom.exe"}','bridge.exe'),/different custom/);
   assert.throws(()=>patchSetting('{"chatgpt.cliExecutable":null,"chatgpt.cliExecutable":null}','bridge.exe'),/Duplicate/);
 });
+
+test('bridge setup only changes the command and leaves all sync preferences untouched',()=>{
+  const key='chatgpt.cliExecutable',ignore='settingsSync.ignoredSettings',launcher='codex';
+  for(const initial of [{},{[key]:launcher},{[ignore]:[]},{[key]:null,[ignore]:['editor.fontSize']},
+    {[ignore]:['editor.fontSize'],[key]:null},{[ignore]:[key,'editor.fontSize']},
+    {other:{[ignore]:['nested'],[key]:'nested.exe'}}]) {
+    const changed=patchSetting(JSON.stringify(initial),launcher);
+    const settings=JSON.parse(changed);
+    assert.deepEqual(settings,{...initial,[key]:launcher});
+    assert.equal(patchSetting(changed,launcher),changed);
+    const disabled=patchSetting(changed,launcher,{disable:true});
+    assert.deepEqual(JSON.parse(disabled),{...settings,[key]:null});
+    assert.equal(patchSetting(disabled,launcher),changed);
+  }
+  assert.equal(patchSetting('{}',launcher,{disable:true}),'{}');
+});
+test('editing the command leaves JSONC comments, line endings and sync exclusions intact',()=>{
+  const source='\uFEFF{\r\n\t"settingsSync.ignoredSettings": [ // keep this list\r\n\t\t"editor.fontSize", /* keep */\r\n\t],\r\n}\r\n';
+  const changed=patchSetting(source,'bridge.exe');
+  assert.ok(changed.startsWith('\uFEFF{\r\n\t"chatgpt.cliExecutable": "bridge.exe",\r\n'));
+  assert.ok(changed.includes('[ // keep this list\r\n\t\t"editor.fontSize", /* keep */'));
+  assert.equal(patchSetting(changed,'bridge.exe'),changed);
+  const existing='{"settingsSync.ignoredSettings": [/* local */ "chatgpt.cliExecutable",], "chatgpt.cliExecutable":"bridge.exe"}';
+  assert.equal(patchSetting(existing,'bridge.exe'),existing);
+});
+test('explicit sync preferences are retained when enabling and disabling the portable command',()=>{
+  for(const value of [['-chatgpt.cliExecutable'],['chatgpt.cliExecutable'],['editor.fontSize','-chatgpt.cliExecutable']]){
+    const initial={'settingsSync.ignoredSettings':value,'chatgpt.cliExecutable':null};
+    const updated=patchSetting(JSON.stringify(initial),'codex');
+    assert.deepEqual(JSON.parse(updated),{...initial,'chatgpt.cliExecutable':'codex'});
+    assert.equal(patchSetting(updated,'codex',{disable:true}),JSON.stringify(initial));
+  }
+});

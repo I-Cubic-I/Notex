@@ -34,7 +34,9 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-ins
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\skills\notex-install\scripts\Manage.ps1 -Action Bridge
 ```
 
-현재 작업을 마친 후 VS Code 명령 팔레트에서 **Developer: Reload Window**를 실행하고 `Doctor`를 다시 실행합니다. 기존 PC 등록과 Site 토큰은 그대로 사용합니다. 다른 사용자 지정 Codex 실행 파일이 이미 설정되어 있으면 자동으로 덮어쓰지 않습니다. [검증 범위와 원복 방법](../reference/codex-compatibility.md)을 확인하세요.
+브리지는 사용자 PATH 끝에 Notex 전용 폴더를 추가하고 VS Code의 `chatgpt.cliExecutable`을 `"codex"`로 설정합니다. 기존 Notex 경로는 확인 후 전환하며, 다른 사용자 지정 경로나 먼저 실행될 `codex.exe` 또는 `codex.com`이 있으면 설정을 중단합니다.
+
+작업을 마친 뒤 **VS Code 창을 모두 닫고 시작 메뉴에서 다시 열어** 새 PATH를 적용하세요. 이후 `Doctor`로 확인합니다. 기존 PC 등록과 Site 토큰은 그대로 사용합니다. [다른 PC에서 Codex가 열리지 않을 때](../reference/codex-compatibility.md#다른-pc에서-codex가-열리지-않을-때)와 [원복 방법](../reference/codex-compatibility.md)을 참고하세요.
 
 `Install.ps1 -InstallRoot <원하는 경로>`로 설치했다면 이후 `Connect.ps1`, `Manage.ps1`에도 같은 `-InstallRoot`를 전달합니다. 기존 파일이 다른 버전이면 설치 스크립트가 멈춥니다. 인증 정보·실행 기록을 보존한 상태에서 업그레이드를 검토하세요.
 

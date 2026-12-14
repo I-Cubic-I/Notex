@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "3f7f86a35a726d20a4cc7600049888e19b7ab4e6a205f04ca23487f05377c0cd"
+      "sha256": "649ee02f4d84a80110f48e72b2a65f78a4567f16178f0a2cf9dddd6276b97aca"
     },
     {
       "path": "docs/reference/activity-status.md",
@@ -23,7 +23,7 @@
     },
     {
       "path": "docs/reference/codex-compatibility.md",
-      "sha256": "80755be5bc82d57e52d657440c1132aabe58be3035ccfd66c04a5d5b2f2aaa62"
+      "sha256": "21b7463e85902e3d98f016ce13b963eae73ceb1f2d8f5e076646bdbb592b9104"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -71,11 +71,11 @@
     },
     {
       "path": "docs/setup/04-linux.md",
-      "sha256": "4b3f4fecbbd83cc71f84362e02c6b18df301ead90c218368491faa9825a29520"
+      "sha256": "430e8710268365f01f420ecc86646871418e20c2a64033a145e207194a673023"
     },
     {
       "path": "docs/setup/04-work-pc.md",
-      "sha256": "27c8bc3e717ac0749ba701accff4156a186f88044aa388428e359f88d1938aa0"
+      "sha256": "ba3232f47355d52319481504feb62012834b0b04fc0f72ffe69db2ea8ea87c67"
     },
     {
       "path": "docs/setup/05-operation.md",
@@ -91,7 +91,7 @@
     },
     {
       "path": "skills/notex-install/SKILL.md",
-      "sha256": "deacba7f919e1b89cb0568f664c440a4807bcea90fe2fd65b50eacf2499ea1cf"
+      "sha256": "b58832682b7b9b4ce94c32bfdd9add45b961c42206c375fc814b012224c36670"
     },
     {
       "path": "skills/notex-install/assets/agent/activity.mjs",
@@ -118,6 +118,10 @@
       "sha256": "b0ecbce04457f9577c9dcb3344b19e88610fd9e98e2b868fc4ed481ddebf2d90"
     },
     {
+      "path": "skills/notex-install/assets/agent/bridge/command-path.ps1",
+      "sha256": "88ec599d59165ec93ffc126efa94e1af06502bcc455ed585fe72dcb7387e961c"
+    },
+    {
       "path": "skills/notex-install/assets/agent/bridge/endpoint.mjs",
       "sha256": "c95b7a8345ea70caf855c285f4b5b772ff2d6e9ce54413f62f4cc0e3cedebe23"
     },
@@ -127,15 +131,19 @@
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/environment.mjs",
-      "sha256": "5a4b959aae21f6ab4b90c94ffe6543a58027d0f79805e13f3f7d2bb42b1565f2"
+      "sha256": "d6bcb66c7c3fa73775814e8aa77ffdb7e25ff864ecaebffc3744a5c1cec3c08e"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/launcher.cs",
-      "sha256": "bf6153b735a2e6508a6a1ee31d30e302e7b16ad205666ec456cd6405886f68aa"
+      "sha256": "405df68c84fcdef8df8603fd0bfa5b3c2da503babfd569f79383f31502c0b26f"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/metadata.mjs",
       "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
+    },
+    {
+      "path": "skills/notex-install/assets/agent/bridge/plain.mjs",
+      "sha256": "2fd9f385937b76277d6ba8a4720951148e80c1d8b480080b88d002f8c7a88a02"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/questions.mjs",
@@ -151,11 +159,11 @@
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/settings.mjs",
-      "sha256": "285fb71cc7f39f638348baf2e37c93024081b1e0b15ab85c40bdd23ecf0ad359"
+      "sha256": "1c543c4e790588f0d51421ee0815120e81a1acdd3667b52f518e1f22bb9ba738"
     },
     {
       "path": "skills/notex-install/assets/agent/bridge/setup.ps1",
-      "sha256": "3a98b863cf668ce5c008472d7f9ba676f868d11f3507a526d37c207f38cd42de"
+      "sha256": "977a15f052fd465230a6baf9979c24774802d751e82423b8d2e1a3a157115b6b"
     },
     {
       "path": "skills/notex-install/assets/agent/cli.mjs",
@@ -183,11 +191,11 @@
     },
     {
       "path": "skills/notex-install/assets/agent/linux/bridge-launch.mjs",
-      "sha256": "7f8c6e8e8fabd0939dc4fbae65c6c6f8a5a042beccdc6168674419942f685001"
+      "sha256": "8fc781093ad41e7f7f843598096ea57a307d207341ad0b44a083c3723ae54e58"
     },
     {
       "path": "skills/notex-install/assets/agent/linux/bridge-setup.mjs",
-      "sha256": "0caedf4acfdee2462037b5ce0fe28c7f0ba72efc746275140e1f0310e56cc3ef"
+      "sha256": "3944adefa52791655118f5b411bf91bfcf90566d461653c07de7819ef39f779a"
     },
     {
       "path": "skills/notex-install/assets/agent/linux/credentials.mjs",
@@ -203,7 +211,7 @@
     },
     {
       "path": "skills/notex-install/assets/agent/linux/manage.mjs",
-      "sha256": "11186177ad96119c34b10fd57e3ca1d8231934a98867d6fc1d43dcc19ddecf84"
+      "sha256": "e8293631362044bb1e7acadcfd94d6cb02bbacdb3e6aebfc5187bd139b7308c3"
     },
     {
       "path": "skills/notex-install/assets/agent/linux/pair.mjs",
@@ -307,7 +315,7 @@
     },
     {
       "path": "skills/notex-install/references/linux.md",
-      "sha256": "8561e964e3176668ca083bb465f5d61d9131c996718b86af589fb38ce521cc18"
+      "sha256": "8d5cedf9a0b41ebb8fe47b2aafe9bbaeb8271eb48db8b64822683911af3f7dd9"
     },
     {
       "path": "skills/notex-install/references/response-tags.md",
@@ -319,11 +327,11 @@
     },
     {
       "path": "skills/notex-install/references/vscode-bridge.md",
-      "sha256": "593fb9247d1a656f90158478589996f297da66a4d858b87a84b7e758baa9c0b6"
+      "sha256": "fd3ad6bbd9d7136aa40005cc8dbff0fad14ceb7d2f511ea7314c02224ac61114"
     },
     {
       "path": "skills/notex-install/runtime-files.json",
-      "sha256": "c599ff09aac0adb8f4119a66a976d778bed714c5d5ec4319c66ac27d379b355c"
+      "sha256": "59baad72d9b2a32d6cb56c9378766022a5544b49d5b0cf332f0bdf3e9c836fda"
     },
     {
       "path": "skills/notex-install/scripts/Connect.ps1",
@@ -347,7 +355,7 @@
     },
     {
       "path": "skills/notex-install/scripts/remote-window.mjs",
-      "sha256": "27205eefecef48d3d04a33c0982cb4d26e799236a7641012a7830e6b76d6a1e3"
+      "sha256": "82b39e03b16ff67dcc19f479ff3064147bd53023db38f43a1409295b2e57500e"
     },
     {
       "path": "skills/notex/SKILL.md",
@@ -1199,7 +1207,15 @@
     },
     {
       "path": "tools/bridge.test.mjs",
-      "sha256": "286f62b86528aab9adc7ca0ee9aa4cf2511e90c7845bb5e2f56714b51329317b"
+      "sha256": "fc5df8a9d9ea6b786ed95a9a862b42fe262d9df2da3409b791a2f227dbfd7165"
+    },
+    {
+      "path": "tools/command-path.test.ps1",
+      "sha256": "96719f61903c342e135189d9039c426bbc20804f4a0b404a2c2b41cd47527dce"
+    },
+    {
+      "path": "tools/command.test.mjs",
+      "sha256": "155d842ca3982fb213f43a549035e2fa7c4c6b25c0b732154568643e7f0abb3f"
     },
     {
       "path": "tools/extension-compatibility.test.mjs",
@@ -1207,7 +1223,7 @@
     },
     {
       "path": "tools/linux-agent.test.mjs",
-      "sha256": "1a8d81b85ad91301ba5caa578de7ee4167b7d93a0a3d00978cccfab129ed6625"
+      "sha256": "49a0e629d514e613b0d8d41e773cb028ed780f794d724916d569d6bb5294fe95"
     }
   ]
 }

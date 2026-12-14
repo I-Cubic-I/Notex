@@ -39,9 +39,9 @@ flowchart LR
 ## 시작하기 전에 확인
 
 - Windows 작업 PC: PowerShell 5.1 이상, Node.js 24 이상, **로컬 VS Code Codex 확장**이 필요합니다. 에이전트 설치에는 npm 의존성 설치가 필요하지 않습니다.
-- Linux 작업 PC: Node.js 24 이상과 원격 Linux에 설치된 **VS Code Remote SSH Codex 확장**을 사용합니다. 별도 설정 폴더를 사용하는 접속용 VS Code 창이 필요합니다. 설치·권한·소켓 테스트와 실제 Remote SSH/Slack 왕복 확인 범위는 [Linux 안내](docs/setup/04-linux.md)를 참고하세요.
+- Linux 작업 PC: Node.js 24 이상과 원격 Linux에 설치된 **VS Code Remote SSH Codex 확장**을 사용합니다. 평소 쓰는 VS Code 창에서 Remote SSH로 접속합니다. 설치·권한·소켓 테스트와 실제 Remote SSH/Slack 왕복 확인 범위는 [Linux 안내](docs/setup/04-linux.md)를 참고하세요.
 - 구형 확장 `26.908.40401`, `26.917.62051`, `26.1007.21434`는 기존 IPC 어댑터를 사용합니다. `26.1201.41126`은 그 통신 경로가 없어 **로컬 VS Code 브리지 설정과 창 다시 로드**가 필요합니다. [PC 설치 안내](docs/setup/04-work-pc.md)를 확인하세요. 버전 검사만 해제하지 마세요.
-- 브리지는 VS Code가 실행하는 Codex 프로세스를 공유해 **원래 대화**에 후속 요청을 전달합니다. 개발용 `chatgpt.cliExecutable` 설정을 사용하는 방식이며, 향후 확장 변경 시 호환성을 다시 확인해야 합니다. 현재 검증 범위와 원복 방법은 [호환성 안내](docs/reference/codex-compatibility.md)에 있습니다.
+- 브리지는 VS Code가 실행하는 Codex 프로세스를 공유해 **원래 대화**에 후속 요청을 전달합니다. 각 PC에서 `codex`를 찾도록 개발용 `chatgpt.cliExecutable` 설정을 사용하며, 향후 확장 변경 시 호환성을 다시 확인해야 합니다. 현재 검증 범위와 원복 방법은 [호환성 안내](docs/reference/codex-compatibility.md)에 있습니다.
 - 수신기 PC: Windows와 Node.js 24 이상, 계속 실행할 환경이 필요합니다. 수신기만 실행하는 PC에는 Codex가 필요하지 않습니다.
 - 개인 Site: 자신의 계정에서 Sites 생성·배포·서버 DB·비밀 설정·서비스 접근 토큰을 사용할 수 있어야 합니다. 사용할 수 없다면 이 가이드의 비공개 Sites 구성은 진행할 수 없습니다.
 - 자신의 Slack 워크스페이스에 앱을 설치할 권한이 필요합니다. Codex Cloud, WSL, VS Code 없이 사용하는 SSH 터미널의 Codex CLI는 이 에이전트의 지원 대상이 아닙니다.

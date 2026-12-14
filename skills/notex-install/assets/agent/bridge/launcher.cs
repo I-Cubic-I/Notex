@@ -27,12 +27,23 @@ public static class NotexCodexLauncher {
     public static int Main(string[] args) {
         byte[] token = null;
         try {
-            string root = AppDomain.CurrentDomain.BaseDirectory;
+            // The only file exposed on PATH lives in the private bin directory.
+            string root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ".."));
             var config = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(Path.Combine(root, "config.json")));
+            bool bridge = (bool)config["enabled"] &&
+                Environment.GetEnvironmentVariable("CODEX_INTERNAL_ORIGINATOR_OVERRIDE") == "codex_vscode" &&
+                Array.IndexOf(args, "app-server") >= 0;
+            string entry = (string)config["entryPath"];
             var start = new ProcessStartInfo((string)config["nodePath"]);
-            start.Arguments = Quote((string)config["entryPath"]);
+            start.Arguments = Quote(bridge ? entry : Path.Combine(Path.GetDirectoryName(entry), "plain.mjs"));
             foreach (string argument in args) start.Arguments += " " + Quote(argument);
-            start.UseShellExecute = false; start.CreateNoWindow = true;
+            start.UseShellExecute = false;
+            start.EnvironmentVariables.Remove("NOTEX_LOCAL_BRIDGE_TOKEN");
+            if (!bridge) {
+                // Normal terminal calls inherit the console; never unlock the bridge credential.
+                using (var cli = Process.Start(start)) { cli.WaitForExit(); return cli.ExitCode; }
+            }
+            start.CreateNoWindow = true;
             start.RedirectStandardInput = true; start.RedirectStandardOutput = true; start.RedirectStandardError = true;
             token = ProtectedData.Unprotect(Convert.FromBase64String((string)config["protectedToken"]), null, DataProtectionScope.CurrentUser);
             start.EnvironmentVariables["NOTEX_LOCAL_BRIDGE_TOKEN"] = Encoding.UTF8.GetString(token);
