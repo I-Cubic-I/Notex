@@ -7,7 +7,9 @@ const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
     const path = new URL(request.url).pathname;
     if (path.startsWith('/api/relay/') || path === '/slack/events' || path === '/slack/commands') {
-      const relay = new Relay(env);
+      const relay = new Relay(env, {
+        renderDiagram: async (code: string) => (await import('../relay/diagram-worker.mjs')).render(code),
+      });
       return relay.handle(request).then((response: Response) => {
         // Only authorized work triggers outbound processing. Slack gets its ACK first.
         if (request.method === 'POST' && response.ok)

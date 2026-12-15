@@ -13,10 +13,10 @@ export class AttachmentQueue {
   if(!readOnly&&await sql(this.db,'SELECT id FROM completions WHERE session_id=? AND turn_id=?',s.id,data.turnId).first())return null;
   return s;
  }
- async api(method,data){
+ async api(method,data,signal=AbortSignal.timeout(8000)){
   const read=method==='files.info',form=method==='files.getUploadURLExternal';
   const u=new URL('https://slack.com/api/'+method);if(read)u.search=new URLSearchParams(data).toString();
-  const response=await this.fetch(u.href,{method:read?'GET':'POST',redirect:'manual',signal:AbortSignal.timeout(8000),headers:{authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`,...(!read?{'content-type':form?'application/x-www-form-urlencoded':'application/json'}:{})},...(!read?{body:form?new URLSearchParams(data).toString():JSON.stringify(data)}:{})});
+  const response=await this.fetch(u.href,{method:read?'GET':'POST',redirect:'manual',signal,headers:{authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`,...(!read?{'content-type':form?'application/x-www-form-urlencoded':'application/json'}:{})},...(!read?{body:form?new URLSearchParams(data).toString():JSON.stringify(data)}:{})});
   if(!response.ok)throw fault(response.status===429?'rate_limited':'upload_unconfirmed');
   const result=JSON.parse(await boundedText(response,256*1024));if(result.ok!==true)throw fault(/^[a-z_]{1,80}$/.test(result.error??'')?result.error:'upload_unconfirmed');return result;
  }

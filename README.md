@@ -79,7 +79,7 @@ flowchart LR
 
 연결된 스레드에서 `@Notex /status`, `@Notex /model`, `@Notex /models`로 관리 정보를 조회할 수 있습니다. `@Notex /model <모델 ID> [추론 강도]`는 해당 대화의 다음 Slack 작업부터 적용하며 VS Code 모델 선택 메뉴를 변경하지 않습니다. 자세한 [명령 안내](docs/reference/slack-commands.md)를 확인하세요.
 
-완료 알림은 제목·굵은 글씨·인라인 코드·코드 블록·웹 링크를 Slack 서식으로 표시합니다. PC에서 시작한 작업은 사용자 요청을 원문 코드 블록으로 함께 보내고, Slack에서 보낸 요청은 답변만 표시합니다. 긴 답변의 분할과 지원 범위는 [메시지 포매팅 안내](docs/reference/message-formatting.md)를 확인하세요.
+완료 알림은 제목·굵은 글씨·인라인 코드·코드 블록·웹 링크를 Slack 서식으로 표시합니다. PC에서 시작한 작업은 사용자 요청을 인용구로 함께 보내고, Slack에서 보낸 요청은 답변만 표시합니다. 긴 답변의 분할과 지원 범위는 [메시지 포매팅 안내](docs/reference/message-formatting.md)를 확인하세요.
 
 작업 중에는 같은 Slack 스레드의 임시 상태에 경과 시간과 최신 공개 진행 메시지를 표시합니다. 입력·승인 대기도 구분하며 완료·중단·연결 해제 시 지웁니다. 표시 대상과 업데이트 방법은 [작업 중 표시 안내](docs/reference/activity-status.md)에 있습니다.
 

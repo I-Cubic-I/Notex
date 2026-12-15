@@ -91,7 +91,7 @@ test('automatic reports show verified native references before literal request; 
   const f=await setup(t);const data={sessionId:f.session.id,turnId:'turn-linked-report',text:'완료했습니다.',request:'use '+link()};
   await f.device(f.pc,'completions',data);await f.relay.flush(100);
   const m=f.database.prepare('SELECT blocks_json FROM deliveries WHERE completion_id=? ORDER BY id').get(f.session.id+':'+data.turnId);const sections=JSON.parse(m.blocks_json)[0].elements;
-  const reference=sections.findIndex(s=>s.elements.some(e=>e.type==='message_mention')),request=sections.findIndex(s=>s.type==='rich_text_preformatted');assert.ok(reference>=0&&reference<request);
+  const reference=sections.findIndex(s=>s.elements.some(e=>e.type==='message_mention')),request=sections.findIndex(s=>s.type==='rich_text_quote');assert.ok(reference>=0&&reference<request);
   f.slack.message=async()=>({ok:false,error:'missing_scope'});await f.device(f.pc,'completions',{...data,turnId:'turn-read-failed'});const failed=f.database.prepare('SELECT blocks_json FROM deliveries WHERE completion_id=?').get(f.session.id+':turn-read-failed');assert.doesNotMatch(failed.blocks_json,/message_mention/);assert.match(failed.blocks_json,/완료했습니다/);
 });
 

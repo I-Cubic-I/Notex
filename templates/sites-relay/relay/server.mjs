@@ -1,10 +1,11 @@
+import {isDiagram,prepareDiagrams,retryImage,slackBlocks} from './diagram-delivery.mjs';
 import { boundedText, isAdmin, sameOrigin, sha256, randomToken, verifySlack, equal } from './security.mjs';
 import { hasRecentHeartbeat } from './presence.mjs';
 import { slackTransport, slackReady as ready, slackPolicy, normalizeMention, allowedChannel,channelCommandHelp } from './ingress.mjs';
 import { DeviceChannels, perPcChannels } from './channels.mjs';
 import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
-import {renderCompletion} from './report.mjs';
+import {renderCompletion,withoutTables} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
 import {ReactionQueue} from './reactions.mjs';
 import {QuestionQueue} from './questions.mjs';
@@ -23,7 +24,12 @@ const sql = (db, query, ...values) => db.prepare(query).bind(...values);
 const all = async statement => (await statement.all()).results;
 
 export class Relay {
-  constructor(env, { now = Date.now, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+  /**
+   * @param {object} env
+   * @param {{now?: () => number, sleep?: (ms: number) => Promise<void>, renderDiagram?: (code: string) => Promise<Uint8Array>, fetch?: typeof globalThis.fetch}} [options] */
+  constructor(env, { now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), renderDiagram, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+    this.renderDiagram = renderDiagram;
+    this.sleep = sleep;
     this.env = env; this.db = env.DB; this.now = now; this.fetch = fetch;
     this.channels = new DeviceChannels({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
@@ -376,7 +382,22 @@ export class Relay {
       const session=await sql(this.db,'SELECT * FROM sessions WHERE id=?',delivery.session_id).first();
       try {
         // Rows queued before rich-text support keep their original text payload.
-        const blocks=delivery.blocks_json?JSON.parse(delivery.blocks_json):undefined;
+        let queued=delivery.blocks_json?JSON.parse(delivery.blocks_json):undefined;
+        if(delivery.kind==='report' && queued?.some(b=>isDiagram(b)&&!b.fileId)) {
+          // No chat.postMessage has started. If the renderer is interrupted,
+          // release the literal fallback after the lease instead of blocking
+          // the thread forever behind an uncertain delivery.
+          const until=this.now()+30000;
+          const held=await sql(this.db,`UPDATE deliveries SET state='pending',available_at=?,blocks_json=?
+            WHERE id=? AND state='sending' RETURNING id`,until,JSON.stringify(slackBlocks(queued,false)),delivery.id).first();
+          if(!held) continue;
+          queued=await prepareDiagrams(queued,this.attachments,this.renderDiagram);
+          const claimed=await sql(this.db,`UPDATE deliveries SET state='sending',blocks_json=?,available_at=?,updated_at=?
+            WHERE id=? AND state='pending' AND available_at=? RETURNING id`,
+            JSON.stringify(queued),this.now(),this.now(),delivery.id,until).first();
+          if(!claimed) continue;
+        }
+        const blocks=queued?.some(isDiagram)?slackBlocks(queued):queued;
         const r=await this.fetch('https://slack.com/api/chat.postMessage',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15_000),
           headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},
           body:JSON.stringify({channel:session.channel_id,text:delivery.text,...(delivery.kind!=='root'?{thread_ts:session.root_ts}:{}),
@@ -387,8 +408,32 @@ export class Relay {
           await sql(this.db,"UPDATE deliveries SET state='pending',available_at=?,error='rate_limited' WHERE id=?",this.now()+Math.max(1,Number.isFinite(seconds)?seconds:30)*1000,delivery.id).run();
           break;
         }
-        if(!r.ok) throw new Error('send_unconfirmed');
+        if(!r.ok && r.status!==400) throw new Error('send_unconfirmed');
         const result=await r.json();
+        // Only a definite rejection permits retrying with a simpler layout.
+        const invalid=['invalid_blocks','invalid_blocks_format','invalid_attachments'].includes(result.error);
+        const imageRejected=queued?.some(isDiagram) && (invalid ||
+          ['invalid_slack_file','file_not_found','invalid_image','invalid_image_url','invalid_file_id'].includes(result.error));
+        if(result.ok===false && delivery.kind==='report' &&
+           (imageRejected || (invalid && blocks?.some(block=>block.type==='table')))){
+          const retry=imageRejected && retryImage(queued,result);
+          if(retry){
+            // Make the wait durable before sleeping. If another flush wins the
+            // claim after this deadline, the normal queue lock prevents duplicates.
+            const now=this.now();
+            await sql(this.db,`UPDATE deliveries SET state='pending',blocks_json=?,available_at=?,
+              error='diagram_waiting_for_slack',updated_at=? WHERE id=? AND state='sending'`,
+              JSON.stringify(retry.blocks),now+retry.delay,now,delivery.id).run();
+            if(n+1<limit) await this.sleep(Math.max(0,now+retry.delay-this.now()));
+            continue;
+          }
+          if(imageRejected) console.warn('notex_diagram: image block rejected',result.error);
+          const fallback=imageRejected?slackBlocks(queued,false):withoutTables(blocks);
+          await sql(this.db,"UPDATE deliveries SET state='pending',blocks_json=?,updated_at=? WHERE id=? AND state='sending'",
+            JSON.stringify(fallback),this.now(),delivery.id).run();
+          continue;
+        }
+        if(!r.ok) throw new Error('send_unconfirmed');
         if(result.ok!==true) {
           await sql(this.db,"UPDATE deliveries SET state='failed',error=? WHERE id=?", /^[a-z_]{1,80}$/.test(result.error||'')?result.error:'slack_rejected',delivery.id).run();
           continue;
