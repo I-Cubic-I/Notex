@@ -21,8 +21,6 @@ Slack에서 자신의 작업 PC에 열린 VS Code Codex 대화에 후속 작업�
 
 ## 동작 구조
 
-스레드 첫 메시지의 **맨 아래로** 참조로 최신 보고서·질문·본인 멘션을 찾을 수 있습니다. 이동 대상 갱신과 삭제 처리는 [스레드 탐색 안내](docs/reference/thread-navigation.md)를 확인하세요.
-
 Codex의 선택지·입력 질문에도 Slack에서 답할 수 있습니다. 번호 이모지 또는 `@Notex` 멘션으로 답하면 원래 대화의 질문에 연결합니다. [질문 응답 연결 안내](docs/reference/question-replies.md)를 참고하세요.
 
 ```mermaid
@@ -83,7 +81,7 @@ flowchart LR
 
 작업 중에는 같은 Slack 스레드의 임시 상태에 경과 시간과 최신 공개 진행 메시지를 표시합니다. 입력·승인 대기도 구분하며 완료·중단·연결 해제 시 지웁니다. 표시 대상과 업데이트 방법은 [작업 중 표시 안내](docs/reference/activity-status.md)에 있습니다.
 
-Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 수 있습니다. 연결된 Codex가 최종 답변에 진행 승인 요청 태그를 붙이면 🆗로 응답할 수 있습니다. 태그는 Slack 본문에서 제거합니다. 🔎로 공개 진행 기록을 보고, 🗑️로 개별 메시지를 삭제하며, 첫 메시지의 🔕로 자동 알림을 끕니다. 대상과 중복 처리 규칙은 [이모지 액션 안내](docs/reference/slack-actions.md)를 확인하세요.
+Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 수 있습니다. 연결된 Codex가 최종 답변에 진행 승인 요청 태그를 붙이면 🆗로 응답할 수 있습니다. 태그는 Slack 본문에서 제거합니다. 답변이 여러 메시지로 나뉘면 마지막 메시지의 🔎로 진행 기록을 보고 🗑️로 해당 답변 전체를 삭제합니다. 새 스레드 첫 메시지의 [관리 버튼](docs/reference/slack-commands.md)으로 알림을 켜고 끄거나 모델을 변경하고 상태를 확인할 수 있습니다. 대상과 중복 처리 규칙은 [이모지 액션 안내](docs/reference/slack-actions.md)를 확인하세요.
 
 과거 제안의 🆗는 새 답변이 올라와도 유지됩니다. 누르면 **그때의 제안을 인용해 같은 대화에서 한 번만 진행**합니다. 직접 내용을 지정하려면 `@Notex`와 같은 스레드의 메시지 링크를 함께 보내세요. [Slack 메시지 링크 인용](docs/reference/message-references.md)에서 범위와 사용법을 확인할 수 있습니다.
 

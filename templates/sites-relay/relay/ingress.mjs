@@ -24,9 +24,46 @@ export function normalizeMention(payload,p,{checkChannel=true}={}) {
 export function normalizeReaction(payload,p,{checkChannel=true}={}) {
   const e=payload?.event,item=e?.item;
   if(!validPolicy(p)||payload?.type!=='event_callback'||payload.team_id!==p.teamId||e?.type!=='reaction_added'||e.user!==p.ownerUserId||
-    (e.item_user&&e.item_user!==p.botUserId)||!['ok','mag_right','wastebasket','no_bell',...NUMBER_REACTIONS].includes(e.reaction)||item?.type!=='message'||
+    (e.item_user&&e.item_user!==p.botUserId)||!['ok','mag_right','wastebasket',...NUMBER_REACTIONS].includes(e.reaction)||item?.type!=='message'||
     !/^[CG][A-Z0-9]+$/.test(item.channel||'')||(checkChannel&&!allowedChannel(p,item.channel))||!/^\d+\.\d+$/.test(item.ts||'')||
     !/^[a-zA-Z0-9_-]{1,160}$/.test(payload.event_id||''))return null;
   return {type:'event_callback',team_id:p.teamId,event_id:payload.event_id,event:{type:'reaction_added',user:e.user,reaction:e.reaction,
     ...(e.item_user?{item_user:e.item_user}:{}),item:{type:'message',channel:item.channel,ts:item.ts}}};
+}
+
+// Revalidate this same projection at the Site. Never persist Slack message
+// bodies, state, trigger IDs, response URLs or tokens in the receiver inbox.
+const timestamp=v=>typeof v==='string'&&/^\d{1,12}\.\d{1,12}$/.test(v);
+export function normalizeAction(a,p){
+  if(!validPolicy(p)||a?.type!=='notex_action'||a.team_id!==p.teamId||a.user_id!==p.ownerUserId||
+    typeof a.channel_id!=='string'||!/^[CG][A-Z0-9]{1,40}$/.test(a.channel_id)||
+    !timestamp(a.action_ts)||typeof a.block_id!=='string'||typeof a.action_id!=='string'||typeof a.value!=='string'||
+    (a.thread_ts!==undefined&&!timestamp(a.thread_ts)))return null;
+  const root=/^notex\.root\.\d{1,16}$/.test(a.block_id);
+  if(root){
+    if(!timestamp(a.message_ts)||(a.thread_ts&&a.thread_ts!==a.message_ts)||
+      !['watch','mute','models','status'].includes(a.value)||a.action_id!=='notex.'+a.value)return null;
+  }else{
+    if(!/^notex\.pick\.[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(a.block_id))return null;
+    if(a.action_id==='notex.default'?a.value!=='default':
+      a.action_id!=='notex.select'||!/^\d{1,3}\.\d{1,3}$/.test(a.value))return null;
+  }
+  const event_id='button-'+a.action_id.slice(6)+'-'+a.channel_id+'-'+a.action_ts.replace('.','-');
+  return {type:'notex_action',event_id,team_id:a.team_id,user_id:a.user_id,channel_id:a.channel_id,
+    action_ts:a.action_ts,block_id:a.block_id,action_id:a.action_id,value:a.value,
+    ...(root?{message_ts:a.message_ts}:{}),...(a.thread_ts?{thread_ts:a.thread_ts}:{})};
+}
+
+export function projectAction(payload,p){
+  const c=payload?.container,m=payload?.message;
+  if(payload?.type!=='block_actions'||!['message','message_attachment'].includes(c?.type)||!Array.isArray(payload.actions)||payload.actions.length!==1)return null;
+  const a=payload.actions[0],channel=payload.channel?.id??c.channel_id;
+  if(!a||c.is_app_unfurl||payload.user?.team_id&&payload.user.team_id!==p.teamId||
+    (c.channel_id&&c.channel_id!==channel)||(m?.user&&m.user!==p.botUserId)||
+    (m?.ts&&c.message_ts&&m.ts!==c.message_ts)||(m?.thread_ts&&c.thread_ts&&m.thread_ts!==c.thread_ts))return null;
+  const select=a.action_id==='notex.select';
+  if(a.type!==(select?'static_select':'button'))return null;
+  return normalizeAction({type:'notex_action',team_id:payload.team?.id,user_id:payload.user?.id,channel_id:channel,
+    message_ts:c.message_ts??m?.ts,thread_ts:c.thread_ts??m?.thread_ts,action_ts:a.action_ts,
+    block_id:a.block_id,action_id:a.action_id,value:select?a.selected_option?.value:a.value},p);
 }

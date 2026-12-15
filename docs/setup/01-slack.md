@@ -44,6 +44,9 @@
   },
   "settings": {
     "socket_mode_enabled": true,
+    "interactivity": {
+      "is_enabled": true
+    },
     "event_subscriptions": {
       "bot_events": [
         "app_mention",
@@ -56,11 +59,11 @@
 }
 ```
 
-Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공개 Request URL을 등록하지 않습니다. 앱 설정에서 Socket Mode와 `app_mention`, `reaction_added` 이벤트 구독이 켜졌는지 확인하세요. [Slack Socket Mode 안내](https://docs.slack.dev/apis/events-api/using-socket-mode/)
+Socket Mode에서는 수신기가 Slack에 WebSocket으로 연결하므로 공개 Request URL을 등록하지 않습니다. 스레드의 관리 버튼을 사용하려면 **Interactivity & Shortcuts → Interactivity**를 켜고 저장하세요. 앱 설정에서 Socket Mode와 `app_mention`, `reaction_added` 이벤트 구독이 켜졌는지 확인하세요. [Slack Socket Mode 안내](https://docs.slack.dev/apis/events-api/using-socket-mode/)
 
 파일·이미지 첨부에는 `files:write`와 `files:read`가 필요합니다. 기존 앱에 권한을 추가하면 **Reinstall to Workspace**로 적용하세요.
 
-채널 명령은 `/notex`(PC 연결 상태)와 `/notex list`(대화 목록)입니다. 대화별 관리는 해당 스레드에서 봇을 멘션합니다. 기존 앱을 사용하는 경우 **Slash Commands → /notex**의 설명은 `Show PC status and list conversations`, Usage Hint는 `[list]`로 맞추세요.
+채널 명령은 `/notex`(PC 연결 상태)와 `/notex list`(대화 목록)입니다. 대화별로는 [첫 메시지의 버튼이나 스레드 명령](../reference/slack-commands.md)을 사용합니다. 기존 앱을 사용하는 경우 **Slash Commands → /notex**의 설명은 `Show PC status and list conversations`, Usage Hint는 `[list]`로 맞추세요.
 
 ## 두 종류의 Slack 토큰
 
@@ -109,7 +112,7 @@ try {
 ## 이 단계의 완료 조건
 
 - 자신의 워크스페이스에 앱이 설치되어 있습니다.
-- Socket Mode, 이벤트 구독, 필요한 권한이 켜져 있습니다.
+- Socket Mode, Interactivity, 이벤트 구독, 필요한 권한이 켜져 있습니다.
 - Bot Token, App-Level Token, 네 가지 Slack 식별자를 구분해 보관했습니다.
 - 기본 채널에 봇이 참여하고 있습니다.
 

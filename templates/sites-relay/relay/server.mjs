@@ -7,9 +7,9 @@ import {ControlQueue,parseCommand} from './commands.mjs';
 import {normalizeCommand} from './ingress.mjs';
 import {renderCompletion,withoutTables} from './report.mjs';
 import {ActivityQueue} from './activity.mjs';
+import {ThreadButtons,threadBlocks} from './thread-buttons.mjs';
 import {ReactionQueue} from './reactions.mjs';
 import {QuestionQueue} from './questions.mjs';
-import {ThreadNavigation} from './thread-navigation.mjs';
 import {AttachmentQueue} from './attachments.mjs';
 import {recordDiagnostic} from './diagnostics.mjs';
 import {parseConfirmation} from './confirmation.mjs';
@@ -35,9 +35,9 @@ export class Relay {
     this.controls = new ControlQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.activities = new ActivityQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.questions = new QuestionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
+    this.buttons = new ThreadButtons({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls});
     this.reactions = new ReactionQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args),controls:this.controls,questions:this.questions});
     this.references = new MessageReferences({env,fetch:(...args)=>this.fetch(...args)});
-    this.navigation = new ThreadNavigation({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
     this.attachments = new AttachmentQueue({db:this.db,env,now,fetch:(...args)=>this.fetch(...args)});
   }
   async policy() {
@@ -165,13 +165,14 @@ export class Relay {
     const channel=await this.channels.ensure(device);
     const channelId=perPcChannels(this.env)?(channel?.state==='ready'?channel.channel_id:''):this.env.SLACK_CHANNEL_ID;
     const id = existing?.id || crypto.randomUUID(), now = this.now(),registrationKey=crypto.randomUUID();
+    const rootBlocks=slackTransport(this.env)==='socket'?JSON.stringify(threadBlocks(data.title,device.name,data.mode,0)):null;
     const rootText = `*${escape(data.title)}*\nPC: ${escape(device.name)}\n이 스레드에서 봇을 멘션하면 이 PC의 Codex 대화로 전달됩니다.`;
     await this.db.batch([
       sql(this.db, `INSERT INTO sessions(id, device_id, conversation_id, title, channel_id, mode, created_at,registration_key,once_turn_id) VALUES(?,?,?,?,?,?,?,?,?)
         ON CONFLICT(device_id, conversation_id) DO UPDATE SET title=excluded.title, mode=excluded.mode,registration_key=excluded.registration_key,once_turn_id=excluded.once_turn_id,mode_revision=sessions.mode_revision+1`,
       id, device.id, data.conversationId, data.title, channelId, data.mode, now,registrationKey,data.mode==='once'?data.pinnedTurnId??null:null),
-      sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,created_at,available_at,updated_at) VALUES(?,?,?,?,?,?,?)`,
-        `root:${id}`, id, 'root', rootText, now, now, now),
+      sql(this.db, `INSERT OR IGNORE INTO deliveries(id,session_id,kind,text,blocks_json,created_at,available_at,updated_at) VALUES(?,?,?,?,?,?,?,?)`,
+        `root:${id}`, id, 'root', rootText, rootBlocks, now, now, now),
       ...(data.mode === 'off' ? [sql(this.db, "UPDATE jobs SET state='cancelled', updated_at=? WHERE session_id=? AND state='queued'", now, id)] : []),
     ]);
     const updated=await sql(this.db,'SELECT mode_revision,registration_key FROM sessions WHERE id=?',id).first();
@@ -292,6 +293,7 @@ export class Relay {
       const devices=await all(sql(this.db,'SELECT name,last_seen FROM devices WHERE revoked=0 AND token_hash IS NOT NULL'));
       return response({ok:true,policy:await this.policy(),statusText:devices.length?devices.map(d=>`${d.name}: ${hasRecentHeartbeat(d.last_seen,this.now())?'연결됨':'오프라인'}`).join('\n').slice(0,2500):'등록된 PC가 없습니다.'});
     }
+    if(action==='event'&&data?.type==='notex_action')return response({ok:true,...(await this.buttons.accept(data)?{}:{ignored:true})});
     if(action==='event') return data.type==='notex_command'?await this.acceptCommand(data):await this.acceptSlackEvent(data);
     return failure('not_found',404);
   }
@@ -307,7 +309,6 @@ export class Relay {
     const e=payload.event;
     const session=await sql(this.db, 'SELECT s.* FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.channel_id=? AND s.root_ts=? AND d.revoked=0',e.channel,e.thread_ts).first();
     if(!session) return response({ok:true,ignored:true});
-    if(session.mode!=='off')await this.navigation.mention(session,e.ts);
     let prompt=e.text.replaceAll(`<@${this.env.SLACK_BOT_USER_ID}>`,'').trim();
     if(!prompt) return response({ok:true});
     const command=parseCommand(prompt);
@@ -449,7 +450,7 @@ export class Relay {
     await this.activities.flush(limit).catch(()=>{});
     await this.questions.prepare().catch(()=>{});
     await this.questions.updateCards(limit).catch(()=>{});
+    await this.buttons.flush(limit).catch(()=>{});
     await this.reactions.shortcuts(limit).catch(()=>{});
-    await this.navigation.flush(limit).catch(()=>{});
   }
 }

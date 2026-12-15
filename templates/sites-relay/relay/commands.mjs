@@ -1,3 +1,4 @@
+import {modelMenu} from './thread-buttons.mjs';
 import {randomToken,equal} from './security.mjs';
 import {renderProgressReport} from './progress.mjs';
 import {channelCommandHelp} from './ingress.mjs';
@@ -52,9 +53,10 @@ export class ControlQueue {
     await this.db.batch(statements);
   }
   async poll(device,version=1) {
+    // Only dispatch button requests while the same registration is active.
     await sql(this.db,`UPDATE controls SET state='claimed',claim_token=?,updated_at=? WHERE id IN
-      (SELECT c.id FROM controls c JOIN sessions s ON s.id=c.session_id WHERE c.device_id=? AND c.state='queued' AND c.expires_at>? AND s.mode!='off' AND c.kind IN ('status','model','models','progress') AND (c.kind!='progress' OR ?=2) ORDER BY c.created_at,c.rowid LIMIT 10) AND state='queued'`,randomToken(),this.now(),device.id,this.now(),version).run();
-    return all(sql(this.db,`SELECT c.id,c.session_id,c.kind,c.args,c.claim_token,c.expires_at,c.registration_key,c.turn_id,s.conversation_id,s.title,s.mode FROM controls c JOIN sessions s ON s.id=c.session_id WHERE c.device_id=? AND c.state='claimed' AND c.expires_at>? AND s.mode!='off' AND (c.kind!='progress' OR ?=2) ORDER BY c.created_at,c.rowid LIMIT 10`,device.id,this.now(),version));
+      (SELECT c.id FROM controls c JOIN sessions s ON s.id=c.session_id WHERE c.device_id=? AND c.state='queued' AND c.expires_at>? AND s.mode!='off' AND c.kind IN ('status','model','models','progress') AND (c.delivery_id IS NULL OR c.kind='progress' OR c.registration_key=s.registration_key) AND (c.kind!='progress' OR ?=2) ORDER BY c.created_at,c.rowid LIMIT 10) AND state='queued'`,randomToken(),this.now(),device.id,this.now(),version).run();
+    return all(sql(this.db,`SELECT c.id,c.session_id,c.kind,c.args,c.claim_token,c.expires_at,c.registration_key,c.turn_id,s.conversation_id,s.title,s.mode FROM controls c JOIN sessions s ON s.id=c.session_id WHERE c.device_id=? AND c.state='claimed' AND c.expires_at>? AND s.mode!='off' AND (c.delivery_id IS NULL OR c.kind='progress' OR c.registration_key=s.registration_key) AND (c.kind!='progress' OR ?=2) ORDER BY c.created_at,c.rowid LIMIT 10`,device.id,this.now(),version));
   }
   async complete(device,data) {
     if(data.progress!==undefined)return this.completeProgress(device,data);
@@ -84,13 +86,17 @@ export class ControlQueue {
   async flush(limit=4) {
     const now=this.now();
     for(const c of await all(sql(this.db,"SELECT event_id FROM controls WHERE state='queued' AND kind IN ('watch','once','mute','off','unlock') ORDER BY created_at LIMIT 10")))await this.applyMode(c.event_id);
-    await sql(this.db,`UPDATE controls SET state='expired',result_text='관리 명령의 대기 시간이 지났습니다. PC 실행기와 VS Code 연결을 확인한 뒤 다시 요청해 주세요.',updated_at=? WHERE state IN ('queued','claimed') AND expires_at<=?`,now,now).run();
+    await sql(this.db,`UPDATE controls SET state='expired',result_text=CASE
+      WHEN delivery_id IS NOT NULL AND event_id LIKE 'button-%' AND NOT EXISTS(
+        SELECT 1 FROM sessions s WHERE s.id=controls.session_id AND s.registration_key=controls.registration_key AND s.mode!='off'
+      ) THEN NULL ELSE '관리 명령의 대기 시간이 지났습니다. PC 실행기와 VS Code 연결을 확인한 뒤 다시 요청해 주세요.' END,updated_at=? WHERE state IN ('queued','claimed') AND expires_at<=?`,now,now).run();
     await sql(this.db,"UPDATE controls SET delivery_state='uncertain' WHERE delivery_state='sending' AND updated_at<?",now-60000).run();
     for(let n=0;n<limit;n++){
       const row=await sql(this.db,`UPDATE controls SET delivery_state='sending',updated_at=? WHERE id=(SELECT c.id FROM controls c LEFT JOIN devices d ON d.id=c.device_id LEFT JOIN sessions s ON s.id=c.session_id WHERE c.result_text IS NOT NULL AND c.delivery_state='pending' AND c.available_at<=? AND (c.device_id IS NULL OR d.revoked=0) AND (c.session_id IS NULL OR s.mode!='off' OR c.kind IN ('off','watch','once','mute','unlock')) ORDER BY c.created_at,c.rowid LIMIT 1) AND delivery_state='pending' RETURNING *`,now,now).first();
       if(!row)break;
       try {
-        const r=await this.fetch('https://slack.com/api/chat.postEphemeral',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},body:JSON.stringify({channel:row.channel_id,user:row.user_id,...(row.thread_ts?{thread_ts:row.thread_ts}:{}),text:safe(row.result_text),parse:'none',mrkdwn:false})});
+        const blocks=modelMenu(row);
+        const r=await this.fetch('https://slack.com/api/chat.postEphemeral',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'content-type':'application/json',authorization:`Bearer ${this.env.SLACK_BOT_TOKEN}`},body:JSON.stringify({channel:row.channel_id,user:row.user_id,...(row.thread_ts?{thread_ts:row.thread_ts}:{}),text:safe(row.result_text),...(blocks?{blocks}:{}),parse:'none',mrkdwn:false})});
         if(r.status===429){const delay=Math.max(1000,Math.min(3600000,(Number(r.headers.get('retry-after'))||30)*1000));await sql(this.db,"UPDATE controls SET delivery_state='pending',available_at=? WHERE id=?",now+delay,row.id).run();break;}
         if(!r.ok)throw new Error('unconfirmed');
         const body=await r.json();await sql(this.db,'UPDATE controls SET delivery_state=?,updated_at=? WHERE id=?',body.ok===true?'sent':'failed',this.now(),row.id).run();

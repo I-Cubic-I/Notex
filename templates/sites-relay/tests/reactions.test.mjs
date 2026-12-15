@@ -47,13 +47,94 @@ test('partially delivered, disconnected and busy reports do not create a follow-
  f.database.prepare("UPDATE deliveries SET state='sent' WHERE id=?").run(fresh.id);await f.event(f.session,'Ev-busy');await f.react(fresh,'ok','Ev-busy-x');await f.relay.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM jobs').get().n,1);assert.equal(f.database.prepare('SELECT reply_event_id FROM completions WHERE id=?').get(fresh.completion_id).reply_event_id,null);
  await f.command('off');await f.react(fresh,'ok','Ev-off');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-off'").get().n,0);
 });
-test('trash only deletes the requested confirmed Notex child message, once, and protects the root',async t=>{
- const f=await setup(t),parts=await f.report('turn-trash-01','many pieces '.repeat(600));
- await f.react(f.root(),'wastebasket','Ev-root-delete');await f.relay.flush();assert.equal(f.apiCalls.filter(c=>c.method==='chat.delete').length,0);
- await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();await f.react(parts[1],'wastebasket','Ev-child-delete');await f.relay.flush();
- const calls=f.apiCalls.filter(c=>c.method==='chat.delete');assert.equal(calls.length,1);assert.equal(calls[0].body.ts,parts[1].slack_ts);
- assert.ok(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[1].id).deleted_at);assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(parts[0].id).deleted_at,null);
- await f.react(parts[1],'ok','Ev-deleted-yes');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-deleted-yes'").get().n,0);
+const deleted=f=>f.apiCalls.filter(c=>c.method==='chat.delete').map(c=>c.body.ts);
+const shortcuts=(f,parts,method='reactions.add')=>f.apiCalls.filter(c=>c.method===method&&parts.some(m=>m.slack_ts===c.body.timestamp))
+ .map(c=>[c.body.timestamp,c.body.name]);
+
+test('split reports have no interim controls; only the last part opens the correct turn',async t=>{
+ const f=await setup(t),turnId='turn-chunks-01';
+ await f.device(f.pc,'completions',{sessionId:f.session.id,turnId,text:confirmation('many pieces '.repeat(700))});
+ const rows=()=>f.database.prepare('SELECT * FROM deliveries WHERE completion_id=? ORDER BY id').all(f.session.id+':'+turnId);
+ await f.relay.flush(1);
+ assert.ok(rows().length>1);assert.equal(rows()[0].state,'sent');assert.equal(rows().at(-1).state,'pending');
+ assert.deepEqual(shortcuts(f,rows()),[]);
+ await f.relay.flush(100);
+ const parts=rows(),last=parts.at(-1);
+ assert.deepEqual(shortcuts(f,parts),['ok','mag_right','wastebasket'].map(name=>[last.slack_ts,name]));
+ await f.report('turn-newer-01','a different answer');
+ await f.react(parts[0],'mag_right','Ev-old-middle');
+ await f.react(last,'mag_right','Ev-only-tail');
+ await f.relay.reactions.flush();
+ const controls=f.database.prepare("SELECT turn_id,delivery_id FROM controls WHERE kind='progress'").all();
+ assert.equal(controls.length,1);assert.equal(controls[0].turn_id,turnId);assert.equal(controls[0].delivery_id,last.id);
+});
+
+test('earlier parts keep existing reactions without retrying missing ones',async t=>{
+ const f=await setup(t),parts=await f.report('turn-existing-split','many pieces '.repeat(900));
+ assert.ok(parts.length>2);
+ const earlier=parts.slice(0,-1);
+ const insert=f.database.prepare('INSERT INTO shortcuts(id,delivery_id,name,desired,applied) VALUES(?,?,?,1,?)');
+ for(const name of ['mag_right','wastebasket']){
+   insert.run(earlier[0].id+':'+name,earlier[0].id,name,1);
+   insert.run(earlier[1].id+':'+name,earlier[1].id,name,0);
+ }
+ await f.relay.flush(100);await f.relay.flush(100);
+ assert.deepEqual(shortcuts(f,earlier,'reactions.remove'),[]);
+ assert.deepEqual(shortcuts(f,earlier),[]);
+ assert.deepEqual(shortcuts(f,[parts.at(-1)]).map(([,name])=>name),['mag_right','wastebasket']);
+});
+
+test('removing the final message does not add controls to an earlier message',async t=>{
+ const f=await setup(t),parts=await f.report('turn-missing-tail','many pieces '.repeat(600));
+ assert.ok(parts.length>1);
+ f.database.prepare('UPDATE deliveries SET deleted_at=? WHERE id=?').run(f.relay.now(),parts.at(-1).id);
+ await f.relay.flush(100);
+ assert.deepEqual(shortcuts(f,parts.slice(0,-1)),[]);
+ await f.react(parts.at(-2),'wastebasket');await f.relay.flush(100);
+ assert.deepEqual(deleted(f),[]);
+});
+
+test('trash on the last report part deletes exactly that answer, once, leaving other reports and the root intact',async t=>{
+ const f=await setup(t),parts=await f.report('turn-trash-01','many pieces '.repeat(800)),last=parts.at(-1);
+ assert.ok(parts.length>1);
+ const [other]=await f.report('turn-keep-01','another report');
+ await f.react(f.root(),'wastebasket','Ev-root-delete');
+ await f.react(parts[0],'wastebasket','Ev-middle-delete');
+ await f.relay.flush();assert.deepEqual(deleted(f),[]);
+ await Promise.all(['Ev-trash-1','Ev-trash-2'].map(id=>f.react(last,'wastebasket',id)));
+ await Promise.all([f.relay.reactions.flush(1),f.relay.reactions.flush(1)]);
+ assert.deepEqual(deleted(f),[parts[0].slack_ts]);
+ assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(last.id).deleted_at,null);
+ await f.relay.flush(100);await f.react(last,'wastebasket','Ev-trash-1');await f.relay.flush(100);
+ assert.deepEqual(deleted(f),parts.map(m=>m.slack_ts));
+ for(const m of parts)assert.ok(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(m.id).deleted_at);
+ for(const m of [other,f.root()])assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(m.id).deleted_at,null);
+ await f.react(last,'ok','Ev-deleted-yes');assert.equal(f.database.prepare("SELECT count(*) n FROM reactions WHERE event_id='Ev-deleted-yes'").get().n,0);
+});
+
+test('split deletion resumes after a rate limit and restart, skipping confirmed or already missing parts',async t=>{
+ const f=await setup(t),parts=await f.report('turn-retry-delete','many pieces '.repeat(1000)),attempts=[],original=f.relay.fetch;
+ assert.ok(parts.length>2);
+ f.relay.fetch=async(url,options)=>{
+   if(!url.endsWith('/chat.delete'))return original(url,options);
+   attempts.push(JSON.parse(options.body).ts);
+   if(attempts.length===1)return Response.json({ok:false,error:'message_not_found'});
+   if(attempts.length===2)return new Response('',{status:429,headers:{'retry-after':'2'}});
+   return Response.json({ok:true});
+ };
+ await f.react(parts.at(-1),'wastebasket');await f.relay.flush(100);await f.relay.flush(100);
+ assert.deepEqual(attempts,parts.slice(0,2).map(m=>m.slack_ts));
+ f.advance(2001);await new Relay(f.env,{fetch:f.relay.fetch,now:f.relay.now}).flush(100);
+ assert.deepEqual(attempts,[parts[0].slack_ts,parts[1].slack_ts,...parts.slice(1).map(m=>m.slack_ts)]);
+ assert.equal(f.database.prepare('SELECT state FROM reactions').get().state,'done');
+});
+
+test('disconnect stops the remaining deletes after a partially removed answer',async t=>{
+ const f=await setup(t),parts=await f.report('turn-revoke-delete','many pieces '.repeat(600));
+ assert.ok(parts.length>1);
+ await f.react(parts.at(-1),'wastebasket');await f.relay.reactions.flush(1);
+ await f.admin('revoke',{id:f.pc.id});await f.relay.reactions.flush(100);
+ assert.deepEqual(deleted(f),[parts[0].slack_ts]);
 });
 test('trash retries explicit rate limits but keeps an unknown delete result uncertain across restart',async t=>{
  const f=await setup(t),[m]=await f.report(),original=f.relay.fetch;let calls=0;
@@ -61,12 +142,14 @@ test('trash retries explicit rate limits but keeps an unknown delete result unce
  await f.react(m,'wastebasket');await f.relay.flush();await f.relay.flush();assert.equal(calls,1);
  f.advance(2001);f.relay.fetch=async(url,options)=>{if(!url.endsWith('/chat.delete'))return original(url,options);calls++;throw Error('lost response');};await f.relay.flush();f.advance(100000);await f.relay.flush();assert.equal(calls,2);assert.equal(f.database.prepare('SELECT state FROM reactions').get().state,'uncertain');
 });
-test('mute root reaction changes only automatic notification mode; an accepted job is retained',async t=>{
- const f=await setup(t);await f.event(f.session,'Ev-before-mute');const [job]=(await f.device(f.pc,'poll')).data.jobs;
- await f.react(f.root(),'no_bell');await f.relay.flush();assert.equal(f.row().mode,'mute');assert.equal(f.database.prepare('SELECT state FROM jobs WHERE id=?').get(job.id).state,'claimed');
- assert.ok(f.row().mode_revision>0);assert.notEqual(f.row().registration_key,f.session.registrationKey);
- await f.react(f.root(),'no_bell');await f.relay.flush();assert.equal(f.row().mode_revision,1);
- const remove=f.apiCalls.find(c=>c.method==='reactions.remove'&&c.body.name==='no_bell');assert.ok(remove);
+test('previous mute reactions do not change mode or get added or removed',async t=>{
+ const f=await setup(t),root=f.root();
+ f.database.prepare("INSERT INTO shortcuts(id,delivery_id,name,desired,applied) VALUES(?,?,'no_bell',1,1)").run(root.id+':no_bell',root.id);
+ const r=await f.react(root,'no_bell');assert.equal((await r.json()).ignored,true);
+ await f.relay.flush();assert.equal(f.row().mode,'watch');
+ assert.equal(f.database.prepare('SELECT COUNT(*) n FROM reactions').get().n,0);
+ await f.command('mute');await f.relay.flush();
+ assert.equal(f.row().mode,'mute');assert.ok(!f.apiCalls.some(c=>c.body.name==='no_bell'));
 });
 test('channel list and thread mode commands never become a coding prompt; off can be re-enabled',async t=>{
  const f=await setup(t);const foreign=await f.pair('Other PC');const other=await f.registerSession(foreign,'conversation-9999');f.database.prepare('UPDATE sessions SET channel_id=? WHERE id=?').run('COTHER',other.id);
@@ -97,6 +180,11 @@ test('progress is scoped to the report turn and requesting PC, cached once, chun
  const before=f.messages.length;await f.relay.flush(100);const progress=f.messages.slice(before).filter(m=>m.blocks);
  assert.ok(progress.length>1);assert.doesNotMatch(JSON.stringify(progress),/PRIVATE|"type":"user"/);assert.match(progress[0].text,/1분 5초/);assert.ok(progress.every(m=>m.thread_ts===f.row().root_ts));
  const count=f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n;await engine.tick([c]);assert.equal(f.database.prepare("SELECT count(*) n FROM deliveries WHERE kind='progress'").get().n,count);
+ const chunks=f.database.prepare("SELECT * FROM deliveries WHERE kind='progress' ORDER BY id").all();
+ assert.deepEqual(shortcuts(f,chunks),[[chunks.at(-1).slack_ts,'wastebasket']]);
+ await f.react(chunks.at(-1),'wastebasket','Ev-delete-progress');await f.relay.flush(100);
+ assert.deepEqual(deleted(f),chunks.map(p=>p.slack_ts));
+ assert.equal(f.database.prepare('SELECT deleted_at FROM deliveries WHERE id=?').get(m.id).deleted_at,null);
 });
 test('root magnifiers are retired while report progress remains scoped and stops after disconnect',async t=>{
  const f=await setup(t),[report]=await f.report('turn-previous-01'),root=f.root();
@@ -105,7 +193,7 @@ test('root magnifiers are retired while report progress remains scoped and stops
  await f.relay.flush(100);
  assert.ok(f.apiCalls.some(c=>c.method==='reactions.remove'&&c.body.name==='mag_right'&&c.body.timestamp===root.slack_ts));
  assert.equal(f.database.prepare('SELECT desired,applied FROM shortcuts WHERE id=?').get(root.id+':mag_right').applied,0);
- assert.equal(f.database.prepare('SELECT applied FROM shortcuts WHERE id=?').get(root.id+':no_bell').applied,1);
+ assert.equal(f.database.prepare('SELECT applied FROM shortcuts WHERE id=?').get(root.id+':no_bell'),undefined);
  assert.equal(f.database.prepare('SELECT applied FROM shortcuts WHERE id=?').get(report.id+':mag_right').applied,1);
  await f.react(root,'mag_right','Ev-root-progress');await f.relay.reactions.flush();assert.equal(f.database.prepare('SELECT count(*) n FROM controls').get().n,0);
  await f.react(report,'mag_right','Ev-report-progress');await f.relay.reactions.flush();const [c]=(await f.device(f.pc,'poll',{controlsVersion:2})).data.controls;assert.equal(c.turn_id,'turn-previous-01');

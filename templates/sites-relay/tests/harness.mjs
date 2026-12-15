@@ -20,7 +20,6 @@ export function fixture() {
   const relay=new Relay(env,{now:()=>now,fetch:async(url,options)=>{
     const u=new URL(url),method=u.pathname.split('/').at(-1),body=options.body?JSON.parse(options.body):Object.fromEntries(u.searchParams);apiCalls.push({method,body});
     if(method==='auth.test')return Response.json({ok:true,team_id:'TTEST',user_id:'UBOT',url:'https://test-workspace.slack.com/'});
-    if(method==='chat.getPermalink')return Response.json({ok:true,channel:body.channel,permalink:`https://test-workspace.slack.com/archives/${body.channel}/p${body.message_ts.replace('.','')}`});
     if(!method.startsWith('reactions.')&&!['chat.delete','chat.update'].includes(method))messages.push(body);
     return Response.json({ok:true,channel:'CTEST',ts:`1800000000.${String(messages.length).padStart(6,'0')}`});
   }});

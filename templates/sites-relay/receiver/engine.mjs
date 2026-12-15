@@ -1,4 +1,4 @@
-import { normalizeMention,normalizeReaction,normalizeCommand,validPolicy,allowedChannel,channelCommandHelp } from '../relay/ingress.mjs';
+import { normalizeMention,normalizeReaction,projectAction,normalizeCommand,validPolicy,allowedChannel,channelCommandHelp } from '../relay/ingress.mjs';
 
 export class ReceiverEngine {
   constructor({client,inbox,now=Date.now,onQueued=()=>{}}) {Object.assign(this,{client,inbox,now,onQueued});this.snapshot=null;this.snapshotAt=0;this.retryAt=0;this.failures=0;}
@@ -9,6 +9,11 @@ export class ReceiverEngine {
   }
   receive(envelope) {
     if(!this.snapshot) throw new Error('receiver_not_ready');
+    if(envelope.type==='interactive') {
+      const action=projectAction(envelope.payload,this.snapshot.policy);
+      if(action && this.inbox.enqueue(action)) this.onQueued();
+      return undefined;
+    }
     if(envelope.type==='events_api') {
       // A new channel can appear between heartbeats. Forward owner mentions;
       // the Site authorizes the exact registered channel + thread pair.

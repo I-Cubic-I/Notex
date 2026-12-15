@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $output=Join-Path $root 'outputs\notex-socket-receiver.zip'
 $files=@('receiver/client.mjs','receiver/engine.mjs','receiver/journal.mjs','receiver/main.mjs','receiver/socket.mjs',
-    'receiver/config.example.json','receiver/README.md','receiver/scripts/Pair.ps1','receiver/scripts/Start.ps1','relay/ingress.mjs')
+    'receiver/config.example.json','receiver/README.md','receiver/scripts/Pair.ps1','receiver/scripts/Start.ps1','relay/ingress.mjs','relay/question-protocol.mjs')
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $output))
