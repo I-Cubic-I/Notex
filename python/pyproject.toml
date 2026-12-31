@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "notex-sdk"
+version = "0.1.0"
+description = "Queue Notex events using the paired work PC's local notex CLI"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/I-Cubic-I/Notex"
+Documentation = "https://github.com/I-Cubic-I/Notex/blob/main/docs/reference/events.md"
+Issues = "https://github.com/I-Cubic-I/Notex/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["notex"]

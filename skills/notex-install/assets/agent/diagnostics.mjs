@@ -6,16 +6,22 @@ import {readJson,atomicJson} from './local.mjs';
 import {validVersion,validDiagnostic,DIAGNOSTIC_IDLE_MS} from './diagnostic-protocol.mjs';
 const reviewedBridgeVersions=new Set(['26.1201.41126']);
 const errors={IPC_VERSION_MISMATCH:'extension_unverified',IPC_TRANSPORT_UNAVAILABLE:'transport_removed',IPC_BRIDGE_NOT_RUNNING:'bridge_not_running',IPC_EXTENSION_AMBIGUOUS:'extension_ambiguous',IPC_EXTENSION_MISMATCH:'extension_mismatch',IPC_RESPONSE_MISMATCH:'protocol_changed',IPC_INVALID_FRAME:'protocol_changed',IPC_COMMANDS_UNAVAILABLE:'bridge_reload_required',IPC_QUESTIONS_UNAVAILABLE:'bridge_reload_required',IPC_CONNECT_TIMEOUT:'connection_unavailable',IPC_DISCONNECTED:'connection_unavailable',IPC_CLOSED:'connection_unavailable',IPC_DIAGNOSTIC_TIMEOUT:'diagnostic_timeout'};
-export async function collectDiagnostic({clientFactory=()=>new CodexClient(),isConfigured=configured,installed=resolveCodex,build=bridgeBuild,signal,timeoutMs=20000}={}){
+export async function collectDiagnostic({prodexy,clientFactory=()=>new CodexClient(),isConfigured=configured,installed=resolveCodex,build=bridgeBuild,signal,timeoutMs=20000}={}){
  const result={code:'diagnostic_failed',transport:'unknown',extensionVersion:null,runningVersions:[],agentVersion:'diagnostics-1'};
  let client,timer,abort,finished=false;
  const check=()=>{if(finished||signal?.aborted)throw Object.assign(new Error('Diagnostic stopped'),{code:'IPC_DIAGNOSTIC_TIMEOUT'});};
  const stopped=new Promise((_,reject)=>{abort=()=>reject(Object.assign(new Error('Diagnostic stopped'),{code:'IPC_DIAGNOSTIC_TIMEOUT'}));timer=setTimeout(abort,timeoutMs);if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});});
  try{return await Promise.race([stopped,(async()=>{
-  const bridge=await isConfigured();check();result.transport=bridge?'bridge':'legacy';
+  const bridge=!!prodexy||await isConfigured();check();result.transport=bridge?'bridge':'legacy';
   let installationError;try{const info=await installed();if(!validVersion(info.version))throw Error('Invalid version');result.extensionVersion=info.version;}catch(e){installationError=e.code==='ENOENT'?'extension_not_found':'extension_mismatch';}
   check();
   client=clientFactory();const info=await client.connect();check();
+  if(prodexy){
+   const report=await client.diagnose();check();
+   result.code=installationError??(report.ready?'ok':report.instances?'bridge_reload_required':'bridge_not_running');
+   // A Prodexy version must never be reported as an extension version.
+   return result;
+  }
   const versions=info.runningVersions??[info.version];result.runningVersions=[...new Set(versions.filter(validVersion))].slice(0,8);
   if(installationError)result.code=installationError;
   else if(bridge){

@@ -3,7 +3,7 @@ const id=value=>typeof value==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/.tes
 const grant=s=>`${s.id}:${s.registration_key||'legacy'}`;
 const identity=s=>JSON.stringify([s?.id,s?.conversationId,s?.mode,s?.registrationKey,s?.pinnedTurnId]);
 export class ActivityReporter {
-  constructor({client,readState,saveState,registrations,current,readProgress,now=Date.now,enabled=true}){Object.assign(this,{client,readState,saveState,registrations,current,readProgress,now,enabled});}
+  constructor({policy,client,readState,saveState,registrations,current,readProgress,now=Date.now,enabled=true}){Object.assign(this,{policy,client,readState,saveState,registrations,current,readProgress,now,enabled});}
   async tick(snapshot) {
     const state=await this.readState();
     if(state?.version!==1||!state.jobs||!state.watches)throw new Error('Agent journal unavailable.');
@@ -19,7 +19,7 @@ export class ActivityReporter {
           const job=snapshot.jobs.find(j=>j.session_id===session.id&&['claimed','running'].includes(j.state)&&state.jobs[j.id]?.phase==='running'&&state.jobs[j.id].turnId===turnId);
           const once=state.onceClaims?.[grant(session)]||session.once_turn_id||registration.pinnedTurnId;
           const automatic=['watch','once'].includes(registration.mode)&&['watch','once'].includes(session.mode)&&(session.mode!=='once'||once===turnId)&&!state.watches[`${session.id}:${turnId}`]?.done;
-          if(job||automatic){
+          if((job||automatic)&&(!this.policy||await this.policy(registration,turnId,job?'job':'auto')==='allow')){
             const observedStartedAt=old?.turnId===turnId&&old.registrationKey===frame.registrationKey?old.observedStartedAt:new Date(this.now()).toISOString();
             let progress;try{progress=await this.readProgress({id:registration.conversationId,turnId});}catch{/* Public status can still use the observed start time. */}
             if(progress?.id!==registration.conversationId||progress?.turnId!==turnId)progress=undefined;
@@ -43,6 +43,12 @@ export class ActivityReporter {
       state.activitySequence=sequence;
       for(const {claimToken,...frame} of frames)state.activityFrames[frame.sessionId]={...frame,sentAt:0};
       await this.saveState(state);
+      if(this.policy)for(const frame of frames){
+        if(frame.status&&await this.policy(byId.get(frame.sessionId),frame.turnId,frame.source)!=='allow'){
+          delete frame.turnId;delete frame.jobId;delete frame.source;delete frame.claimToken;frame.status='';
+          state.activityFrames[frame.sessionId]={...frame,sentAt:0};
+        }
+      }
       await this.client.post('/api/relay/device/activity',{sequence,items:frames.map(({observedStartedAt,...item})=>item)});
       for(const frame of frames)state.activityFrames[frame.sessionId].sentAt=this.now();
       await this.saveState(state);

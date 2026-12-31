@@ -88,6 +88,24 @@ test('mute and watch replace the root controls once and ignore obsolete or dupli
   assert.equal(f.calls('chat.update').length,2);assert.equal(f.count('jobs'),0);
 });
 
+test('updating the notification button retains the mobile link and accepts the new button',async t=>{
+  const f=await setup(t);
+  await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-with-mobile-link',text:'Completed'});
+  await f.relay.flush();
+  const latest=()=>JSON.parse(f.root().blocks_json);
+  const link=latest().at(-1);
+  assert.equal(link.elements[0].elements[0].text,'맨 아래로');
+  await f.send(f.click('mute'));
+  assert.equal(f.row().mode,'mute');
+  assert.deepEqual(latest().at(-1),link);
+  await f.send(f.click('watch'));
+  assert.equal(f.row().mode,'watch');
+  assert.deepEqual(latest().at(-1),link);
+  await f.send(f.click('status'));
+  assert.equal((await f.tick())[0].kind,'status');
+  assert.equal(f.count('jobs'),0);
+});
+
 test('model menu uses PC results, permits one validated choice, and returns to conversation defaults',async t=>{
   const f=await setup(t);
   await f.send(f.click('models'));
@@ -146,7 +164,7 @@ test('a completed once session refreshes to watch action and respects rate limit
   await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-for-once-1',text:'Done'});
   await f.relay.flush();await f.relay.flush();assert.equal(attempts,1);
   assert.equal(f.row().mode,'mute');f.advance(3001);
-  await Promise.all([f.relay.buttons.flush(),f.relay.buttons.flush()]);
+  await Promise.all([f.relay.navigation.flush(),f.relay.navigation.flush()]);
   assert.equal(attempts,2);assert.equal(f.bar().elements[0].value,'watch');
   assert.equal(f.calls('chat.postMessage').filter(m=>!m.thread_ts).length,1);
 });

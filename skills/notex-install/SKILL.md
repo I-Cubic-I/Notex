@@ -21,6 +21,10 @@ Invoke helper files with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigne
 - One-time completion notification: use the sibling [notex skill](../notex/SKILL.md).
 - Ongoing conversation connection, mute or disconnect: use the sibling [notex-connect skill](../notex-connect/SKILL.md).
 
+## Optional shared Windows bridge
+
+For a requested Prodexy migration or an already enrolled PC, see [Prodexy](references/prodexy.md). Check the installed version, agent lock and active work first. Use the shared diagnostic and enrollment commands for that installation. Keep the previous agent and the original pairing. Do not enable a second launcher or retry a job with an unknown outcome.
+
 ## First Windows installation
 
 1. Use local Windows PowerShell and Node.js 24+. For Linux Remote SSH use the linked Linux workflow instead. Check Node first. If absent, help install Node from its official distribution using the user's normal software installation permissions.

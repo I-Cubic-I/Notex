@@ -1,0 +1,1 @@
+ALTER TABLE `devices` ADD `local_reconnect` integer DEFAULT 0 NOT NULL;

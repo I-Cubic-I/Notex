@@ -49,5 +49,6 @@ export function readTable(lines, start) {
     rows.push(row);
     end++;
   }
-  if (rows.length > 1) return { rows, settings, end };
+  // Matching header and delimiter rows already identify a table. Data rows are optional.
+  return { rows, settings, end };
 }

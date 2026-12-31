@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "path": "activity.mjs",
+      "sha256": "4f4994800549f876fd0debc56af13fdf8208739e72b406f3c4ba291dd1e00174"
+    },
+    {
+      "path": "attachment-files.mjs",
+      "sha256": "bdda33b690816bc79a1264fb0d9d14d314ac0c9844107b68ca12753f3d9af865"
+    },
+    {
+      "path": "attachment-protocol.mjs",
+      "sha256": "a1cb135b3e737f515be8d870e9faca1b75d390f98a4b254f8eed65e7104d7fde"
+    },
+    {
+      "path": "attachments.mjs",
+      "sha256": "e7ab4e9e2c09435b9b85d6650ca1d22bc190e586e60a05dcc934d18b7c726a9c"
+    },
+    {
+      "path": "bridge/build.mjs",
+      "sha256": "0193f584f28a3f19f7a38f419dbdd2427f8948bb4725fbd41f238f80e3cece0c"
+    },
+    {
+      "path": "bridge/client.mjs",
+      "sha256": "b0ecbce04457f9577c9dcb3344b19e88610fd9e98e2b868fc4ed481ddebf2d90"
+    },
+    {
+      "path": "bridge/command-path.ps1",
+      "sha256": "88ec599d59165ec93ffc126efa94e1af06502bcc455ed585fe72dcb7387e961c"
+    },
+    {
+      "path": "bridge/endpoint.mjs",
+      "sha256": "c95b7a8345ea70caf855c285f4b5b772ff2d6e9ce54413f62f4cc0e3cedebe23"
+    },
+    {
+      "path": "bridge/entry.mjs",
+      "sha256": "6b938cf781157b657a73b50681c787b15d0ecc8beba540195f7b53a456b7881e"
+    },
+    {
+      "path": "bridge/environment.mjs",
+      "sha256": "d6bcb66c7c3fa73775814e8aa77ffdb7e25ff864ecaebffc3744a5c1cec3c08e"
+    },
+    {
+      "path": "bridge/launcher.cs",
+      "sha256": "405df68c84fcdef8df8603fd0bfa5b3c2da503babfd569f79383f31502c0b26f"
+    },
+    {
+      "path": "bridge/metadata.mjs",
+      "sha256": "1cb928e53d3845d37b22c6626bfa97064abafdf1e5eb1d8af4946ebb67442ac4"
+    },
+    {
+      "path": "bridge/plain.mjs",
+      "sha256": "2fd9f385937b76277d6ba8a4720951148e80c1d8b480080b88d002f8c7a88a02"
+    },
+    {
+      "path": "bridge/questions.mjs",
+      "sha256": "dd41ca97310c2934eba4c09d7352587b6af8d2c29dbaf00b0cf56fb4229da793"
+    },
+    {
+      "path": "bridge/read-token.ps1",
+      "sha256": "b30ca81b59be3281c6ab16ad4d9c25f14bcd8c40f529699c13e7aacc0c6f4bab"
+    },
+    {
+      "path": "bridge/router.mjs",
+      "sha256": "ea382acd1d750b28b475a188bda4d83c8eea28163b6cc9f87efef825f2f079c9"
+    },
+    {
+      "path": "bridge/settings.mjs",
+      "sha256": "1c543c4e790588f0d51421ee0815120e81a1acdd3667b52f518e1f22bb9ba738"
+    },
+    {
+      "path": "bridge/setup.ps1",
+      "sha256": "977a15f052fd465230a6baf9979c24774802d751e82423b8d2e1a3a157115b6b"
+    },
+    {
+      "path": "cli.mjs",
+      "sha256": "a65073727d5ba79896e1be09764aff94b76095dbcf0b8f31a8ce5fbafff196ae"
+    },
+    {
+      "path": "config.example.json",
+      "sha256": "7c34ae874750de5b679f7a0e6a43b4615f70cf5f303fee4736dcee6f40bcd0ea"
+    },
+    {
+      "path": "controls.mjs",
+      "sha256": "2847ee81454d4621fde0d0de63c5c3940c07baead05ad284d3350f82274bcfb3"
+    },
+    {
+      "path": "diagnostic-protocol.mjs",
+      "sha256": "1d3da29eb992d066ba00d6b596093c139a46ff7239c3ceed89776b14d9bd2195"
+    },
+    {
+      "path": "diagnostics.mjs",
+      "sha256": "eabbd33c415f6b83fd42d939e77a7bca4c6fd52bf74c65288c94a1d4875330d8"
+    },
+    {
+      "path": "engine.mjs",
+      "sha256": "d5090ea76671610083909f9ddfca682afd652f137aaa694e23a55929aee86a1c"
+    },
+    {
+      "path": "linux/bridge-launch.mjs",
+      "sha256": "8fc781093ad41e7f7f843598096ea57a307d207341ad0b44a083c3723ae54e58"
+    },
+    {
+      "path": "linux/bridge-setup.mjs",
+      "sha256": "3944adefa52791655118f5b411bf91bfcf90566d461653c07de7819ef39f779a"
+    },
+    {
+      "path": "linux/credentials.mjs",
+      "sha256": "c1ca53bdf69cfcaa0054bad061bc75cd1c18378ec243903682cc78961b3a2273"
+    },
+    {
+      "path": "linux/files.mjs",
+      "sha256": "bb7805db0bdc2418969a80239095a3b27821860e44e8d1801df2532e9109e63c"
+    },
+    {
+      "path": "linux/install.mjs",
+      "sha256": "3a9d9edaab7811388099d9764ff4a1c06c39c507726435dd6d59bb51f1b4437e"
+    },
+    {
+      "path": "linux/manage.mjs",
+      "sha256": "e8293631362044bb1e7acadcfd94d6cb02bbacdb3e6aebfc5187bd139b7308c3"
+    },
+    {
+      "path": "linux/pair.mjs",
+      "sha256": "fdcbdba7fce85e03a6943d0d5c1473897a54e871d63ac79ef66e299283512b4c"
+    },
+    {
+      "path": "linux/process.mjs",
+      "sha256": "9685740b73fde4e7d2de1a452b7a874abbb7a8b4ee64c8a2e468c8d67ea70e26"
+    },
+    {
+      "path": "linux/prompt.mjs",
+      "sha256": "19a24913f5a893b341ef167b05b4b46057c145014d337f7f3508cf16f7944fe9"
+    },
+    {
+      "path": "local.mjs",
+      "sha256": "3733ba468d1e18d8bd8a2bcf8872f345f3d0b0dcdc598460f7c0f8ea6e0ea04d"
+    },
+    {
+      "path": "main.mjs",
+      "sha256": "ec8182cd1f02899df66fe702ab270552867e9c0c301c4dfd93b545ff978a6ed5"
+    },
+    {
+      "path": "polling.mjs",
+      "sha256": "28889b54437e94361dd430085af67ef72661db7e95743cfc21de67ee4655adab"
+    },
+    {
+      "path": "progress.mjs",
+      "sha256": "74351046c0af271b237790854394b43cf7b0ad60253b8400fb80f06b4d2fe7a8"
+    },
+    {
+      "path": "question-identity.mjs",
+      "sha256": "3f00d2073c6900b04ea25999a7df52a67892871caca345687bf7fd3dfb781cd6"
+    },
+    {
+      "path": "question-protocol.mjs",
+      "sha256": "1ea798de45b004105ac8873d842b68846eef6b9c7b33bdc46eedaa5264f8fc89"
+    },
+    {
+      "path": "questions.mjs",
+      "sha256": "bedf8ff340c92d1ccf0a5c55901f9a8ffca579c89d90e56d4205bb6a62cb617c"
+    },
+    {
+      "path": "scripts/Pair.ps1",
+      "sha256": "4c394c26858e05cec76de5ae28df5e2f4f7df4aa6d5fe70005c73edbb21fd37d"
+    },
+    {
+      "path": "scripts/Start.ps1",
+      "sha256": "6358758562b44a41f12f99a5d2226c98d76393405f1294e19cc058a1e67f8b06"
+    },
+    {
+      "path": "session-sync.mjs",
+      "sha256": "5a191127f1b7d07f4afec4c7ef7d71003c527cf6781658e9a8fb454599d71884"
+    },
+    {
+      "path": "vendor/README.md",
+      "sha256": "2b02ae7b779366ff4a4042a58bf34486f03ef1b59e4328d6e83e0c2d69fa6205"
+    },
+    {
+      "path": "vendor/activity-monitor.mjs",
+      "sha256": "68b66716d2ec73524aa326d812452c2f111b328975e0039f5a55affd96c90916"
+    },
+    {
+      "path": "vendor/activity-state.mjs",
+      "sha256": "30d62ba8159590d7f37dcb0a7051ba8fde0bdc27b1fcbe7e27bc69a420ca8a0b"
+    },
+    {
+      "path": "vendor/codex-client.mjs",
+      "sha256": "d83221d29fa51e1f010eae56f27df56b06d94086c9a72e39f8a821fe5febd796"
+    },
+    {
+      "path": "vendor/codex-ipc.mjs",
+      "sha256": "692c5ededd979eedd77326946b1532fa4f8b756015cf764c911dc4af3b65d5f6"
+    },
+    {
+      "path": "vendor/completion-reader.mjs",
+      "sha256": "7bc8e711c39d61056cd8111f7a61a01930fc981971e8e22fe68f2f39a0062a75"
+    },
+    {
+      "path": "vendor/conversation-status.mjs",
+      "sha256": "b53f84b80598cb699be536da885941c4d30ecbd5959899bf1fc87811fbf0a1e4"
+    },
+    {
+      "path": "vendor/requests.mjs",
+      "sha256": "10ccc61c5094e4b418d769daa9b8531ba280436316d1b5e501783246c4dc7b5c"
+    },
+    {
+      "path": "vendor/storage.mjs",
+      "sha256": "ea0d72056c359b634379be3830afa40596ed9796d84bb89a9833552cbbba40ce"
+    },
+    {
+      "path": "vendor/user-input.mjs",
+      "sha256": "1b597a0eecabe5485cbb78ee1d042dfd3a883d053170b8895766dc561d7336d8"
+    }
+  ]
+}

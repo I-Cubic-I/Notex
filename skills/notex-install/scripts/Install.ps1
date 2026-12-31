@@ -34,6 +34,7 @@ while ($ancestor) {
 }
 if (Test-Path -LiteralPath $targetAgent) {
     $actual=@(Get-ChildItem -LiteralPath $targetAgent -Recurse -File -Force)
+    if (@(Get-ChildItem -LiteralPath $targetAgent -Recurse -Force | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) {throw 'Installed runtime links are not supported.'}
     if ($actual.Count -ne @($manifest.files).Count) { throw 'An existing different installation needs a reviewed update. Nothing was replaced.' }
     foreach ($entry in $manifest.files) {
         $existing=Join-Path $targetAgent $entry.path

@@ -3,6 +3,7 @@ import { resolve, isAbsolute, basename, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import {atomicJson,readJson} from './local.mjs';
+import {jobMatchesConnection} from './session-sync.mjs';
 import {MAX_FILE,MAX_FILES} from './attachment-protocol.mjs';
 const validThreadId=s=>typeof s==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{7,159}$/.test(s);
 
@@ -78,15 +79,23 @@ export async function registerAttachment(root, { id, turnId, path, cwd = process
   return entry.name;
 }
 
-export async function attachToConversation(root,{conversationId,path,turnId,readStatus,cwd=process.cwd()}){
+export async function attachToConversation(root,{conversationId,path,turnId,readStatus,origin,cwd=process.cwd()}){
   if(!validThreadId(conversationId))throw Error('Exact parent conversation ID is required.');
-  const registration=(await readJson(join(root,'sessions.json'),[])).find(s=>s.conversationId===conversationId&&s.mode!=='off');
+  const registration=(await readJson(join(root,'sessions.json'),[])).find(s=>s.conversationId===conversationId&&s.mode!=='off'&&!s.pendingGrant);
   if(!registration)throw Error('Connect this conversation before registering an attachment.');
   if(turnId===undefined){const status=await readStatus({id:conversationId});if(!status?.available||!status.activity?.working)throw Error('No active turn was verified. Supply its exact turn ID.');turnId=status.activity.turnId;}
   if(!validThreadId(turnId))throw Error('An exact turn ID is required.');
   const journal=await readJson(join(root,'journal.json'));
   if(!journal||journal.version!==1||!journal.jobs||!journal.watches)throw Error('Agent journal is missing or invalid.');
-  if(Object.values(journal.jobs).some(j=>j.sessionId===registration.id&&j.turnId===turnId&&j.phase==='completed')||journal.watches[`${registration.id}:${turnId}`]?.done)throw Error('This turn has already been notified.');
+  const jobs=Object.values(journal.jobs).filter(j=>j.sessionId===registration.id&&j.turnId===turnId);
+  if(origin&&jobs.some(j=>!jobMatchesConnection(j,registration)))
+    throw Error('This turn belongs to a disconnected session.');
+  const watch=journal.watches[registration.id+':'+turnId];
+  // Earlier versions marked suppressed automatic watches done even while
+  // the Slack job was running. Its own completion is authoritative.
+  if(jobs.some(j=>j.phase==='completed')||
+     (watch?.done&&!watch.discarded&&!jobs.some(j=>j.phase==='running')))throw Error('This turn has already been notified.');
+  if(origin&&!['self','editor'].includes(await origin(conversationId,turnId)))throw Error('This turn is not eligible for Notex attachments.');
   return registerAttachment(root,{id:conversationId,turnId,path,cwd});
 }
 

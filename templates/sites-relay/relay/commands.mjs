@@ -20,6 +20,18 @@ export function parseCommand(text,{slash=false}={}) {
   if((verb!=='model'&&parts.length)||parts.length>2||parts.some(x=>!model.test(x)))return {kind:'help',args:[]};
   return {kind:verb,args:parts};
 }
+// Run in the same batch as the guarded mode change. An old claim must
+// never become usable again, even if the PC misses the entire off interval.
+export function disconnectJobs(db,id,key,now){
+  return [
+    sql(db,`UPDATE jobs SET state='cancelled',updated_at=? WHERE session_id=? AND state='queued'
+      AND EXISTS(SELECT 1 FROM sessions WHERE id=? AND mode='off' AND registration_key=?)`,now,id,id,key),
+    sql(db,`UPDATE jobs SET state='failed',error='session_registration_changed',updated_at=?
+      WHERE session_id=? AND state IN ('claimed','running')
+      AND EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id
+        WHERE s.id=? AND s.mode='off' AND s.registration_key=? AND d.local_reconnect=1)`,now,id,id,key)
+  ];
+}
 export class ControlQueue {
   constructor({db,env,now,fetch}){Object.assign(this,{db,env,now,fetch});}
   help(){return `${channelCommandHelp(this.env.SLACK_COMMAND||'/notex')}\n스레드: @봇 /status · /model · /models · /list · /watch · /once · /mute · /off · /unlock confirm\n/model <모델> [추론 강도] · /model default\n/unlock confirm: PC의 실행 상태 확인 후 중계 대기만 해제\n모델 설정은 다음 Slack 작업부터 적용됩니다.`;}
@@ -45,11 +57,27 @@ export class ControlQueue {
     const statements=[];
     if(c.kind==='unlock')statements.push(sql(this.db,`UPDATE jobs SET state='cancelled',updated_at=? WHERE session_id=? AND state IN ('queued','claimed','running','uncertain') AND EXISTS(SELECT 1 FROM sessions WHERE id=? AND ${guard})`,now,c.session_id,c.session_id,c.id,now,c.registration_key));
     else {
-      statements.push(sql(this.db,`UPDATE sessions SET mode=?,mode_revision=mode_revision+1,registration_key=?,once_turn_id=CASE WHEN ?='once' THEN (SELECT a.turn_id FROM activities a WHERE a.session_id=sessions.id AND a.status!='' AND a.expires_at>? AND a.registration_key=sessions.registration_key AND NOT EXISTS(SELECT 1 FROM completions p WHERE p.session_id=sessions.id AND p.turn_id=a.turn_id)) ELSE NULL END WHERE id=? AND ${guard}`,c.kind,key,c.kind,now,c.session_id,c.id,now,c.registration_key));
-      if(c.kind==='off')statements.push(sql(this.db,`UPDATE jobs SET state='cancelled',updated_at=? WHERE session_id=? AND state='queued' AND EXISTS(SELECT 1 FROM sessions WHERE id=? AND registration_key=?)`,now,c.session_id,c.session_id,key));
+      // Check the current device and grant inside the same batch as the
+      // response. Slack cannot restore a revoked local permission.
+      statements.push(sql(this.db,`UPDATE sessions SET mode=?,mode_revision=mode_revision+1,registration_key=?,
+        connection_revision=CASE WHEN mode='off' THEN mode_revision+1 ELSE connection_revision END,
+        once_turn_id=CASE WHEN ?='once' THEN (SELECT a.turn_id FROM activities a WHERE a.session_id=sessions.id
+          AND a.source='auto' AND a.status!='' AND a.expires_at>? AND a.registration_key=sessions.registration_key
+          AND NOT EXISTS(SELECT 1 FROM completions p WHERE p.session_id=sessions.id AND p.turn_id=a.turn_id)) ELSE NULL END
+        WHERE id=? AND ${guard} AND (mode!='off' OR ?='off' OR
+          EXISTS(SELECT 1 FROM devices d WHERE d.id=sessions.device_id AND d.local_reconnect=0))`,
+        c.kind,key,c.kind,now,c.session_id,c.id,now,c.registration_key,c.kind));
+      if(c.kind==='off')statements.push(...disconnectJobs(this.db,c.session_id,key,now));
     }
     const labels={watch:'계속 알림 켜짐',once:'현재 또는 다음 작업 완료 한 번 알림 · 이후 멘션 가능',mute:'자동 알림 끄기 · 멘션 가능',off:'연결 해제 · 실행 중인 Codex 작업은 중단하지 않습니다.',unlock:'중계 대기만 해제했습니다. 기존 지시를 재전송하거나 Codex 작업을 중단하지 않습니다.'};
-    statements.push(sql(this.db,`UPDATE controls SET state='completed',updated_at=?,result_text=CASE WHEN EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id WHERE s.id=? AND s.registration_key=? AND d.revoked=0) THEN ? ELSE '연결 설정이 바뀌었습니다. 목록을 확인한 뒤 다시 요청해 주세요.' END WHERE id=? AND state='queued'`,now,c.session_id,c.kind==='unlock'?c.registration_key:key,labels[c.kind],c.id));
+    statements.push(sql(this.db,`UPDATE controls SET state='completed',updated_at=?,result_text=CASE
+      WHEN EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id
+        WHERE s.id=? AND s.registration_key=? AND d.revoked=0) THEN ?
+      WHEN kind IN ('watch','once','mute') AND EXISTS(SELECT 1 FROM sessions s JOIN devices d ON d.id=s.device_id
+        WHERE s.id=controls.session_id AND s.mode='off' AND d.local_reconnect=1 AND d.revoked=0)
+        THEN '연결이 해제되어 있습니다. 작업 PC의 원래 Codex 대화에서 Notex 연결을 다시 요청해 주세요.'
+      ELSE '연결 설정이 바뀌었습니다. 목록을 확인한 뒤 다시 요청해 주세요.' END WHERE id=? AND state='queued'`,
+      now,c.session_id,c.kind==='unlock'?c.registration_key:key,labels[c.kind],c.id));
     await this.db.batch(statements);
   }
   async poll(device,version=1) {

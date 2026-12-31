@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `connection_revision` integer DEFAULT 0 NOT NULL;

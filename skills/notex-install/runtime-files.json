@@ -3,11 +3,11 @@
   "files": [
     {
       "path": "activity.mjs",
-      "sha256": "4f4994800549f876fd0debc56af13fdf8208739e72b406f3c4ba291dd1e00174"
+      "sha256": "7d51ddf987e4a5b4e4fbb8cf2b976352fda944d77ce77bd43637c78cd7305ff5"
     },
     {
       "path": "attachment-files.mjs",
-      "sha256": "bdda33b690816bc79a1264fb0d9d14d314ac0c9844107b68ca12753f3d9af865"
+      "sha256": "f1a4651934c5779125c248f59e6ed584476dc807ccfa2ed86cf2f2e246edd319"
     },
     {
       "path": "attachment-protocol.mjs",
@@ -15,7 +15,7 @@
     },
     {
       "path": "attachments.mjs",
-      "sha256": "e7ab4e9e2c09435b9b85d6650ca1d22bc190e586e60a05dcc934d18b7c726a9c"
+      "sha256": "285695e2862d867cf4a80201251fd5e6098abcf8401873718c3f242b7343f112"
     },
     {
       "path": "bridge/build.mjs",
@@ -71,11 +71,11 @@
     },
     {
       "path": "bridge/setup.ps1",
-      "sha256": "977a15f052fd465230a6baf9979c24774802d751e82423b8d2e1a3a157115b6b"
+      "sha256": "963fbe3d0fa06abd6a3858b2b1e66edbba53da49791f0f2ccb8bb4917bb8eb36"
     },
     {
       "path": "cli.mjs",
-      "sha256": "a65073727d5ba79896e1be09764aff94b76095dbcf0b8f31a8ce5fbafff196ae"
+      "sha256": "95dadff8894aeab8eaaa0cc5468a9ee00dd728bfcbb10912aa0074d1f68d40a3"
     },
     {
       "path": "config.example.json",
@@ -83,7 +83,7 @@
     },
     {
       "path": "controls.mjs",
-      "sha256": "2847ee81454d4621fde0d0de63c5c3940c07baead05ad284d3350f82274bcfb3"
+      "sha256": "d8117a65c6a4b58f01ef4f40bdf25e7e794a47af27eaddb3b852b4e03e92b378"
     },
     {
       "path": "diagnostic-protocol.mjs",
@@ -91,11 +91,11 @@
     },
     {
       "path": "diagnostics.mjs",
-      "sha256": "eabbd33c415f6b83fd42d939e77a7bca4c6fd52bf74c65288c94a1d4875330d8"
+      "sha256": "ca143bef70840e9ef88d01c9782aa7dee0bd90fd2151add138ed00cb599221cc"
     },
     {
       "path": "engine.mjs",
-      "sha256": "d5090ea76671610083909f9ddfca682afd652f137aaa694e23a55929aee86a1c"
+      "sha256": "dcaf9384990c526cc22cf598a57c6f7f5059555603e6af56df9edf883ec43ced"
     },
     {
       "path": "linux/bridge-launch.mjs",
@@ -139,11 +139,19 @@
     },
     {
       "path": "main.mjs",
-      "sha256": "ec8182cd1f02899df66fe702ab270552867e9c0c301c4dfd93b545ff978a6ed5"
+      "sha256": "fd53536bdff97c1f446768eb552506cf779d1b7547ceb9c5ddcf61748005058f"
     },
     {
       "path": "polling.mjs",
       "sha256": "28889b54437e94361dd430085af67ef72661db7e95743cfc21de67ee4655adab"
+    },
+    {
+      "path": "prodexy-setup.mjs",
+      "sha256": "242f8927a22a8038bf4a64fdc5e6b284abcb41b60454e20bad2c23139cb1939e"
+    },
+    {
+      "path": "prodexy.mjs",
+      "sha256": "59d0e4639f44d8e2c2b4ccec1fa2bdccdf3e2e12d451c981aac12bf575f510dd"
     },
     {
       "path": "progress.mjs",
@@ -159,7 +167,11 @@
     },
     {
       "path": "questions.mjs",
-      "sha256": "bedf8ff340c92d1ccf0a5c55901f9a8ffca579c89d90e56d4205bb6a62cb617c"
+      "sha256": "f4eb6ecd754271e9b37560d65fa252cc4c619595ea305d4a20bbc24e04d17296"
+    },
+    {
+      "path": "registration.mjs",
+      "sha256": "14848d17c322872a2d129986df8bd6934635edd706a7b1768105025a1e2c7115"
     },
     {
       "path": "scripts/Pair.ps1",
@@ -171,7 +183,7 @@
     },
     {
       "path": "session-sync.mjs",
-      "sha256": "5a191127f1b7d07f4afec4c7ef7d71003c527cf6781658e9a8fb454599d71884"
+      "sha256": "48d434e831b79508933577c099cbc0e8e58f644e535c47af22587c72e4b8cd7b"
     },
     {
       "path": "vendor/README.md",
@@ -179,7 +191,7 @@
     },
     {
       "path": "vendor/activity-monitor.mjs",
-      "sha256": "68b66716d2ec73524aa326d812452c2f111b328975e0039f5a55affd96c90916"
+      "sha256": "0a51517207ef686f041ef2e5adaeea6ee7b5aa493a1bd892415e8f5868fb043b"
     },
     {
       "path": "vendor/activity-state.mjs",
@@ -200,6 +212,10 @@
     {
       "path": "vendor/conversation-status.mjs",
       "sha256": "b53f84b80598cb699be536da885941c4d30ecbd5959899bf1fc87811fbf0a1e4"
+    },
+    {
+      "path": "vendor/prodexy-adapter.mjs",
+      "sha256": "69f78bad6a0af981d4b41d8b1a5d20a1039b72db79450d2cff702c79115ce89b"
     },
     {
       "path": "vendor/requests.mjs",

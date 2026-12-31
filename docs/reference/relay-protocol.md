@@ -29,6 +29,7 @@
 | `questions` | `sequence,items[{sessionId,registrationKey,known,requests}]` | 최신 공개 질문 상태. 알 수 없는 상태는 기존 질문을 종료하지 않음 |
 | `answer` | `id,claimToken,result,turnId?` | 부분 답 저장·최종 전달·실패·불확실 상태 확인 |
 | `job` | `id,claimToken,state,turnId?,error?` | 실행 상태 갱신. PC·claim·turn 소유권 확인 |
+| [`events`](events.md) | `action`과 바인딩 또는 이벤트 식별자 | 외부 프로그램의 답글. Codex 작업이나 완료를 생성하지 않음 |
 | `completions` | `sessionId,turnId,text,jobId?,claimToken?,request?` | 완료·전송 등록. 같은 세션·turn은 중복 처리 방지 |
 | `attachments` | `action,sessionId,turnId,registrationKey,jobId?,claimToken?,file?,id?` | `begin` 업로드 주소 발급, `complete` 같은 스레드에 공유, `status` 읽기 전용 복구 |
 | `channel` | `channelId` | 해당 PC의 불확실한 채널 생성 결과만 검증하여 복구 |
@@ -44,6 +45,14 @@
 `activity.items`는 최대 100개이며 각각 `sessionId,registrationKey,status`와 표시할 경우 `turnId,source`를 보냅니다. `source=job`은 수락한 Slack 작업의 `jobId,claimToken`도 필요합니다. `status=''`는 해제이며 채널과 스레드는 서버가 등록에서 찾습니다. `sequence`는 PC 저널에 먼저 저장하는 증가 번호로, 늦게 도착한 관측이 최신 상태를 덮어쓰지 못하게 합니다. 문자열은 이스케이프 후 최대 50자로 제한하고 전체 진행 기록은 전송하지 않습니다. [작업 중 표시](activity-status.md)를 참고하세요.
 
 에이전트는 **로컬에서도 등록된 정확한 대화**만 실행합니다. IPC 호출 전에 저널을 기록하고, 전송 여부가 불확실한 작업은 `uncertain`으로 남깁니다. 서버 재전송이나 프로그램 재시작을 이유로 같은 프롬프트를 자동 실행하지 않습니다. 후속 실행은 원래 대화와 확인된 turn ID에 묶입니다.
+
+## 외부 이벤트 API
+
+`POST /api/relay/device/events`는 기존 작업 PC 인증으로 호출합니다. `bind`는 `sessionId,registrationKey,alias,mention?`을 받아 준비된 `watch` 스레드에 `bindingId`를 부여합니다. Slack 채널과 사용자 ID는 서버가 결정합니다. `unbind`는 해당 PC의 `bindingId`를 해제합니다.
+
+`emit`은 `bindingId,runId,key,kind,title,occurredAt`과 선택 항목 `detail,progress`를 받습니다. 발생 시각은 UTC ISO 8601 형식으로 끝에 `Z`를 붙입니다. `progress`는 양의 정수 두 개를 담은 배열입니다. 사용자 입력에서 생략한 실행 ID와 이벤트 키는 클라이언트가 저장 전에 결정합니다. `status`는 `bindingId,runId,key`로 한 건을 조회합니다. `emit`과 `status`는 `ok,runId,key,state`와 해당할 경우 `duplicate,error`를 반환합니다.
+
+같은 세션·실행·키의 재요청은 발생 시각을 제외한 내용이 같을 때만 기존 영수증을 반환합니다. 다른 내용은 충돌로 처리합니다. 시작과 종료 키는 각각 `start`와 `finish`입니다. 서버는 발송 직전까지 등록과 스레드 소유권을 확인합니다. `external_events`에서 처리하고 Slack이 확인한 답글만 일반 `deliveries`에 이미 발송된 `notice`로 남깁니다. Slack 전송이 불확실하면 자동 재시도를 중단합니다.
 
 ## 질문 식별과 답변 중복 방지
 
@@ -62,6 +71,10 @@ PC는 실제 Codex 전달 전에 `questionClaims`를 로컬 저널에 기록합�
 `attachments` 테이블은 세션·턴·파일 순서별로 발급과 공유 상태를 보관합니다. 파일 메타데이터는 이름·크기·SHA-256뿐이며 로컬 경로와 파일 바이트는 보내지 않습니다. Site는 등록 키·PC·모드·정확한 작업 turn/claim을 확인하고 채널·스레드를 직접 결정합니다. 파일당 20 MiB, 턴당 10개입니다.
 
 PC는 로컬 사본의 해시를 검증하고 전송 의도를 먼저 기록한 뒤 `files.slack.com/upload/`의 HTTPS 주소로만 바이트를 보냅니다. 이 요청에는 Site·PC·Slack 인증 헤더를 넣지 않습니다. Site가 공유 의도를 DB에 확정한 뒤 Slack 완료 API를 한 번 호출하고 `files.info`에서 정확한 파일·봇·채널·스레드를 대조합니다. 불확실한 공유는 읽기 전용으로 확인하며 자동 공유 재요청을 하지 않습니다. 확인된 파일 메시지는 탐색 대상에 포함합니다. 상세 동작은 [파일 첨부](attachments.md)를 참고하세요.
+
+## 스레드 탐색
+
+`thread_navigation`에는 스레드별 최신 본인 멘션 시각, 이동 대상, 검증 시각과 재시도 정보를 저장합니다. Site는 같은 스레드의 전송이 확인된 답글 중 삭제되지 않은 메시지와 멘션을 비교합니다. [맨 아래로](thread-navigation.md) 링크와 관리 버튼은 한 번에 갱신해 서로 덮어쓰지 않도록 합니다.
 
 ## 수신기 API와 ACK
 

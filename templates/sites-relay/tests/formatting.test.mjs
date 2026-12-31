@@ -79,6 +79,26 @@ test('ordered list and native table survive storage and delivery in the same thr
  assert.equal(message.blocks[2].elements.at(-1).type,'rich_text_quote');
 });
 
+test('a four-cell header with no body reaches Slack as one table without an extra blank row',async t=>{
+ const f=await setup(t);
+ const labels=['🔕 알림 끄기','⚙️ 모델 변경','📊 상태 확인','⏬ 맨 아래로'];
+ const text='앞\n\n| '+labels.join(' | ')+' |\n|---|---|---|---|\n\n뒤';
+ await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-header-only',text});
+ const [stored]=reports(f);
+ await f.relay.flush(100);
+ assert.equal(f.messages.length,1);
+ const [message]=f.messages;
+ assert.ok(message.thread_ts);
+ assert.deepEqual(message.blocks,JSON.parse(stored.blocks_json));
+ assert.deepEqual(message.blocks.map(b=>b.type),['rich_text','table','rich_text']);
+ const rows=message.blocks[1].rows;
+ assert.equal(rows.length,1);
+ assert.deepEqual(rows[0].map(c=>c.elements[0].elements[0].text),labels);
+ assert.ok(rows[0].every(c=>c.elements[0].elements[0].style.bold));
+ assert.doesNotMatch(message.text,/\|---/);
+ assert.match(message.text,/앞[\s\S]*상태 확인[\s\S]*뒤/);
+});
+
 test('only explicit Slack format rejection falls back once, without losing the surrounding report',async t=>{
  const f=await setup(t),calls=[];
  await f.device(f.pc,'completions',{sessionId:f.session.id,turnId:'turn-table-002',text:'전\n| A | B |\n|---|---|\n| 가 | 나 |\n후'});

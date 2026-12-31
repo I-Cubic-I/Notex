@@ -10,6 +10,7 @@ export class ActivityMonitor {
     this.now = now;
     this.client = null;
     this.states = new Map();
+    this.targets = new Map();
     this.inputs = new Map();
     this.retryAt = new Map();
     this.refresh = new Set();
@@ -19,11 +20,39 @@ export class ActivityMonitor {
   }
 
   current(id) { return this.states.get(id)?.current || { known: false, working: false }; }
+  completedTurns(id, registrationKey) {
+    const target = this.targets.get(id);
+    if (target?.registrationKey === registrationKey) return target?.completed;
+  }
+  hasCompletions() {
+    for (const target of this.targets.values()) if (target.completed?.size) return true;
+    return false;
+  }
   questions(id) { return this.inputs.get(id)?.current || { known: false, requests: [] }; }
 
   async sync(targets) {
     if (this.stopped) return;
     const desired = new Map(targets.map(target => [target.id, target]));
+    // A local grant can be replaced while the conversation stays open. Its
+    // old subscription is no longer authorized, even if we never saw "off".
+    for (const [id, target] of desired) {
+      const prior = this.targets.get(id);
+      if (prior && prior.registrationKey === target.registrationKey && prior.watch === target.watch) {
+        desired.set(id, prior);
+        continue;
+      }
+      desired.set(id, { ...target, completed: target.watch && target.registrationKey ? new Set() : undefined });
+      if (prior) {
+        this.retryAt.delete(id);
+        if (this.states.has(id)) {
+          this.states.delete(id);
+          this.inputs.delete(id);
+          this.refresh.add(id);
+        }
+      }
+    }
+    for (const id of this.targets.keys()) if (!desired.has(id)) this.retryAt.delete(id);
+    this.targets = desired;
     if (!desired.size) {
       this.client?.close();
       this.client = null;
@@ -42,7 +71,20 @@ export class ActivityMonitor {
         if (this.stopped || this.client !== client) return;
         const state = this.states.get(params.conversationId);
         if (!state) return;
+        const previous = state.state;
         const accepted = state.accept(params.change);
+        // Prodexy publishes one validated latest-turn snapshot per change.
+        // Ignore initial history, but retain every new completion until the
+        // agent journals it, even if the next relay poll sees an idle editor.
+        const completed = this.targets.get(params.conversationId)?.completed;
+        if (accepted && previous && completed && params.change.type === 'snapshot') {
+          const before = previous.turns?.at(-1);
+          const latest = state.state.turns?.at(-1);
+          if (latest?.status === 'completed' && latest.turnId &&
+              (before?.turnId !== latest.turnId || before.status !== 'completed')) {
+            completed.add(latest.turnId);
+          }
+        }
         const input = this.inputs.get(params.conversationId);
         input?.accept(params.change);
         if (!accepted && !state.current.known) this.refresh.add(params.conversationId);
@@ -116,6 +158,7 @@ export class ActivityMonitor {
 
   stop() {
     this.stopped = true;
+    this.targets.clear();
     this.client?.close();
     this.client = null;
     this.states.clear();

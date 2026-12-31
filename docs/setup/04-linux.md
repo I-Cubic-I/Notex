@@ -72,6 +72,10 @@ node ~/.codex/skills/notex-install/scripts/manage.mjs status
 
 VS Code 창이나 원격 Codex 프로세스가 종료되면 해당 대화를 제어할 수 없습니다. 에이전트가 백그라운드에서 실행 중이라는 것만으로 편집기를 닫은 뒤에도 Codex가 계속 동작하는 것은 아닙니다.
 
+## Python 및 CLI 알림
+
+계속 알림이 켜진 스레드에 프로그램에서 직접 답글을 남길 수 있습니다. [이벤트 알림 설치와 예시](../reference/events.md)를 참고하세요. 기존 에이전트와 별도로 설치하며 기존 페어링을 재사용합니다.
+
 ## 실행 관리
 
 ```sh

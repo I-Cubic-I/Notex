@@ -64,7 +64,7 @@ const liveRoot=`FROM sessions s JOIN devices d ON d.id=s.device_id
   AND json_extract(m.blocks_json,'$[0].block_id') LIKE 'notex.head.%'`;
 
 export class ThreadButtons {
-  constructor({db,env,now,fetch,controls}){Object.assign(this,{db,env,now,fetch,controls});}
+  constructor({db,env,now,controls}){Object.assign(this,{db,env,now,controls});}
   async accept(payload){
     const a=normalizeAction(payload,slackPolicy(this.env));
     if(!a)return false;
@@ -101,36 +101,5 @@ export class ThreadButtons {
     await this.controls.enqueue({eventId,channel:s.channel_id,user:a.user_id,thread,session:s,
       command:{kind,args},deliveryId:s.root_id});
     return true;
-  }
-
-  async flush(limit=4){
-    // Only roots created with a button header participate. A mode revision
-    // changes on commands, clicks, re-registration and consumption of /once.
-    const now=this.now();
-    const due=await sql(this.db,`SELECT m.id ${liveRoot} AND m.available_at<=?
-      AND json_extract(m.blocks_json,'$[0].block_id')!=('notex.head.'||s.mode_revision)
-      ORDER BY m.available_at LIMIT ?`,now,limit).all();
-    for(const {id} of due.results){
-      const lease=now+30000;
-      const claimed=await sql(this.db,`UPDATE deliveries SET available_at=? WHERE id=? AND kind='root'
-        AND state='sent' AND deleted_at IS NULL AND available_at<=? RETURNING id`,lease,id,now).first();
-      if(!claimed)continue;
-      const s=await sql(this.db,`SELECT s.*,d.name AS pc_name,m.blocks_json ${liveRoot} AND m.id=?`,id).first();
-      if(!s)continue;
-      const blocks=threadBlocks(s.title,s.pc_name,s.mode,s.mode_revision);
-      const save=(delay,next=null)=>sql(this.db,`UPDATE deliveries SET available_at=?,blocks_json=COALESCE(?,blocks_json)
-        WHERE id=? AND available_at=? AND state='sent'`,this.now()+delay,next,id,lease).run();
-      if(JSON.parse(s.blocks_json)[0].block_id===blocks[0].block_id){await save(0);continue;}
-      try{
-        const r=await this.fetch('https://slack.com/api/chat.update',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(5000),
-          headers:{authorization:'Bearer '+this.env.SLACK_BOT_TOKEN,'content-type':'application/json'},
-          body:JSON.stringify({channel:s.channel_id,ts:s.root_ts,blocks,parse:'none'})});
-        if(r.status===429){await save(Math.min(3600000,Math.max(1000,(Number(r.headers.get('retry-after'))||30)*1000)));break;}
-        if(!r.ok)throw new Error('update_unconfirmed');
-        const result=await r.json();
-        if(result.ok===true)await save(0,JSON.stringify(blocks));
-        else await save(3600000);
-      }catch{await save(60000);}
-    }
   }
 }

@@ -20,7 +20,7 @@ export function formatStatus({state,context,limits},session,override) {
   return lines.join('\n');
 }
 export class ControlEngine {
-  constructor({client,readState,saveState,registrations,inspect,readProgress,now=Date.now,onMessage=()=>{}}){Object.assign(this,{client,readState,saveState,registrations,inspect,readProgress,now});this.message=(key,error)=>{try{onMessage(key,error);}catch{}};}
+  constructor({policy,client,readState,saveState,registrations,inspect,readProgress,now=Date.now,onMessage=()=>{}}){Object.assign(this,{policy,client,readState,saveState,registrations,inspect,readProgress,now});this.message=(key,error)=>{try{onMessage(key,error);}catch{}};}
   async tick(commands=[]) {
     for(const command of commands){
       if(!id.test(command.id??'')||!id.test(command.conversation_id??'')||!['status','models','model','progress'].includes(command.kind)||command.expires_at<=this.now())continue;
@@ -36,6 +36,7 @@ export class ControlEngine {
           else if(command.kind==='progress'){
             if(!sameGrant(session,command))throw progressError('PROGRESS_REGISTRATION_CHANGED');
             if(!id.test(command.turn_id??''))throw progressError('PROGRESS_UNAVAILABLE');
+            if(this.policy&&await this.policy(session,command.turn_id,'progress')!=='allow')continue;
             const p=await this.readProgress({id:session.conversationId,turnId:command.turn_id});
             const fresh=(await this.registrations()).find(s=>s.id===session.id);
             if(!sameGrant(fresh,command))throw progressError('PROGRESS_REGISTRATION_CHANGED');
@@ -79,6 +80,11 @@ export class ControlEngine {
         const older=Object.entries(state.controls).filter(([key])=>key!==command.id).sort((a,b)=>a[1].createdAt-b[1].createdAt);
         for(const [key] of older.slice(0,Math.max(0,older.length-999)))delete state.controls[key];
         await this.saveState(state);
+      }
+      if(this.policy&&saved.progress){
+        const fresh=(await this.registrations()).find(s=>s.id===command.session_id);
+        if(!sameGrant(fresh,command)||saved.progress.turnId!==command.turn_id||
+           saved.progress.id!==fresh.conversationId||await this.policy(fresh,command.turn_id,'progress')!=='allow')continue;
       }
       await this.client.post('/api/relay/device/control',{id:command.id,claimToken:command.claim_token,...(saved.progress?{progress:saved.progress}:{text:saved.text})});
     }

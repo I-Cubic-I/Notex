@@ -1,8 +1,9 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','Bridge','BridgeDisable','List','Watch','Once','Mute','Off','Attach')][string]$Action,
+    [Parameter(Mandatory=$true)][ValidateSet('Status','Start','Doctor','Bridge','BridgeDisable','Prodexy','Repair','List','Watch','Once','Mute','Off','Attach')][string]$Action,
     [string]$InstallRoot=(Join-Path $env:LOCALAPPDATA 'NotexRelay'),
     [string]$ConversationId=$env:CODEX_THREAD_ID,
+    [string]$ProdexyPackage,
     [string]$Title,
     [string]$FilePath,
     [string]$TurnId
@@ -35,6 +36,15 @@ if ($Action -eq 'Status') {
     return
 }
 if (-not $installed) { throw 'Install the Notex Relay agent first.' }
+if ($Action -eq 'Prodexy') {
+    if (-not $paired -or (Get-AgentState) -ne 'stopped') {throw 'Pair this PC and stop the agent before enrollment.'}
+    if (-not $ProdexyPackage) {throw 'Supply the trusted unpacked Prodexy Windows package.'}
+    $package=(Resolve-Path -LiteralPath $ProdexyPackage).Path
+    & (Join-Path $PSScriptRoot 'Install.ps1') -InstallRoot $InstallRoot | Out-Null
+    & node.exe (Join-Path $agentRoot 'prodexy-setup.mjs') $package
+    if ($LASTEXITCODE -ne 0) {throw 'Could not enroll this PC in Prodexy.'}
+    return
+}
 if ($Action -in @('Bridge','BridgeDisable')) {
     $options=@{}
     if ($Action -eq 'BridgeDisable') {$options.Disable=$true}

@@ -21,23 +21,31 @@ export function attachmentReport(bundle){
  return text;
 }
 export class AttachmentSender {
- constructor({root,client,registrations,fetch=(...a)=>globalThis.fetch(...a)}){Object.assign(this,{root,client,registrations,fetch});}
+ constructor({policy,root,client,registrations,fetch=(...a)=>globalThis.fetch(...a)}){Object.assign(this,{policy,root,client,registrations,fetch});}
  async eligible(registration){return same((await this.registrations()).find(s=>s.id===registration.id),registration);}
  async send({payload,completion,registration}){
-  if(!await this.eligible(registration))return this.client.post('/api/relay/device/completions',payload);
+  const check=async()=>{
+    if(!this.policy)return;
+    if(payload.turnId!==completion.turnId||registration.conversationId!==completion.id||payload.sessionId!==registration.id||
+       await this.policy(registration,completion.turnId,payload.jobId?'job':'auto')!=='allow')
+      throw Object.assign(Error('Delivery no longer authorized.'),{retry:true});
+  };
+  const post=async body=>{await check();return this.client.post('/api/relay/device/completions',body);};
+  await check();
+  if(!await this.eligible(registration))return post(payload);
   const folder=folderFor(this.root,completion.id,completion.turnId),path=join(folder,'bundle.json');
   let bundle=await readJson(path,null);
   if(!bundle){
    try{bundle=await prepareAttachments(this.root,completion);}catch{bundle={originalText:payload.text,files:[],links:[],errors:['첨부 파일을 준비하지 못했습니다.']};}
-   if(!bundle.files.length&&!bundle.errors.length)return this.client.post('/api/relay/device/completions',payload);
+   if(!bundle.files.length&&!bundle.errors.length)return post(payload);
    bundle.grant=registration.registrationKey??'';await atomicJson(path,bundle);
   }
   const save=()=>atomicJson(path,bundle);
-  if(bundle.grant!==(registration.registrationKey??''))return this.client.post('/api/relay/device/completions',payload);
+  if(bundle.grant!==(registration.registrationKey??''))return post(payload);
   const cleanup=async()=>{for(const file of bundle.files)await unlink(file.blob).catch(()=>{});};
   if(bundle.done){await cleanup();return {ok:true,duplicate:true};}
   const scope={sessionId:payload.sessionId,turnId:payload.turnId,registrationKey:registration.registrationKey??'',...(payload.jobId?{jobId:payload.jobId,claimToken:payload.claimToken}:{})};
-  const api=(action,extra={})=>this.client.post('/api/relay/device/attachments',{...scope,action,...extra});
+  const api=async(action,extra={})=>{await check();return this.client.post('/api/relay/device/attachments',{...scope,action,...extra});};
   for(const [index,file] of bundle.files.entries()){
    if(bundle.renderedText||['done','shared','failed','uncertain'].includes(file.status))continue;
    if(file.status==='uploading'){file.status='uncertain';await save();continue;}
@@ -46,6 +54,7 @@ export class AttachmentSender {
     let result;
     if(file.status==='sharing')result=await api('status',{id:file.attachmentId});
     else {
+     await check();
      const bytes=await readFile(file.blob);
      if(bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.digest)throw Object.assign(new Error('Snapshot changed'),{code:'attachment_snapshot_changed'});
      const ticket=await api('begin',{file:{index,name:file.name,size:file.size,digest:file.digest}});file.attachmentId=ticket.id;
@@ -54,7 +63,7 @@ export class AttachmentSender {
      else {
       if(!uploadURL(ticket.uploadUrl))throw Object.assign(new Error('Invalid upload URL'),{code:'invalid_upload_url'});
       if(!await this.eligible(registration))throw Object.assign(new Error('Registration changed'),{code:'registration_changed'});
-      file.status='uploading';await save();
+      await check();file.status='uploading';await save();
       const r=await this.fetch(ticket.uploadUrl,{method:'POST',body:bytes,headers:{'content-type':'application/octet-stream'},redirect:'manual',signal:AbortSignal.timeout(60000)});await r.body?.cancel();
       if(!r.ok)throw Object.assign(new Error('Upload rejected'),{code:'upload_failed',definite:true});
       file.status='sharing';await save();
@@ -75,7 +84,7 @@ export class AttachmentSender {
    await save();
   }
   if(!bundle.renderedText){bundle.renderedText=attachmentReport(bundle);if(bundle.renderedText.length>100000)bundle.renderedText=payload.text;await save();}
-  const result=await this.client.post('/api/relay/device/completions',{...payload,text:bundle.renderedText});bundle.done=true;await save();
+  const result=await post({...payload,text:bundle.renderedText});bundle.done=true;await save();
   await cleanup();
   return result;
  }

@@ -92,6 +92,27 @@
       "when": 1796949625467,
       "tag": "0012_device_diagnostics",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797387195693,
+      "tag": "0013_local_reconnect",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797389305722,
+      "tag": "0014_connection_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798705853482,
+      "tag": "0015_external_events",
+      "breakpoints": true
     }
   ]
 }

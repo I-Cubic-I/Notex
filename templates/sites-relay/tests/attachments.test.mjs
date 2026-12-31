@@ -24,7 +24,7 @@ test('attachment tickets validate strict Slack upload host, limits and metadata'
  for(const url of ['http://files.slack.com/upload/x','https://files.slack.com.evil.test/upload/x','https://files.slack.com:8080/upload/x','https://user@files.slack.com/upload/x','https://files.slack.com/upload/x#fragment','https://files.slack.com/api/x',' https://files.slack.com/upload/x','https://files.slack.com\\upload/x'])assert.equal(uploadURL(url),false,url);
  assert.equal(validFile(metadata),true);for(const f of [{index:10},{index:-1},{size:MAX_FILE+1},{size:0},{size:1.2},{name:'../x'},{name:'x\n'},{digest:'bad'}])assert.equal(Boolean(validFile({...metadata,...f})),false);
 });
-test('ticket and share are durable, idempotent, bound to the exact thread and keep the root unchanged',async t=>{
+test('ticket and share are durable, idempotent, bound to the exact thread and advance the thread reference',async t=>{
  const f=await setup(t);const {data:ticket}=await f.invoke('begin',{file:metadata});assert.equal(ticket.state,'ready');assert.equal(f.row().digest,metadata.digest);assert.deepEqual(f.calls[0].body,{filename:metadata.name,length:'12'});
  assert.deepEqual((await f.invoke('begin',{file:metadata})).data,ticket);assert.equal(f.calls.length,1);
  const results=await Promise.all([f.invoke('complete',{id:ticket.id}),f.invoke('complete',{id:ticket.id})]);assert.ok(results.some(r=>r.data.state==='done'));
@@ -32,7 +32,7 @@ test('ticket and share are durable, idempotent, bound to the exact thread and ke
  assert.equal(f.row().upload_url,null);assert.equal(f.row().state,'done');assert.equal((await f.invoke('status',{id:ticket.id})).data.url,'https://test-workspace.slack.com/files/UBOT/FTEST/result.png');
  const deliveries=f.database.prepare("SELECT * FROM deliveries WHERE kind='attachment'").all();assert.equal(deliveries.length,1);assert.equal(deliveries[0].slack_ts,'1800000001.000001');
  f.advance(30001);await f.relay.flush();
- assert.ok(!f.apiCalls.some(c=>c.method==='chat.getPermalink'||c.method==='chat.update'));
+ assert.equal(f.database.prepare('SELECT target_ts FROM thread_navigation WHERE session_id=?').get(f.session.id).target_ts,'1800000001.000001');
  assert.equal(f.messages.length,1,'only the pre-existing root is posted by this fixture');
 });
 test('unknown share outcome is read back without repeating completion API across restart',async t=>{

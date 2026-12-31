@@ -185,6 +185,26 @@ test('Markdown tables stay between surrounding text with aligned, wrapped and st
   assert.equal(value(messages[0].blocks[2].elements[0]),'뒤');
 });
 
+test('a header and matching divider suffice even at EOF, with alignment and escaped pipes',()=>{
+  const text='항목 \\| 값 | `a|b`\r\n:--- | ---:';
+  const messages=renderCompletion({text},'UOWNER',{includeRequest:false});
+  const [table]=tables(messages);
+  assert.equal(tables(messages).length,1);
+  assert.deepEqual(table.rows.map(row=>row.map(cellText)),[['항목 | 값','a|b']]);
+  assert.deepEqual(table.column_settings.map(c=>c.align),['left','right']);
+  assert.ok(table.rows[0][1].elements[0].elements[0].style.code);
+});
+
+test('ordinary pipes, incomplete separators, code samples and quoted requests stay literal',()=>{
+  const header='| A | B |',sample=header+'\n|---|---|';
+  for(const text of ['cat foo | grep bar',header,header+'\n---',header+'\n|---|---|---|',
+    header+'\n|---|x|','| | |\n|---|---|','```md\n'+sample+'\n```','> '+header+'\n> |---|---|']){
+    const messages=renderCompletion({inputMessages:[sample],text},'UOWNER');
+    assert.equal(tables(messages).length,0,text);
+    assert.equal(value(quotes(messages)[0]),sample);
+  }
+});
+
 test('long and multiple tables repeat headings, maintain row order and mention the owner once',()=>{
   const rows=Array.from({length:210},(_,i)=>[String(i),'행'+i]);
   const text='번호 | 내용\r\n--- | ---\r\n'+rows.map(r=>r.join(' | ')).join('\r\n')+'\r\n\r\n|A|B|\n|-|-|\n|1||';

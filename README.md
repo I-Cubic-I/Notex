@@ -6,10 +6,13 @@ Slack에서 자신의 작업 PC에 열린 VS Code Codex 대화에 후속 작업�
 
 연결된 PC의 마지막 Codex 호환성 진단은 Site의 PC 카드에서 확인합니다. 첫 메시지, 7일 이상 유휴 후의 새 메시지, 실제 통신 오류에서만 진단하며 상시 검사하지 않습니다. 경고를 펼치면 원인·확인한 버전과 업데이트·Issue 안내가 나옵니다. [PC 진단 안내](docs/reference/pc-diagnostics.md)를 참고하세요.
 
+Windows에서는 선택적으로 [Prodexy 공용 브리지](skills/notex-install/references/prodexy.md)를 사용할 수 있습니다. 다른 제품에서 시작한 작업은 Notex 알림으로 보내지 않습니다. 기존 설치는 명시적으로 전환하기 전까지 기존 연결을 사용합니다.
+
 ## 제공 범위
 
 | 구성 요소 | 이 저장소에서 제공하는 것 |
 | --- | --- |
+| [외부 이벤트 알림](docs/reference/events.md) | Linux CLI `notex`와 Python `notex-sdk`로 학습·빌드 단계별 결과를 기존 Slack 스레드에 보냅니다. |
 | 작업 PC 에이전트 | 설치·연결·실행 스크립트와 실행 코드 |
 | Codex 스킬 | `notex-install`, `notex`, `notex-connect` |
 | 개인 Sites 중계기 | 관리 화면·서버·DB 마이그레이션·테스트가 포함된 [템플릿](templates/sites-relay/README.md) |
@@ -81,7 +84,9 @@ flowchart LR
 
 작업 중에는 같은 Slack 스레드의 임시 상태에 경과 시간과 최신 공개 진행 메시지를 표시합니다. 입력·승인 대기도 구분하며 완료·중단·연결 해제 시 지웁니다. 표시 대상과 업데이트 방법은 [작업 중 표시 안내](docs/reference/activity-status.md)에 있습니다.
 
-Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 수 있습니다. 연결된 Codex가 최종 답변에 진행 승인 요청 태그를 붙이면 🆗로 응답할 수 있습니다. 태그는 Slack 본문에서 제거합니다. 답변이 여러 메시지로 나뉘면 마지막 메시지의 🔎로 진행 기록을 보고 🗑️로 해당 답변 전체를 삭제합니다. 새 스레드 첫 메시지의 [관리 버튼](docs/reference/slack-commands.md)으로 알림을 켜고 끄거나 모델을 변경하고 상태를 확인할 수 있습니다. 대상과 중복 처리 규칙은 [이모지 액션 안내](docs/reference/slack-actions.md)를 확인하세요.
+Slack에서 `list/watch/once/mute/off`로 등록 목록과 알림을 제어할 수 있습니다. Prodexy를 쓰는 PC에서 `/off`로 연결을 해제한 경우 작업 PC의 원래 Codex 대화에서 다시 연결하세요. 자동 알림만 잠시 끌 때는 `/mute`를 사용합니다. 연결된 Codex가 최종 답변에 진행 승인 요청 태그를 붙이면 🆗로 응답할 수 있습니다. 태그는 Slack 본문에서 제거합니다. 답변이 여러 메시지로 나뉘면 마지막 메시지의 🔎로 진행 기록을 보고 🗑️로 해당 답변 전체를 삭제합니다. 새 스레드 첫 메시지의 [관리 버튼](docs/reference/slack-commands.md)으로 알림을 켜고 끄거나 모델을 변경하고 상태를 확인할 수 있습니다. 대상과 중복 처리 규칙은 [이모지 액션 안내](docs/reference/slack-actions.md)를 확인하세요.
+
+모바일에서 긴 스레드를 열면 첫 메시지의 [맨 아래로](docs/reference/thread-navigation.md)를 눌러 Notex가 확인한 최신 답글로 이동할 수 있습니다.
 
 과거 제안의 🆗는 새 답변이 올라와도 유지됩니다. 누르면 **그때의 제안을 인용해 같은 대화에서 한 번만 진행**합니다. 직접 내용을 지정하려면 `@Notex`와 같은 스레드의 메시지 링크를 함께 보내세요. [Slack 메시지 링크 인용](docs/reference/message-references.md)에서 범위와 사용법을 확인할 수 있습니다.
 

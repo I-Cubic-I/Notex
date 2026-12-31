@@ -8,6 +8,7 @@ export const receivers = sqliteTable("receivers", {
 export const devices = sqliteTable("devices", {
   id: text("id").primaryKey(), name: text("name").notNull(), tokenHash: text("token_hash"), pairingHash: text("pairing_hash"),
   pairingExpires: integer("pairing_expires"), createdAt: integer("created_at").notNull(), lastSeen: integer("last_seen"), revoked: integer("revoked").notNull().default(0),
+  localReconnect: integer("local_reconnect").notNull().default(0),
 }, t => [uniqueIndex("device_token").on(t.tokenHash), uniqueIndex("device_pairing").on(t.pairingHash)]);
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(), deviceId: text("device_id").notNull().references(() => devices.id),
@@ -15,6 +16,7 @@ export const sessions = sqliteTable("sessions", {
   mode: text("mode").notNull().default("watch"), createdAt: integer("created_at").notNull(),
   registrationKey:text("registration_key").notNull().default(""),onceTurnId:text("once_turn_id"),
   modeRevision:integer("mode_revision").notNull().default(0),
+  connectionRevision:integer("connection_revision").notNull().default(0),
 }, t => [uniqueIndex("device_conversation").on(t.deviceId, t.conversationId), uniqueIndex("slack_thread").on(t.channelId, t.rootTs)]);
 export const deviceDiagnostics=sqliteTable("device_diagnostics",{
  deviceId:text("device_id").primaryKey().references(()=>devices.id),sequence:integer("sequence").notNull(),reportJson:text("report_json").notNull(),checkedAt:integer("checked_at").notNull(),
@@ -45,7 +47,8 @@ export const deliveries = sqliteTable("deliveries", {
   questionId:text("question_id"),questionIndex:integer("question_index"),questionStatus:text("question_status"),
   state: text("state").notNull().default("pending"), slackTs: text("slack_ts"), createdAt: integer("created_at").notNull(),
   availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
-}, t => [index("delivery_queue").on(t.state, t.availableAt)]);
+}, t => [index("delivery_queue").on(t.state, t.availableAt),
+  index("delivery_updated").on(t.state, t.updatedAt)]);
 export const controls = sqliteTable("controls", {
   id:text("id").primaryKey(),eventId:text("event_id").notNull(),sessionId:text("session_id").references(()=>sessions.id),deviceId:text("device_id").references(()=>devices.id),
   channelId:text("channel_id").notNull(),userId:text("user_id").notNull(),threadTs:text("thread_ts"),kind:text("kind").notNull(),args:text("args").notNull(),
@@ -97,3 +100,22 @@ export const questionReplies=sqliteTable("question_replies",{
   value:text("value").notNull(),state:text("state").notNull().default("queued"),claimToken:text("claim_token"),
   result:text("result"),createdAt:integer("created_at").notNull(),updatedAt:integer("updated_at").notNull(),
 },t=>[uniqueIndex("question_reply_event").on(t.eventId),uniqueIndex("one_question_reply").on(t.questionId,t.questionIndex).where(sql`${t.state} IN ('queued','claimed','submitted','uncertain')`)]);
+
+export const eventBindings = sqliteTable("event_bindings", {
+  id: text("id").primaryKey(), deviceId: text("device_id").notNull().references(() => devices.id),
+  sessionId: text("session_id").notNull().references(() => sessions.id),
+  registrationKey: text("registration_key").notNull(), alias: text("alias").notNull(), mention: text("mention").notNull(),
+  createdAt: integer("created_at").notNull(), revokedAt: integer("revoked_at"),
+}, t => [index("event_binding_alias").on(t.deviceId, t.alias),
+  uniqueIndex("active_event_alias").on(t.deviceId, t.alias).where(sql`${t.revokedAt} IS NULL`)]);
+
+export const externalEvents = sqliteTable("external_events", {
+  id: text("id").primaryKey(), bindingId: text("binding_id").notNull().references(() => eventBindings.id),
+  sessionId: text("session_id").notNull().references(() => sessions.id),
+  runId: text("run_id").notNull(), eventKey: text("event_key").notNull(), payload: text("payload").notNull(),
+  state: text("state").notNull().default("pending"), createdAt: integer("created_at").notNull(),
+  availableAt: integer("available_at").notNull(), updatedAt: integer("updated_at").notNull(), error: text("error"),
+}, t => [uniqueIndex("external_event_dedupe").on(t.sessionId, t.runId, t.eventKey),
+  index("external_event_queue").on(t.state, t.availableAt),
+  index("external_event_updated").on(t.state, t.updatedAt),
+  index("external_event_binding").on(t.bindingId, t.state)]);

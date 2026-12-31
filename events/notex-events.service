@@ -1,0 +1,14 @@
+[Unit]
+Description=Notex event delivery worker
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/notex worker
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

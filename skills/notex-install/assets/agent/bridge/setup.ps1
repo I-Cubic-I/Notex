@@ -2,6 +2,8 @@
 param([switch]$Disable,[switch]$PrepareOnly,[string]$SettingsPath=(Join-Path $env:APPDATA 'Code\User\settings.json'))
 $ErrorActionPreference='Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'The VS Code bridge requires Windows.' }
+$shared=Join-Path $env:LOCALAPPDATA 'Prodexy'
+if ((Test-Path -LiteralPath (Join-Path $shared 'active.json')) -or (Test-Path -LiteralPath (Join-Path $shared 'pending.json'))) {throw 'Manage the active bridge with Prodexy.'}
 if ($Disable -and $PrepareOnly) {throw 'Choose either disable or prepare.'}
 . (Join-Path $PSScriptRoot 'command-path.ps1')
 $installRoot=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
