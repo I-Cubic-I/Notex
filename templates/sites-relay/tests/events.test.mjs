@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {fixture} from './harness.mjs';
 import {renderEvent} from '../relay/event-slack.mjs';
 
-const step={action:'emit',runId:'train-042',key:'prep',title:'전처리 완료',kind:'step',
+const step={action:'emit',runId:'run-001',key:'prep',title:'전처리 완료',kind:'step',
   detail:'128,400건 준비 · 제외 32건',progress:[1,3],occurredAt:'2026-12-31T00:08:00Z'};
-const binding=s=>({action:'bind',sessionId:s.id,registrationKey:s.registrationKey,alias:'ABB4',mention:'milestones'});
+const binding=s=>({action:'bind',sessionId:s.id,registrationKey:s.registrationKey,alias:'demo',mention:'milestones'});
 
 async function setup(t) {
   const f=fixture();t.after(f.close);
-  const pc=await f.pair('gpu-01'),s=await f.session(pc);
+  const pc=await f.pair('worker-01'),s=await f.session(pc);
   await f.relay.flush();f.advance(1000);
   const request=body=>f.device(pc,'events',body);
   const bound=await request(binding(s));
@@ -56,8 +56,8 @@ test('a single confirmed notice uses the registered thread, safe mentions, delet
   assert.equal(f.messages.length,2);
   const post=f.messages[1];
   assert.equal(post.channel,'CTEST');assert.equal(post.thread_ts,'1800000000.000001');
-  assert.match(post.text,/^<@UTEST> ✅ ABB4 · 1\/3 &lt;@EVIL&gt; &lt;!channel&gt;/);
-  assert.match(post.text,/train-042 · gpu-01/);
+  assert.match(post.text,/^<@UTEST> ✅ demo · 1\/3 &lt;@EVIL&gt; &lt;!channel&gt;/);
+  assert.match(post.text,/run-001 · worker-01/);
   assert.doesNotMatch(post.text,/<@EVIL>|<!here>|<@UOTHER>|<!channel>/);
   const elements=post.blocks[0].elements[0].elements;
   assert.deepEqual(elements.filter(e=>e.type!=='text'),[{type:'user',user_id:'UTEST'}]);
@@ -76,7 +76,7 @@ test('a single confirmed notice uses the registered thread, safe mentions, delet
 test('mention policy is independent of posting and the optional fraction',()=>{
   const policy={milestones:['step','done','failed'],result:['done','failed'],failure:['failed'],none:[]};
   for(const [mention,kinds] of Object.entries(policy))for(const kind of ['start','step','info','warning','done','failed']){
-    const message=renderEvent({...step,alias:'ABC',pcName:'gpu-01',kind,mention,progress:undefined},'UTEST');
+    const message=renderEvent({...step,alias:'ABC',pcName:'worker-01',kind,mention,progress:undefined},'UTEST');
     assert.equal(message.text.includes('<@UTEST>'),kinds.includes(kind));
     assert.equal(message.blocks[0].elements[0].elements.some(e=>e.type==='user'),kinds.includes(kind));
     assert.doesNotMatch(message.text,/1\/3/);
@@ -108,7 +108,7 @@ test('one terminal event per run, with namespaced deduplication and stable order
   assert.deepEqual([a.status,b.status].sort(),[200,409]);
   assert.equal((await f.emit({key:'late'})).data.error,'run_closed');
   assert.equal((await f.emit()).data.duplicate,true);
-  assert.equal((await f.emit({runId:'train-043'})).data.state,'pending');
+  assert.equal((await f.emit({runId:'run-002'})).data.state,'pending');
   for(let i=0;i<4;i++){
     await f.relay.flush();assert.equal(f.messages.length,i+2);
     f.advance(1000);
@@ -116,7 +116,7 @@ test('one terminal event per run, with namespaced deduplication and stable order
   assert.match(f.messages[1].text,/🚀/);
   assert.match(f.messages[2].text,/✅/);
   assert.match(f.messages[3].text,/🏁|❌/);
-  assert.match(f.messages[4].text,/train-043/);
+  assert.match(f.messages[4].text,/run-002/);
 });
 
 test('mute, off/reconnect, registration changes, revocation and unbind all stop pending events',async t=>{
@@ -152,12 +152,12 @@ test('alias replacement cannot retarget a live run or orphan a binding after a f
   assert.ok(bindingId);assert.notEqual(bindingId,f.bindingId);
   assert.equal((await f.emit({key:'next'})).data.error,'binding_inactive');
   assert.equal((await f.emit({bindingId,key:'next'})).data.error,'run_closed');
-  assert.equal((await f.emit({bindingId,runId:'train-043'})).status,200);
+  assert.equal((await f.emit({bindingId,runId:'run-002'})).status,200);
   f.advance(1000);
   await f.relay.flush();
   assert.equal(f.messages.length,3);
   assert.equal(f.messages[2].thread_ts,'1800000000.000002');
-  assert.match(f.messages[2].text,/train-043/);
+  assert.match(f.messages[2].text,/run-002/);
   assert.equal((await f.status()).data.state,'cancelled');
 });
 
@@ -172,14 +172,14 @@ test('Codex reports take priority, Slack rate limits hold the channel and ordina
   let attempts=0;
   f.relay.fetch=async(url,options)=>{
     const data=JSON.parse(options.body||'{}');
-    if(url.endsWith('chat.postMessage')&&data.text.includes('ABB4')&&++attempts===1)
+    if(url.endsWith('chat.postMessage')&&data.text.includes('demo')&&++attempts===1)
       return new Response(null,{status:429,headers:{'retry-after':'10'}});
     return normal(url,options);
   };
   f.advance(1000);
   await f.relay.flush();
   assert.equal((await f.status()).data.error,'rate_limited');
-  await f.emit({runId:'train-043'});
+  await f.emit({runId:'run-002'});
   f.advance(9999);
   await f.relay.flush();
   assert.equal(attempts,1);
@@ -197,7 +197,7 @@ test('loss of Slack confirmation and definitive errors do not block reports or t
   const f=await setup(t),normal=f.relay.fetch;
   let attempts=0;
   f.relay.fetch=async(url,options)=>{
-    if(url.endsWith('chat.postMessage')&&JSON.parse(options.body).text.includes('ABB4')){
+    if(url.endsWith('chat.postMessage')&&JSON.parse(options.body).text.includes('demo')){
       if(++attempts===1)throw new Error('lost');
       return Response.json({ok:false,error:'not_in_channel'});
     }
@@ -235,7 +235,7 @@ test('changing a mention policy rotates the binding and keeps old runs pinned',a
   assert.notEqual(bindingId,f.bindingId);
   assert.equal((await f.emit({key:'late'})).data.error,'binding_inactive');
   assert.equal((await f.emit({bindingId})).data.error,'run_closed');
-  assert.equal((await f.emit({bindingId,runId:'train-043'})).status,200);
+  assert.equal((await f.emit({bindingId,runId:'run-002'})).status,200);
   await f.relay.flush();
   assert.equal(f.messages.length,2);
   assert.doesNotMatch(f.messages.at(-1).text,/<@/);

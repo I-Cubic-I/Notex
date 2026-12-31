@@ -7,7 +7,7 @@
     },
     {
       "path": ".github/workflows/publish-pypi.yml",
-      "sha256": "07874de30d0736465a7b79417a8eca0c229a51cdd3fa8d902cd9c0102f5cec20"
+      "sha256": "2807f070b77170fc3261682433fe868783e83c67470dd43f6b1c56a90a16c2bf"
     },
     {
       "path": ".gitignore",
@@ -31,7 +31,7 @@
     },
     {
       "path": "docs/reference/events.md",
-      "sha256": "226ef9aa512e5a90ccf344f8e6a89fbced47a291966962fb94a9d475d6ce7d34"
+      "sha256": "fcf71eb5afaadd9408963b032e22a900ee95a78c55e07c77601a95d445d7b30d"
     },
     {
       "path": "docs/reference/message-formatting.md",
@@ -99,7 +99,7 @@
     },
     {
       "path": "events/cli.test.mjs",
-      "sha256": "04d532203d30a72eb279d039691f564adda9bf10b8245d950891c49671f73859"
+      "sha256": "c05178136288489b1849f27774e2e489aaf0b5a4eb8c8794092b815d93c55a64"
     },
     {
       "path": "events/install.mjs",
@@ -123,7 +123,7 @@
     },
     {
       "path": "python/README.md",
-      "sha256": "8430d25ef14a950a11a6a10e56ea42c3df4f876b5c5475b8c16ee5dca384801e"
+      "sha256": "834a49c10664bbf25e14e95f67ab101ace0ac424a60e547b63313475ad5e9868"
     },
     {
       "path": "python/check_install.py",
@@ -131,15 +131,15 @@
     },
     {
       "path": "python/pyproject.toml",
-      "sha256": "36b061fbe92f73e0db67edd8b199f732c0ccd1c58a5e53bb7128c2ab49526959"
+      "sha256": "581568d69fb9ec7780e741dec9ec1c4bc3c8ccde09fbb99e7959c9bf5f1e088a"
     },
     {
       "path": "python/src/notex/__init__.py",
-      "sha256": "334a55b4c89d50a6d5e6ad1dde24aa5e91432dfdb230b489013df24f8987d692"
+      "sha256": "3064615ba4e969af04c5bede3a3c7db45975dee181f3d531bfc0bdef81d68d56"
     },
     {
       "path": "python/tests/test_sdk.py",
-      "sha256": "dfaf88512269006d96bcbdae4e2b2e373543f436045fb3a487b76485970d6af9"
+      "sha256": "9746aeb44563b545fd8128ae43f6e9a2013ee2614ab19dc33a4b8be1493e134f"
     },
     {
       "path": "skills/notex-connect/SKILL.md",
@@ -1231,11 +1231,11 @@
     },
     {
       "path": "templates/sites-relay/tests/events-worker.test.mjs",
-      "sha256": "1916649601bbcd76e47cc4d58359f981b4634d60339e11c345c50ef74963478a"
+      "sha256": "bc4eb87e16a3e509b9f01e4d834989cf9a45f346905829979477c194e4f1021e"
     },
     {
       "path": "templates/sites-relay/tests/events.test.mjs",
-      "sha256": "8ff75e8c62da9ff03f1779615d0322f39b2635271bab3ef667dee87d2e85b729"
+      "sha256": "b4fb9acc9b5c58fc4b91f450cff6d92ea4d2b6fc8aba6335e998133ec4100bbe"
     },
     {
       "path": "templates/sites-relay/tests/formatting.test.mjs",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "tools/audit.test.mjs",
-      "sha256": "a8e495300cd65952b3c8a7bbb0fdc8e28e7c00fac4107734fc0407500d192356"
+      "sha256": "d5e66da7edc5de597366b8806e7c3d7f41b03c8bfbc075066e6e524ca3451e7e"
     },
     {
       "path": "tools/bridge-client.test.mjs",
@@ -1387,7 +1387,7 @@
     },
     {
       "path": "tools/events-integration.test.mjs",
-      "sha256": "157379ff39318348b019dfb0d9c511306297848a23b7c4ea919f491105f9ab8b"
+      "sha256": "d6f615fea11ac522dab96dbe9edcc2be21bd28114a92b4393c804d8bc5bdaa56"
     },
     {
       "path": "tools/extension-compatibility.test.mjs",

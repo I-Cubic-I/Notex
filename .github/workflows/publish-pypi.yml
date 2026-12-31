@@ -58,7 +58,7 @@ jobs:
 
           sdk = version("notex-sdk")
           cli = subprocess.check_output(["node", "events/cli.mjs", "--version"], text=True).strip()
-          if sdk != notex.__version__ or cli != f"notex-sdk {sdk}":
+          if sdk != notex.__version__ or cli != f"notex-sdk {notex.CLI_VERSION}":
               raise SystemExit("Incompatible wheel and CLI versions")
           if os.environ["GITHUB_EVENT_NAME"] == "release" and os.environ["RELEASE_TAG"] != f"sdk-v{sdk}":
               raise SystemExit("The release tag must match the SDK version")

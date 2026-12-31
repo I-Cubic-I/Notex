@@ -16,7 +16,9 @@ from typing import Optional
 from uuid import uuid4
 
 __all__ = ["Run", "notify"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
+# A documentation release of the SDK does not require a new Linux launcher.
+CLI_VERSION = "0.1.0"
 
 _KINDS = {"start", "info", "step", "warning", "done", "failed"}
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
@@ -65,7 +67,7 @@ def _send(event):
     try:
         # Refuse to pass any payload to the unrelated document conversion CLI.
         version = call("--version")
-        if version.returncode or version.stdout.strip() != f"notex-sdk {__version__}".encode():
+        if version.returncode or version.stdout.strip() != f"notex-sdk {CLI_VERSION}".encode():
             return _failure("incompatible_cli", event)
         result = call("send", "--json", data=json.dumps(event, ensure_ascii=False).encode("utf-8"))
     except subprocess.TimeoutExpired:

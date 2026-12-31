@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve,sep,dirname} from 'node:path';
 import {root,inspect} from './audit.mjs';
 
@@ -32,4 +32,15 @@ test('publication rejects hosting identities, actual credentials, and private or
 });
 test('generic Windows documentation and fabricated short Slack fixtures remain publishable',()=>{
   check('guide.md','%USERPROFILE%\\.codex\\skills\nTTEST UTEST CTEST');
+});
+
+test('SDK documentation uses the public demo alias in Python and CLI examples',()=>{
+  for(const path of ['python/README.md','docs/reference/events.md']){
+    const contents=readFileSync(join(root,path),'utf8');
+    const aliases=[
+      ...Array.from(contents.matchAll(/(?:\bRun\(\s*|\btarget\s*=\s*)["']([^"']+)["']/g), match=>match[1]),
+      ...Array.from(contents.matchAll(/\bnotex (?:send|bind|unbind|status) ([\w.-]+)/g), match=>match[1])
+    ];
+    assert.ok(aliases.length && aliases.every(alias=>alias==='demo'), 'Use demo for examples in '+path);
+  }
 });

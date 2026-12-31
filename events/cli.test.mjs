@@ -6,10 +6,10 @@ import {tmpdir} from 'node:os';
 import {runCli} from './cli.mjs';
 
 const session={id:'session-1',mode:'watch',title:'train',conversationId:'conversation-1',registrationKey:'reg-1'};
-const bind=['bind','ABB4','--current'];
-const step=['send','ABB4','전처리 완료','--kind','step','--run','train-042','--key','prep','--progress','1/3'];
-const final=['send','ABB4','done','--kind','done','--run','train-042'];
-const status=['status','ABB4','--run','train-042'];
+const bind=['bind','demo','--current'];
+const step=['send','demo','전처리 완료','--kind','step','--run','run-001','--key','prep','--progress','1/3'];
+const final=['send','demo','done','--kind','done','--run','run-001'];
+const status=['status','demo','--run','run-001'];
 const once=['worker','--once'];
 const receipt=(body,state)=>({ok:true,state,runId:body.runId,key:body.key});
 
@@ -35,7 +35,7 @@ async function fixture(t) {
     client:{async post(path,body){
       assert.equal(path,'/api/relay/device/events');
       calls.push(body);
-      if(body.action==='bind')return {ok:true,bindingId:stub.binding,pcName:'gpu-01',title:session.title};
+      if(body.action==='bind')return {ok:true,bindingId:stub.binding,pcName:'worker-01',title:session.title};
       if(body.action==='unbind')return {ok:true,bindingId:body.bindingId};
       return stub.onEvent(body);
     }}
@@ -47,9 +47,9 @@ async function fixture(t) {
 test('version and dry runs work without installation, binding or network',async()=>{
   assert.equal(await runCli(['--version']),'notex-sdk 0.1.0');
   const preview=await runCli([...step,'--dry-run']);
-  assert.deepEqual(preview,{ok:true,state:'dry_run',target:'ABB4',runId:'train-042',key:'prep',kind:'step',title:'전처리 완료',progress:[1,3]});
+  assert.deepEqual(preview,{ok:true,state:'dry_run',target:'demo',runId:'run-001',key:'prep',kind:'step',title:'전처리 완료',progress:[1,3]});
   const asJson=await runCli(['send','--json'],{stdin:JSON.stringify({
-    target:'ABB4',run:'train-042',key:'prep',kind:'step',title:'전처리 완료',progress:[1,3],dryRun:true
+    target:'demo',run:'run-001',key:'prep',kind:'step',title:'전처리 완료',progress:[1,3],dryRun:true
   })});
   assert.deepEqual(preview,asJson);
   for(const kind of ['start','step','warning','info','done','failed']){
@@ -88,18 +88,18 @@ test('watch-only binding reads exact local conversation, never claims work or re
   assert.match(empty.hint,/notex bind/);
   await register([session]);
   await assert.rejects(run(step),{code:'target_unbound'});
-  await assert.rejects(run(['bind','ABB4']),{code:'invalid_input'});
+  await assert.rejects(run(['bind','demo']),{code:'invalid_input'});
   await assert.rejects(run([...bind,'--conversation',session.conversationId]),{code:'invalid_input'});
-  await assert.rejects(run(['bind','ABB4','--conversation','unknown']),{code:'binding_inactive'});
+  await assert.rejects(run(['bind','demo','--conversation','unknown']),{code:'binding_inactive'});
   await register([{...session,mode:'once'}]);
   await assert.rejects(run(bind),{code:'binding_inactive'});
   assert.equal(calls.length,0);
   await register([session]);
   const result=await run([...bind,'--mention','failure']);
-  assert.equal(result.pc,'gpu-01');
-  assert.deepEqual(calls,[{action:'bind',sessionId:session.id,registrationKey:session.registrationKey,alias:'ABB4',mention:'failure'}]);
+  assert.equal(result.pc,'worker-01');
+  assert.deepEqual(calls,[{action:'bind',sessionId:session.id,registrationKey:session.registrationKey,alias:'demo',mention:'failure'}]);
   const list=await run(['targets']);
-  assert.equal(list.sessions[0].targets[0].target,'ABB4');
+  assert.equal(list.sessions[0].targets[0].target,'demo');
   assert.equal(list.sessions[0].targets[0].state,'active');
   assert.ok(!JSON.stringify(list).includes(session.registrationKey));
   await register([{...session,registrationKey:'reg-2'}]);
@@ -112,12 +112,12 @@ test('CLI and stdin deduplicate on disk and reserve a single terminal key',async
   await run(bind);
   const first=await run(step);
   assert.equal(first.state,'queued');
-  const stdin=JSON.stringify({target:'ABB4',title:'전처리 완료',key:'prep',run:'train-042',progress:[1,3],kind:'step'});
+  const stdin=JSON.stringify({target:'demo',title:'전처리 완료',key:'prep',run:'run-001',progress:[1,3],kind:'step'});
   assert.deepEqual(await run(['send','--json'],stdin),{...first,duplicate:true});
   await assert.rejects(run([...step,'--detail','different']),{code:'event_conflict'});
   await run(final);
-  await assert.rejects(run(['send','ABB4','bad','--kind','failed','--run','train-042']),{code:'event_conflict'});
-  await assert.rejects(run(['send','ABB4','late','--run','train-042']),{code:'run_closed'});
+  await assert.rejects(run(['send','demo','bad','--kind','failed','--run','run-001']),{code:'event_conflict'});
+  await assert.rejects(run(['send','demo','late','--run','run-001']),{code:'run_closed'});
   assert.equal(calls.length,1);
   assert.equal((await run(once)).processed,2);
   assert.deepEqual(calls.slice(1).map(c=>c.key),['prep','finish']);
@@ -132,7 +132,7 @@ test('CLI and stdin deduplicate on disk and reserve a single terminal key',async
 test('worker retries lost responses using the exact first payload, preserving per-run order and allowing other runs',async t=>{
   const {run,calls,stub}=await fixture(t);
   await run(bind);await run(step);await run(final);
-  const other=await run(['send','ABB4','unrelated']);
+  const other=await run(['send','demo','unrelated']);
   stub.onEvent=body=>{
     if(body.key==='prep')throw Error('private message');
     return receipt(body,'sent');
@@ -177,8 +177,8 @@ test('alias changes cannot reroute queued or future steps of an old run',async t
   await assert.rejects(run(final),{code:'binding_changed'});
   await run(once);
   assert.equal((await run(status)).events[0].state,'cancelled');
-  await run(['send','ABB4','other']);
-  await run(['unbind','ABB4']);
+  await run(['send','demo','other']);
+  await run(['unbind','demo']);
   assert.equal((await run(once)).counts.cancelled,1);
   assert.ok(calls.every(c=>['bind','unbind'].includes(c.action)));
   await assert.rejects(run(step),{code:'target_unbound'});

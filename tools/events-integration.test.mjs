@@ -20,7 +20,7 @@ async function setup(t) {
   const root = join(base, "user's work PC"), bin = join(base, '.local/bin');
   const dataDir = join(root, '.agent-local');
   await mkdir(dataDir, {recursive:true, mode:0o700});
-  const pc = await f.pair('gpu-01');
+  const pc = await f.pair('worker-01');
   const session = await f.session(pc);
   await f.relay.flush();
   const thread = f.database.prepare('SELECT root_ts FROM sessions WHERE id=?').get(session.id).root_ts;
@@ -45,10 +45,10 @@ async function setup(t) {
 
 test('CLI and JSON share an idempotent Relay receipt across worker restarts and a lost ACK', async t => {
   const {f, thread, cli, runtime, advance} = await setup(t);
-  await cli(['bind','ABB4','--current']);
-  const args = ['send','ABB4','전처리 완료','--kind','step','--run','train-042','--key','prep','--progress','1/3'];
+  await cli(['bind','demo','--current']);
+  const args = ['send','demo','전처리 완료','--kind','step','--run','run-001','--key','prep','--progress','1/3'];
   assert.equal((await cli(args)).state, 'queued');
-  const event = {target:'ABB4', title:'전처리 완료', kind:'step', run:'train-042', key:'prep', progress:[1,3]};
+  const event = {target:'demo', title:'전처리 완료', kind:'step', run:'run-001', key:'prep', progress:[1,3]};
   assert.equal((await cli(['send','--json'], JSON.stringify(event))).duplicate, true);
   const send = runtime.client.post;
   let drop = true;
@@ -63,14 +63,14 @@ test('CLI and JSON share an idempotent Relay receipt across worker restarts and 
   await worker();
   advance();
   await worker();
-  const {events} = await cli(['status','ABB4','--run','train-042']);
+  const {events} = await cli(['status','demo','--run','run-001']);
   assert.deepEqual(events.map(e => e.state), ['sent']);
   const replies = f.apiCalls.filter(r => r.method === 'chat.postMessage' && r.body.thread_ts === thread);
   assert.equal(replies.length, 1);
   assert.match(replies[0].body.text, /1\/3 전처리 완료/);
   assert.match(replies[0].body.text, /<@UTEST>/);
   assert.equal(f.database.prepare('SELECT count(*) AS n FROM completions').get().n, 0);
-  await cli(['unbind','ABB4']);
+  await cli(['unbind','demo']);
   await assert.rejects(cli(args), {code:'target_unbound'});
 });
 
@@ -102,25 +102,25 @@ test('Python SDK and installed Linux launcher write one event and send it to the
   for (const [filename, value] of Object.entries({
     'config.json':config, 'secrets.json':{version:1, deviceToken:pc.token, siteAccessToken:'test-only'}
   })) await writeFile(join(dataDir,filename), JSON.stringify(value), {mode:0o600});
-  await cli(['bind','ABB4','--current','--mention','failure']);
+  await cli(['bind','demo','--current','--mention','failure']);
   // The injected mock on Linux created the file with the test process's umask.
   await chmod(join(dataDir,'events.sqlite'),0o600);
   const env = {...process.env, NOTEX_CLI:command, PYTHONPATH:join(repo, 'python/src'), PYTHONUTF8:'1'};
   const python = src => JSON.parse(execFileSync('python3', ['-B','-c',src], {env,encoding:'utf8'}));
   const receipt = python([
     'from notex import Run', 'import json',
-    'run = Run("ABB4", id="train-042")',
+    'run = Run("demo", id="run-001")',
     'print(json.dumps(run.step("전처리 완료", key="prep", progress=(1, 3))))'
   ].join('\n'));
   assert.equal(receipt.state,'queued');
   const second = JSON.parse(execFileSync(command, [
-    'send','ABB4','전처리 완료','--run','train-042','--key','prep','--kind','step','--progress','1/3','--json'
+    'send','demo','전처리 완료','--run','run-001','--key','prep','--kind','step','--progress','1/3','--json'
   ], {env,encoding:'utf8'}));
   assert.equal(second.duplicate, true);
   assert.equal((await stat(join(dataDir,'events.sqlite'))).mode & 0o777, 0o600);
   const failure = python([
     'from notex import Run', 'import json',
-    'print(json.dumps(Run("ABB4", id="train-042").failed("학습 실패", progress=(2, 3))))'
+    'print(json.dumps(Run("demo", id="run-001").failed("학습 실패", progress=(2, 3))))'
   ].join('\n'));
   assert.equal(failure.key,'finish');
   for (let i=0; i<3; i++) { await cli(['worker','--once']); advance(); }
@@ -128,5 +128,5 @@ test('Python SDK and installed Linux launcher write one event and send it to the
   assert.equal(replies.length,2);
   assert.doesNotMatch(replies[0].body.text, /<@UTEST>/);
   assert.match(replies[1].body.text, /<@UTEST>.*2\/3 학습 실패/);
-  assert.deepEqual((await cli(['status','ABB4','--run','train-042'])).events.map(r=>r.state),['sent','sent']);
+  assert.deepEqual((await cli(['status','demo','--run','run-001'])).events.map(r=>r.state),['sent','sent']);
 });

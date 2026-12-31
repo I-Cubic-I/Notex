@@ -37,7 +37,7 @@ test('Worker + D1: migrate, bind, emit and deduplicate an event in a real Worker
     }
     const token = randomBytes(32).toString('hex');
     await db.batch([
-      db.prepare("INSERT INTO devices(id,name,token_hash,created_at) VALUES('device-01','gpu-01',?,1)")
+      db.prepare("INSERT INTO devices(id,name,token_hash,created_at) VALUES('device-01','worker-01',?,1)")
         .bind(createHash('sha256').update(token).digest('hex')),
       db.prepare(`INSERT INTO sessions(id,device_id,conversation_id,title,channel_id,root_ts,registration_key,created_at)
         VALUES('session-01','device-01','conversation-01','Training','CTEST','1800000000.000001','registration-01',1)`),
@@ -53,8 +53,8 @@ test('Worker + D1: migrate, bind, emit and deduplicate an event in a real Worker
       assert.equal(response.status,200,JSON.stringify(data));
       return data;
     }
-    const {bindingId}=await call({action:'bind',sessionId:'session-01',registrationKey:'registration-01',alias:'ABB4'});
-    const item={action:'emit',bindingId,runId:'train-042',key:'prep',kind:'step',progress:[1,3],
+    const {bindingId}=await call({action:'bind',sessionId:'session-01',registrationKey:'registration-01',alias:'demo'});
+    const item={action:'emit',bindingId,runId:'run-001',key:'prep',kind:'step',progress:[1,3],
       title:'전처리 완료',occurredAt:'2026-12-31T00:08:00Z'};
     assert.equal((await call(item)).state,'pending');
     assert.equal((await call(item)).duplicate,true);

@@ -37,9 +37,9 @@ class SdkTests(unittest.TestCase):
     def test_calls_absolute_program_with_data_only_on_stdin(self):
         cli = str(PROJECT / "custom path" / "notex")
         os.environ["NOTEX_CLI"] = cli
-        result = {"ok": True, "state": "queued", "runId": "train-042", "key": "prep"}
+        result = {"ok": True, "state": "queued", "runId": "run-001", "key": "prep"}
         self.invoke.side_effect = [VERSION, process(json.dumps(result).encode())]
-        receipt = notify("전처리 완료", target="ABB4", kind="step", run="train-042",
+        receipt = notify("전처리 완료", target="demo", kind="step", run="run-001",
                          key="prep", progress=(1, 3), detail="한글\n$HOME \"' ; \t👋")
         self.assertEqual(receipt, result)
         check, send = self.invoke.call_args_list
@@ -48,7 +48,7 @@ class SdkTests(unittest.TestCase):
         self.assertEqual(send.args[0], [cli, "send", "--json"])
         self.assertIs(send.kwargs["shell"], False)
         self.assertEqual(json.loads(send.kwargs["input"]), {
-            "title": "전처리 완료", "target": "ABB4", "run": "train-042", "kind": "step",
+            "title": "전처리 완료", "target": "demo", "run": "run-001", "kind": "step",
             "key": "prep", "progress": [1, 3], "detail": "한글\n$HOME \"' ; \t👋",
         })
 
@@ -76,29 +76,29 @@ class SdkTests(unittest.TestCase):
 
     @patch("notex._send")
     def test_run_generates_id_once_and_forwards_six_kinds(self, send):
-        run = Run("ABB4", dry_run=True)
+        run = Run("demo", dry_run=True)
         self.assertIsInstance(UUID(run.id), UUID)
-        self.assertNotEqual(run.id, Run("ABB4").id)
+        self.assertNotEqual(run.id, Run("demo").id)
         send.assert_not_called()
         run.start("start")
         run.info("collect")
         run.warning("unstable")
         run.step("step")
         run.done("done")
-        Run("ABB4", id="retry").failed("failed", progress=(2, 3), detail="no memory")
+        Run("demo", id="retry").failed("failed", progress=(2, 3), detail="no memory")
         events = [c.args[0] for c in send.call_args_list]
         self.assertEqual([e["kind"] for e in events],
                          ["start", "info", "warning", "step", "done", "failed"])
         self.assertTrue(all(e["run"] == run.id and e["dryRun"] for e in events[:-1]))
         self.assertTrue(all("key" not in e for e in events))
         self.assertEqual(events[-1], {
-            "target": "ABB4", "run": "retry", "kind": "failed", "title": "failed",
+            "target": "demo", "run": "retry", "kind": "failed", "title": "failed",
             "progress": [2, 3], "detail": "no memory",
         })
 
     @patch("notex._send")
     def test_key_and_progress_are_independent(self, send):
-        run = Run("ABB4", id="train-042")
+        run = Run("demo", id="run-001")
         for key in (None, "prep"):
             for progress in (None, (1, 3)):
                 with self.subTest(key=key, progress=progress):
@@ -106,7 +106,7 @@ class SdkTests(unittest.TestCase):
                     event = send.call_args.args[0]
                     self.assertEqual("key" in event, key is not None)
                     self.assertEqual("progress" in event, progress is not None)
-                    self.assertEqual(event["run"], "train-042")
+                    self.assertEqual(event["run"], "run-001")
 
     def test_bad_inputs_rejected_before_launch(self):
         for args in [
@@ -119,7 +119,7 @@ class SdkTests(unittest.TestCase):
             {"progress": "1/3"}, {"detail": "x" * 801}, {"dry_run": "no"},
         ]:
             with self.subTest(args=args), self.assertRaises((ValueError, TypeError)):
-                notify(**{"title": "ok", "target": "ABB4", **args})
+                notify(**{"title": "ok", "target": "demo", **args})
         self.invoke.assert_not_called()
 
     def test_queue_failure_warns_without_interrupting_caller_or_exposing_logs(self):
